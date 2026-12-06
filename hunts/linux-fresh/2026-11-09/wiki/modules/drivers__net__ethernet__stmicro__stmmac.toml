@@ -1,0 +1,191 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+module = "drivers/net/ethernet/stmicro/stmmac"
+slug = "drivers__net__ethernet__stmicro__stmmac"
+agent = "H23"
+claimed_at = "2026-11-09T20:04"
+draw = ["drivers/net/ethernet/stmicro/stmmac", "sound/drivers/pcsp", "drivers/iommu/intel", "drivers/hid/intel-ish-hid/ishtp", "drivers/staging/nvec"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Synopsys DesignWare MAC (GMAC 3.x/4.x/5.x, XGMAC) Ethernet driver: DMA descriptor encode/decode per core generation, MAC register programming, PTP clock, 802.1Qbv EST, 802.3br frame preemption, VLAN filtering, plus ~40 SoC glue drivers. Tested here: the pure descriptor helpers and the register-level feature blocks, each on a fake MMIO register file with a small device model."
+include_strategy = "mixed: each test #includes one driver .c from the checkout after shim/stmmac_shim.h, which defines the include guards of the driver's common.h and stmmac.h (so they compile to nothing) and supplies our own minimal mac_device_info / stmmac_priv / stmmac_extra_stats (only members the tested files touch) plus common.h's few constants; the REAL descs.h, hwif.h, dwmac4*.h, dwxgmac2.h, dwmac5.h, stmmac_vlan.h, stmmac_est.h, stmmac_ptp.h and include/linux/stmmac.h are used (the last through shim/linux/stmmac.h via -DKLINUX_STMMAC_H). shim/kshim.h is the kernel base (types, BIT/GENMASK/FIELD_*, no-op locks/logging) and a fake MMIO layer: readl/writel hit test-owned memory and call per-test hooks. tools/include is not on the path."
+
+[[file]]
+path = "drivers/net/ethernet/stmicro/stmmac/dwmac4_descs.c"
+functions = ["dwmac4_rd_prepare_tx_desc", "dwmac4_rd_prepare_tso_tx_desc", "dwmac4_wrback_get_tx_status", "dwmac4_wrback_get_rx_status", "dwmac4_set_vlan_tag", "dwmac4_wrback_get_rx_timestamp_status", "dwmac4_get_timestamp", "dwmac4_rd_init_tx_desc", "dwmac4_release_tx_desc", "dwmac4_rd_set_tx_ic"]
+loc = 569
+
+[[file]]
+path = "drivers/net/ethernet/stmicro/stmmac/norm_desc.c"
+functions = ["ndesc_prepare_tx_desc", "ndesc_release_tx_desc", "ndesc_init_tx_desc", "ndesc_init_rx_desc", "ndesc_set_addr", "ndesc_get_tx_status", "ndesc_get_rx_status"]
+loc = 295
+
+[[file]]
+path = "drivers/net/ethernet/stmicro/stmmac/enh_desc.c"
+functions = ["enh_desc_prepare_tx_desc", "enh_desc_release_tx_desc", "enh_desc_init_tx_desc", "enh_desc_init_rx_desc", "enh_desc_get_tx_status", "enh_desc_get_rx_status", "enh_desc_coe_rdes0"]
+loc = 472
+
+[[file]]
+path = "drivers/net/ethernet/stmicro/stmmac/descs_com.h"
+functions = ["norm_set_tx_desc_len_on_ring", "enh_set_tx_desc_len_on_ring", "ndesc_rx_set_on_ring", "ehn_desc_rx_set_on_ring", "*_on_chain"]
+loc = 129
+
+[[file]]
+path = "drivers/net/ethernet/stmicro/stmmac/dwxgmac2_descs.c"
+functions = ["dwxgmac2_prepare_tx_desc", "dwxgmac2_prepare_tso_tx_desc", "dwxgmac2_get_tx_status", "dwxgmac2_get_rx_status", "dwxgmac2_get_rx_hash", "dwxgmac2_set_vlan_tag", "dwxgmac2_get_rx_timestamp_status", "dwxgmac2_get_timestamp", "dwxgmac2_get_rx_frame_len"]
+loc = 376
+
+[[file]]
+path = "drivers/net/ethernet/stmicro/stmmac/stmmac_vlan.c"
+functions = ["vlan_add_hw_rx_fltr", "vlan_del_hw_rx_fltr", "vlan_restore_hw_rx_fltr", "vlan_write_filter", "vlan_write_single", "stmmac_get_num_vlan"]
+loc = 344
+
+[[file]]
+path = "drivers/net/ethernet/stmicro/stmmac/stmmac_hwtstamp.c"
+functions = ["config_sub_second_increment", "adjust_systime", "get_systime", "config_hw_tstamping", "init_systime", "config_addend", "hwtstamp_correct_latency", "timestamp_interrupt"]
+loc = 282
+
+[[file]]
+path = "drivers/net/ethernet/stmicro/stmmac/stmmac_est.c"
+functions = ["est_configure", "est_write", "est_irq_status"]
+loc = 234
+
+[[file]]
+path = "drivers/net/ethernet/stmicro/stmmac/stmmac_fpe.c"
+functions = ["dwmac5_fpe_map_preemption_class", "dwxgmac3_fpe_map_preemption_class", "stmmac_fpe_configure_tx", "stmmac_fpe_configure_pmac", "stmmac_fpe_send_mpacket", "stmmac_fpe_irq_status", "stmmac_fpe_get_add_frag_size", "stmmac_fpe_set_add_frag_size", "stmmac_fpe_init"]
+loc = 320
+
+[[test]]
+file = "test_dwmac4_desc.c"
+targets = ["dwmac4_rd_prepare_tx_desc", "dwmac4_rd_prepare_tso_tx_desc", "dwmac4_wrback_get_tx_status", "dwmac4_wrback_get_rx_status", "dwmac4_set_vlan_tag", "dwmac4_wrback_get_rx_timestamp_status", "dwmac4_get_timestamp"]
+property = "six properties: TX/TSO descriptor encode round-trips every argument through its field and tx_status reads OWN/LD back; RX status on arbitrary write-back words follows OWN > context > not-last precedence, returns only discard/csum_none combinations, moves each counter by <= 1; the L3/L4 'filter number matched' counter moves iff RDES2[31:29] != 0 (rx_filter_stats); set_vlan_tag builds the documented context descriptor; rx timestamp status is 1 iff RS1V+TSA and a ready, non-corrupt context descriptor follows, and get_timestamp = sec*1e9+ns"
+kind = "roundtrip"
+bug_classes = ["field-overlap", "wrong-mask", "status-precedence"]
+shims = ["kshim base", "stmmac_shim.h (common.h/stmmac.h stand-in)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "rx_filter_stats is expected red: RDES2_L3_L4_FILT_NB_MATCH_MASK is GENMASK(27,26), overlapping RDES2_L3_FILTER_MATCH (bit 27) and RDES2_MAC_ADDR_MATCH_MASK (26:19) in the same header. The other five should be green."
+
+[[test]]
+file = "test_norm_desc.c"
+targets = ["ndesc_prepare_tx_desc", "ndesc_release_tx_desc", "ndesc_init_tx_desc", "ndesc_init_rx_desc", "ndesc_set_addr", "ndesc_get_tx_status", "ndesc_get_rx_status", "norm_set_tx_desc_len_on_ring", "ndesc_rx_set_on_ring"]
+property = "TX slot lifecycle init -> (prepare -> release)* splits each length exactly over buffer 1/2 and keeps END_RING / chained across releases; init_rx_desc advertises <= bfsize (== bfsize when it fits 2 x 2047); after the driver's RX refill sequence (init_rx_desc + set_addr) a non-zero buffer-2 size comes with a buffer-2 address; rx_status precedence and counter bounds"
+kind = "model"
+bug_classes = ["dma-to-unset-address", "length-split", "state-loss"]
+shims = ["kshim base", "stmmac_shim.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "rx_ring_buf2_backed is expected red for bfsize 2048 and 4096; it models stmmac_main.c's call order (stmmac_clear_rx_descriptors -> stmmac_init_rx_buffers), see the suspect. Other three green."
+
+[[test]]
+file = "test_enh_desc.c"
+targets = ["enh_desc_prepare_tx_desc", "enh_desc_release_tx_desc", "enh_desc_init_tx_desc", "enh_desc_init_rx_desc", "enh_desc_get_tx_status", "enh_desc_get_rx_status", "enh_set_tx_desc_len_on_ring", "ehn_desc_rx_set_on_ring"]
+property = "TX slot lifecycle with ring split at 4096 (where ring_mode.c puts buffer 2) and chain mode; tx_status precedence and exactly one FIFO flush per flush-worthy error; init_rx_desc never advertises more than bfsize; rx_status returns only good/llc_snap/csum_none/discard and always discards on error, SA/DA filter or length error"
+kind = "contract"
+bug_classes = ["length-split", "buffer-size-overrun", "status-precedence"]
+shims = ["kshim base", "stmmac_shim.h", "dwmac_dma_flush_tx_fifo (counting stub)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "rx_init expected red for bfsize = BUF_SIZE_16KiB in ring mode: buffer 1 = buffer 2 = 8188 -> 16376 > 16368 advertised (8 bytes past dma_buf_sz; physically inside the padded page-pool page, so low severity)."
+
+[[test]]
+file = "test_xgmac_desc.c"
+targets = ["dwxgmac2_prepare_tx_desc", "dwxgmac2_prepare_tso_tx_desc", "dwxgmac2_get_tx_status", "dwxgmac2_get_rx_status", "dwxgmac2_get_rx_hash", "dwxgmac2_set_vlan_tag", "dwxgmac2_get_rx_timestamp_status", "dwxgmac2_get_timestamp"]
+property = "TX/TSO encode round-trips; RX status precedence (OWN, CTXT, !LD, ES) with only the filter-match counters moving; rx_hash succeeds iff RSV, hash = RDES1, L4 exactly for the TCP/UDP L34T codes; VLAN context descriptor; rx timestamp status iff CDA and a valid context descriptor (TSA, !TSD, not all-ones)"
+kind = "roundtrip"
+bug_classes = ["field-overlap", "status-precedence"]
+shims = ["kshim base", "stmmac_shim.h"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_vlan_filter.c"
+targets = ["vlan_add_hw_rx_fltr", "vlan_del_hw_rx_fltr", "vlan_restore_hw_rx_fltr", "stmmac_get_num_vlan"]
+property = "random add/del/ifdown/ifup+restore sequences against a set model: return codes (-EINVAL, -EPERM, -EBUSY on a stuck device, 0 for duplicates), hw->vlan_filter holds exactly the model with no duplicate or stray bits and is unchanged by a failed op, and while running the device's filter slots mirror hw->vlan_filter (single-filter mode: the VLAN_TAG VID)"
+kind = "model"
+bug_classes = ["state-desync", "lost-update", "duplicate-entry"]
+shims = ["kshim base + fake MMIO device model for MAC_VLAN_Tag indirect access", "stmmac_shim.h", "net_device stand-in"]
+build_confidence = "medium"
+expected = "green"
+notes = "dev_stuck makes OB never clear so the driver's readl_poll_timeout (bounded at 64 reads in the shim) fails with -EBUSY."
+
+[[test]]
+file = "test_hwtstamp.c"
+targets = ["config_sub_second_increment", "adjust_systime", "get_systime", "config_hw_tstamping", "init_systime", "config_addend", "hwtstamp_correct_latency", "timestamp_interrupt"]
+property = "SSIR = ssinc (<<16 on GMAC4/XGMAC) with ssinc in 1..255 for clocks <= 1 GHz; adjust_systime's subtract encoding keeps STNSUR's nanoseconds field <= 999999999 in digital rollover; get_systime returns the clock value at the STNSR read on a free-running clock and terminates; TCR read-modify-writes keep unrelated bits; ingress latency correction is negative and in range; timestamp_interrupt reports exactly ATSNS events"
+kind = "contract"
+bug_classes = ["out-of-range-register-value", "torn-read", "rmw-clobber"]
+shims = ["kshim base + fake MMIO (self-clearing TCR commands, free-running STSR/STNSR)", "stmmac_shim.h", "ptp_clock_kernel stand-in", "dwmac1000_get_ptptime/dwmac1000_timestamp_interrupt stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "adjust expected red for nsec == 0 with add_sub in digital rollover mode (writes 0x3B9ACA00); correct_latency red for an ingress-latency register reading 0 (same 10^9 value). Both rest on the databook's TSSS range (<= 0x3B9AC9FF), not on observed hardware misbehaviour."
+
+[[test]]
+file = "test_est.c"
+targets = ["est_configure", "est_write", "est_irq_status"]
+property = "est_configure loads BTR/CTR/TER/LLR and exactly gcl_size GCL entries into the device; EST_CONTROL's PTOV equals (1e9/ptp_rate) x 6 (GMAC5) or x 9 (XGMAC) or the call fails, enable bits follow, other bits are kept; est_irq_status counts each status once and per-queue only below txqcnt, and writes back the clear-on-write registers"
+kind = "contract"
+bug_classes = ["field-truncation", "rmw-clobber", "per-queue-indexing"]
+shims = ["kshim base + fake MMIO (EST_GCL_CONTROL indirect write port)", "stmmac_shim.h", "stmmac_calc_tas_basetime stub (aborts; not reached)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "configure_ptov expected red for PTP clocks below ~23.3 MHz on GMAC5 (and ~17.6 MHz on XGMAC): the PTOV product overflows its 8/9-bit field and is truncated by the shift."
+
+[[test]]
+file = "test_fpe.c"
+targets = ["dwmac5_fpe_map_preemption_class", "dwxgmac3_fpe_map_preemption_class", "stmmac_fpe_configure_tx", "stmmac_fpe_configure_pmac", "stmmac_fpe_send_mpacket", "stmmac_fpe_irq_status", "stmmac_fpe_get_add_frag_size", "stmmac_fpe_set_add_frag_size"]
+property = "GMAC5 preemption-class mapping matches a model (EINVAL exactly for multi-queue TCs under SP or unequal weights, register untouched on failure, field = union of preemptible TCs' queues, other bits kept); XGMAC maps every TC queue's Q2TCMAP to its TC (identity when no TCs); mmsv ops program FPRQ/EFPE/SVER/SRSP/interrupt enable without clobbering neighbours; irq status -> exactly the matching mmsv events; add_frag_size round-trips"
+kind = "model"
+bug_classes = ["rmw-clobber", "mapping-error"]
+shims = ["kshim base + fake MMIO", "stmmac_shim.h", "ethtool_mmsv stand-in (records events)", "net_device with tc_to_txq"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[suspect]]
+where = "drivers/net/ethernet/stmicro/stmmac/dwmac4_descs.h:109 (used at dwmac4_descs.c, dwmac4_wrback_get_rx_status)"
+why = "RDES2_L3_L4_FILT_NB_MATCH_MASK = GENMASK(27, 26) overlaps RDES2_L3_FILTER_MATCH (BIT(27)) and the top bit of RDES2_MAC_ADDR_MATCH_MASK (26:19) defined just above it, so x->l3_l4_filter_no_match counts every L3 match and every MADRM value >= 0x80, never RDES2[31:29]. It looks copied from the GMAC3 extended descriptor (ERDES4 bits 27:26). Statistics only (ethtool -S)."
+test = "test_dwmac4_desc.c (rx_filter_stats)"
+
+[[suspect]]
+where = "drivers/net/ethernet/stmicro/stmmac/descs_com.h:58 ndesc_rx_set_on_ring, with stmmac_main.c stmmac_init_rx_buffers / stmmac_rx_refill"
+why = "With normal descriptors in ring mode and bfsize >= 2048 (MTU above ~1510; normal descriptors allow up to SKB_MAX_HEAD ~3.7 KB, so bfsize 4096), init_rx_desc advertises a buffer-2 size (1..2047 bytes) but nothing writes the buffer-2 address RDES3: ndesc_ops has no set_sec_addr and init_desc3/refill_desc3 only act for BUF_SIZE_16KiB. A frame longer than 2047 bytes would have its tail DMA'd to whatever RDES3 holds (0 after a coherent alloc), and stmmac_rx never reads buffer 2 without split header. Needs confirming on a normal-descriptor core (MAC100 / GMAC3 without enh_desc) with a large MTU."
+test = "test_norm_desc.c (rx_ring_buf2_backed)"
+
+[[suspect]]
+where = "drivers/net/ethernet/stmicro/stmmac/descs_com.h:22 ehn_desc_rx_set_on_ring"
+why = "For dma_buf_sz = BUF_SIZE_16KiB (16368) the RX descriptor advertises buffer 1 = 8188 (enh_desc_init_rx_desc's min) plus buffer 2 = 8188 = 16376 bytes, 8 more than the buffer size the driver allocated and syncs for. Low severity: frames are capped by JUMBO_LEN (9000) and the page-pool page is padded by skb_shared_info."
+test = "test_enh_desc.c (rx_init)"
+
+[[suspect]]
+where = "drivers/net/ethernet/stmicro/stmmac/stmmac_hwtstamp.c:166 adjust_systime (and :93 hwtstamp_correct_latency)"
+why = "Subtracting with nsec == 0 (e.g. adjtime by an exact negative number of seconds, like a leap second) programs MAC_System_Time_Nanoseconds_Update with 10^9 - 0 = 0x3B9ACA00, one past the TSSS maximum 0x3B9AC9FF the databook allows in digital rollover mode; hwtstamp_correct_latency writes the same 10^9 when the ingress latency register reads 0. Effect on silicon unverified."
+test = "test_hwtstamp.c (adjust, correct_latency)"
+
+[[suspect]]
+where = "drivers/net/ethernet/stmicro/stmmac/stmmac_est.c:62 est_configure"
+why = "PTOV = (NSEC_PER_SEC / ptp_rate) * 6 (GMAC5, 8-bit field) / * 9 (XGMAC, 9-bit field) is shifted into EST_CONTROL without a range check; for ptp_rate below ~23.3 MHz / ~17.6 MHz the high bits are shifted out and the hardware gets period*6 mod 256, a wrong time offset, silently."
+test = "test_est.c (configure_ptov)"
+
+[[skipped]]
+what = "stmmac_main.c, stmmac_ethtool.c, stmmac_selftests.c, stmmac_xdp.c, stmmac_mdio.c, stmmac_platform.c, stmmac_pci.c, stmmac_libpci.c"
+why = "netdev/NAPI/page-pool/phylink plumbing; the testable logic is static and entangled with skb and queue state (8000+ lines of stmmac_main.c would need most of the networking stack shimmed)"
+
+[[skipped]]
+what = "stmmac_tc.c (stmmac_calc_tas_basetime, tc_setup_cbs, tc_add_flow)"
+why = "needs the tc/flow-offload structures; stmmac_calc_tas_basetime is a 20-line pure function but lives in that file, and the brief forbids copying it out"
+
+[[skipped]]
+what = "dwmac5.c (dwmac5_rxp_config, safety features), dwmac4_core.c, dwmac1000_core.c, dwmac100_core.c, dwxgmac2_core.c, *_dma.c, dwmac_lib.c, mmc_core.c, stmmac_pcs.c, stmmac_ptp.c"
+why = "time: register programming of MAC/DMA cores; rxp_config (flexible RX parser table) would be the next target, it is self-contained enough for a fake-MMIO test"
+
+[[skipped]]
+what = "ring_mode.c, chain_mode.c"
+why = "jumbo_frm needs sk_buff and tx queue internals; their buffer-2 conventions are exercised through the descriptor tests instead"
+
+[[skipped]]
+what = "dwmac-*.c (about 40 SoC glue drivers)"
+why = "clock/regmap/syscon glue around platform devices, little standalone logic"

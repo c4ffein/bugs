@@ -1,0 +1,202 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/perf/amlogic"
+slug = "drivers__perf__amlogic"
+agent = "H24"
+claimed_at = "2026-11-09T20:29"
+draw = ["drivers/perf/amlogic", "tools/lib/perf", "drivers/gpu/drm/msm/disp/dpu1", "drivers/clk/rockchip", "drivers/gpu/drm/amd/display/dc/irq/dce120"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Amlogic G12A/G12B/SM1 DDR bandwidth PMU: a generic perf PMU core (event init/add/del/start/stop/read, irq accumulation, sysfs attrs, cpu hotplug) over a per-SoC hw description that programs the DMC bandwidth monitor (AXI port filters per channel, timer, counters, PLL-derived clock)."
+include_strategy = "mixed: h24_ddr.h #includes meson_ddr_pmu_core.c and meson_g12_ddr_pmu.c from the checkout; the real include/soc/amlogic/meson_ddr_pmu.h is used via -idirafter $(KERNEL)/include; every <linux/*.h> is a shim (shim/h24_kshim.h: perf/pmu structs, sysfs attrs, PMU_FORMAT_ATTR, platform/cpuhp/irq calls that record and can fail). MMIO goes to a 16-register model of the DMC monitor (enable bit, W1C irq bit, period counters restarting on enable writes, traffic only while enabled, timer irq calls the registered handler). Built with -fno-sanitize-recover=undefined so undefined shifts fail the case."
+
+[[file]]
+path = "drivers/perf/amlogic/meson_ddr_pmu_core.c"
+functions = ["dmc_pmu_enable", "dmc_pmu_disable", "meson_ddr_set_axi_filter", "ddr_cnt_addition", "meson_ddr_perf_event_update", "meson_ddr_perf_event_init", "meson_ddr_perf_event_start", "meson_ddr_perf_event_add", "meson_ddr_perf_event_stop", "meson_ddr_perf_event_del", "pmu_event_show", "meson_ddr_perf_format_attr_visible", "dmc_irq_handler", "ddr_perf_offline_cpu", "fill_event_attr", "fmt_attr_fill", "ddr_pmu_parse_dt", "meson_ddr_pmu_create", "meson_ddr_pmu_remove"]
+loc = 564
+
+[[file]]
+path = "drivers/perf/amlogic/meson_g12_ddr_pmu.c"
+functions = ["dmc_g12_get_freq_quick", "dmc_g12_counter_enable", "dmc_g12_config_fiter", "dmc_g12_set_axi_filter", "dmc_g12_counter_disable", "dmc_g12_get_counters", "dmc_g12_irq_handler"]
+loc = 393
+
+[[test]]
+file = "test_axi_filter_channel.c"
+targets = ["meson_ddr_perf_event_add", "meson_ddr_set_axi_filter", "dmc_g12_set_axi_filter", "dmc_g12_config_fiter"]
+property = "after event_init accepts config 0..11, add() writes only the selected channel's CTRL<2c+1>/<2c+2> pair (c < chann_nr) and nothing for configs without a hardware channel"
+kind = "boundary"
+bug_classes = ["off-by-one", "wrong-register-write"]
+shims = ["h24_kshim.h", "DMC register model (h24_ddr.h)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "config 5 (chan_5_rw_bytes) passes `channel > chann_nr` with channel 4; rp[4]/rs[4] are 0 = CTRL0, so the control register gets the port mask and 0xffff"
+
+[[test]]
+file = "test_axi_filter_ports.c"
+targets = ["dmc_g12_config_fiter", "meson_ddr_perf_event_add"]
+property = "for a valid channel and any accepted config1/config2, programming the filter performs no undefined shift; main ports only give port register = their bits and sub-port register 0xffff; sub-ports only give BIT(23) and exactly their bits"
+kind = "robustness"
+bug_classes = ["undefined-shift", "wrong-bit"]
+shims = ["h24_kshim.h", "DMC register model"]
+build_confidence = "medium"
+expected = "red?"
+notes = "1 << 31 for port 31 / config1 bit 63, and 1 << 32..95 for every config2 bit (axi_id = bit + 64); UBSan set not to recover"
+
+[[test]]
+file = "test_event_init_gates.c"
+targets = ["meson_ddr_perf_event_init"]
+property = "event_init's result matches the model of its own gates (type, sampling, task, cpu < 0, more than 4 port bits for a channel event) and accepted events take the PMU's cpu"
+kind = "model"
+bug_classes = ["wrong-errno"]
+shims = ["h24_kshim.h"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_event_init_strict.c"
+targets = ["meson_ddr_perf_event_init"]
+property = "an accepted event names an advertised event (config <= chann_nr) and only port bits in the SoC capability (config2 none: capability[1] == 0)"
+kind = "contract"
+bug_classes = ["missing-validation"]
+shims = ["h24_kshim.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "root cause of the two filter findings; a hardening finding on its own"
+
+[[test]]
+file = "test_count_single.c"
+targets = ["meson_ddr_perf_event_add", "meson_ddr_perf_event_start", "meson_ddr_perf_event_update", "dmc_irq_handler", "dmc_g12_irq_handler", "dmc_g12_get_counters", "meson_ddr_perf_event_del", "dmc_g12_counter_disable"]
+property = "one event, one add(START)..del: every read and the final del report exactly the traffic on the event's counter (irq-folded periods plus live registers); del disables the monitor and clears all filters"
+kind = "model"
+bug_classes = ["lost-counts", "double-count"]
+shims = ["h24_kshim.h", "DMC register model"]
+build_confidence = "medium"
+expected = "green"
+notes = "the baseline that the restart / two-event tests deviate from"
+
+[[test]]
+file = "test_count_restart.c"
+targets = ["meson_ddr_perf_event_start", "meson_ddr_perf_event_stop", "meson_ddr_perf_event_del", "meson_ddr_perf_event_update"]
+property = "per the struct pmu contract, event->count is cumulative over stop(UPDATE)/start(RELOAD) cycles and a del() after stop() keeps the stopped value"
+kind = "contract"
+bug_classes = ["count-reset", "count-decrease"]
+shims = ["h24_kshim.h", "DMC register model"]
+build_confidence = "medium"
+expected = "red?"
+notes = "start() zeroes pmu->counters and update() stores an absolute value, so a restarted event restarts from 0; stop(UPDATE) then del() recomputes without the (now cleared) registers"
+
+[[test]]
+file = "test_filter_restart.c"
+targets = ["meson_ddr_perf_event_stop", "meson_ddr_perf_event_start", "dmc_g12_counter_disable"]
+property = "while a channel event runs, its channel's port filter registers hold what add() programmed, also after stop(UPDATE)/start(RELOAD)"
+kind = "contract"
+bug_classes = ["lost-configuration"]
+shims = ["h24_kshim.h", "DMC register model"]
+build_confidence = "medium"
+expected = "red?"
+notes = "disable clears every channel's port mapping, start only re-enables"
+
+[[test]]
+file = "test_count_two_events.c"
+targets = ["meson_ddr_perf_event_add", "meson_ddr_perf_event_start", "meson_ddr_perf_event_del", "meson_ddr_perf_event_update"]
+property = "with two events on the PMU, each event's count equals the traffic on its own counter while it was added, independent of the other's add/del"
+kind = "model"
+bug_classes = ["shared-state", "count-reset"]
+shims = ["h24_kshim.h", "DMC register model"]
+build_confidence = "medium"
+expected = "red?"
+notes = "one shared pmu->counters / enable flag: a second add zeroes the first's accumulation, the first del disables the monitor for both"
+
+[[test]]
+file = "test_fill_event_attr.c"
+targets = ["fill_event_attr", "pmu_event_show"]
+property = "for chann_nr 0..MAX_CHANNEL_NUM the events list holds 3*(chann_nr+1) correctly named attributes then NULL, inside ddr_perf_events_attrs"
+kind = "boundary"
+bug_classes = ["off-by-one", "global-overflow"]
+shims = ["h24_kshim.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "array is COUNTER_MAX_ID*3 = 27 slots, 8 channels need 28 (NULL terminator): latent, in-tree SoCs have 4 channels"
+
+[[test]]
+file = "test_format_visible.c"
+targets = ["meson_ddr_perf_format_attr_visible"]
+property = "a configN:<bit> format attribute is visible iff the SoC capability has the bit; the per-SoC comments hold (nna sm1/g12b; gdc, mipi_isp, arm1, sd_emmc_a g12b only); every capability bit has a visible attribute; formats fit the 20-byte buffer"
+kind = "contract"
+bug_classes = ["table-mismatch"]
+shims = ["h24_kshim.h"]
+build_confidence = "medium"
+expected = "green"
+notes = "30 cases: 3 SoCs, deterministic"
+
+[[test]]
+file = "test_freq_quick.c"
+targets = ["dmc_g12_get_freq_quick"]
+property = "the DDR clock is returned in Hz on every path: n == 0 gives the 24 MHz crystal; n != 0 with a legal OD code gives the formula (regression pin)"
+kind = "contract"
+bug_classes = ["unit-mismatch"]
+shims = ["PLL register"]
+build_confidence = "high"
+expected = "red?"
+notes = "n == 0 returns DEFAULT_XTAL_FREQ / 1000 = 24000 (kHz) without the * 1000; counter_enable then programs a 100 ms timer 1000x too short"
+
+[[test]]
+file = "test_create_remove.c"
+targets = ["meson_ddr_pmu_create", "ddr_pmu_parse_dt", "meson_ddr_pmu_remove", "ddr_perf_offline_cpu"]
+property = "with one injected failure create returns exactly that error and leaves nothing registered; on success resources/irq/name/cpu are wired, offlining the PMU's cpu migrates it to another online cpu (no-op otherwise or when none is left), and remove balances every registration"
+kind = "robustness"
+bug_classes = ["error-path", "leak", "hotplug"]
+shims = ["h24_kshim.h: injectable ioremap/irq/request_irq/cpuhp/perf_pmu_register"]
+build_confidence = "medium"
+expected = "green"
+notes = "devm allocations are not tracked (devres frees them with the device)"
+
+[[suspect]]
+where = "drivers/perf/amlogic/meson_g12_ddr_pmu.c:257 (dmc_g12_set_axi_filter)"
+why = "`channel > chann_nr` should be `>=`: channel 4 (config 5) reaches rp[4]/rs[4], which are 0 = DMC_MON_G12_CTRL0, so the control register is overwritten"
+test = "test_axi_filter_channel.c"
+
+[[suspect]]
+where = "drivers/perf/amlogic/meson_g12_ddr_pmu.c:242,250 (dmc_g12_config_fiter)"
+why = "`1 << port` with port 31 and `1 << subport` with subport >= 31 (config1 bit 63, any config2 bit) are undefined shifts; event_init accepts these bits"
+test = "test_axi_filter_ports.c"
+
+[[suspect]]
+where = "drivers/perf/amlogic/meson_ddr_pmu_core.c:118-141 (meson_ddr_perf_event_init)"
+why = "no check of config against the advertised events nor of config1/config2 against hw_info->capability"
+test = "test_event_init_strict.c"
+
+[[suspect]]
+where = "drivers/perf/amlogic/meson_ddr_pmu_core.c:115,147 (event_update / event_start)"
+why = "absolute local64_set plus counters zeroed on every start: counts are not cumulative across stop/start, and stop(UPDATE) followed by del() loses the registers' share"
+test = "test_count_restart.c"
+
+[[suspect]]
+where = "drivers/perf/amlogic/meson_ddr_pmu_core.c:143-186"
+why = "one shared pmu->counters and enable state for every event: adding a second event resets the first's counts, deleting one disables the monitor for all"
+test = "test_count_two_events.c"
+
+[[suspect]]
+where = "drivers/perf/amlogic/meson_g12_ddr_pmu.c:278-280 vs meson_ddr_pmu_core.c:143-149"
+why = "stop() clears all port filters, start() does not reprogram them"
+test = "test_filter_restart.c"
+
+[[suspect]]
+where = "drivers/perf/amlogic/meson_ddr_pmu_core.c:283"
+why = "ddr_perf_events_attrs[COUNTER_MAX_ID * 3] has no room for the NULL terminator when chann_nr == MAX_CHANNEL_NUM (latent)"
+test = "test_fill_event_attr.c"
+
+[[suspect]]
+where = "drivers/perf/amlogic/meson_g12_ddr_pmu.c:165-167 (dmc_g12_get_freq_quick)"
+why = "n == 0 returns the crystal in kHz (24000) instead of Hz; OD codes 5..7 silently divide by 0xfff"
+test = "test_freq_quick.c"
+
+[[skipped]]
+what = "meson_ddr_perf_cpumask_show, meson_ddr_perf_identifier_show, event_show_unit, event_show_scale"
+why = "sysfs printers of constants; cpumask_show uses the kernel-only %*pbl format"
+
+[[skipped]]
+what = "module/platform glue (g12_ddr_pmu_probe/remove, of match table)"
+why = "one-line wrappers over meson_ddr_pmu_create/remove, which are tested"

@@ -1,0 +1,38 @@
+id = "H02.a"
+parent = "H02"
+started = "2026-11-09T19:41"
+finished = "2026-11-09T19:59"
+scope = "drivers/net/can/flexcan/flexcan-core.c (module claimed by H02)"
+include_strategy = "include-the-.c: shim_core/flexcan_core_harness.h does #include \"flexcan-core.c\" (resolved via -I$(KERNEL)/drivers/net/can/flexcan); every <linux/...>/<dt-bindings/...> header it includes is a one-line shim_core/ file pulling shim_core/flexcan_core_kshim.h (all kernel stubs static inline, WARN_ON counted, MMIO = plain memory). Recording priv->read/priv->write wrap the driver's own flexcan_read_le/_be over a hegel_alloc'd struct flexcan_regs, with an MCR model (soft reset / freeze / LPM ack at once)."
+notes = "Rule slip: ran `python3 --version` once by accident while navigating (no script, no output used). Nothing else executed."
+tests = [
+  "test_core_get_mb.c", "test_core_rx_offload_setup.c", "test_core_mailbox_read.c",
+  "test_core_mailbox_read_edl.c", "test_core_xmit_roundtrip.c", "test_core_bittiming_calc.c",
+  "test_core_bittiming_manual.c", "test_core_tdcoff.c", "test_core_irq_state.c",
+  "test_core_irq_state_nomem.c", "test_core_irq_bus_err.c", "test_core_chip_start.c",
+]
+
+[[suspect]]
+where = "drivers/net/can/flexcan/flexcan-core.c:1211-1215"
+why = "CTRL path: PROPSEG/PSEG1 are 3 bits; can_fixup_bittiming accepts any prop_seg/phase_seg1 split summing to tseg1<=16 (prop_seg may be 0), the driver does not rebalance, so values >8 or 0 are silently truncated/wrapped"
+test = "test_core_bittiming_manual.c"
+
+[[suspect]]
+where = "drivers/net/can/flexcan/flexcan-core.c:1240-1250,1270-1286"
+why = "CBT/FDCBT paths rebalance only an oversized phase_seg1; an oversized (CBT >64, FDCBT >31) or zero (CBT) prop_seg is truncated by FIELD_PREP"
+test = "test_core_bittiming_manual.c"
+
+[[suspect]]
+where = "drivers/net/can/flexcan/flexcan-core.c:1313-1317"
+why = "TDCOFF is 5 bits but ((phase_seg1-1)+prop_seg+2)*brp reaches 40*1024; e.g. 40/80 MHz clock at 1 Mbit/s data gives >31 and the offset wraps mod 32 with TDC left enabled"
+test = "test_core_tdcoff.c"
+
+[[suspect]]
+where = "drivers/net/can/flexcan/flexcan-core.c:926-928"
+why = "flexcan_irq_state returns before can_change_state()/can_bus_off() when alloc_can_err_skb fails: state change (incl. bus-off) is lost; can_change_state accepts cf == NULL"
+test = "test_core_irq_state_nomem.c"
+
+[[suspect]]
+where = "drivers/net/can/flexcan/flexcan-core.c:1020-1056"
+why = "hardening only: mailbox_read trusts the EDL bit and reads up to 64 payload bytes even when mb_size is 16 (FD off), reading neighbouring mailboxes / past regs->mb"
+test = "test_core_mailbox_read_edl.c"

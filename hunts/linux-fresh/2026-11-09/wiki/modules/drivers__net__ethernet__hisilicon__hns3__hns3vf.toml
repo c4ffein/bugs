@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/net/ethernet/hisilicon/hns3/hns3vf"
+slug = "drivers__net__ethernet__hisilicon__hns3__hns3vf"
+agent = "H02"
+claimed_at = "2026-11-09T19:24"
+draw = ["drivers/net/ethernet/hisilicon/hns3/hns3vf", "tools/perf/util/perf-regs-arch", "drivers/media/platform/nvidia/tegra-vde", "fs/9p", "drivers/net/ieee802154"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "HiSilicon HNS3 virtual-function NIC driver (hclgevf). Tested: the PF<->VF mailbox (hclgevf_mbx.c: CRQ drain, async ARQ queue and dispatcher, synchronous request/response with match_id) and the ethtool register dump (hclgevf_regs.c)."
+include_strategy = "mixed: include-the-.c (shim/hns3vf_harness.h #includes hns3vf/hclgevf_mbx.c; test_regs_dump.c #includes hns3vf/hclgevf_regs.c) with the real hns3 headers (hnae3.h, hclge_mbx.h, hns3_common/*.h, hns3vf/hclgevf_{main,cmd,trace}.h) on -I; every <linux/*.h>, <net/*.h>, <trace/define_trace.h> they include is a one-line shim to shim/hns3_kshim.h (types, bitops, le/cpu, readl/writel on a fake BAR, no-op locks/sleeps with counters, tracepoints as empty inlines). The hclgevf_main.c / hns3_common functions the mailbox calls are recording stubs in the harness. No tools/include, no __KERNEL__."
+
+[[file]]
+path = "drivers/net/ethernet/hisilicon/hns3/hns3vf/hclgevf_mbx.c"
+functions = ["hclgevf_resp_to_errno", "hclgevf_reset_mbx_resp_status", "hclgevf_get_mbx_resp", "hclgevf_send_mbx_msg", "hclgevf_cmd_crq_empty", "hclgevf_handle_mbx_response", "hclgevf_handle_mbx_msg", "hclgevf_mbx_handler", "hclgevf_parse_promisc_info", "hclgevf_mbx_async_handler"]
+loc = 388
+
+[[file]]
+path = "drivers/net/ethernet/hisilicon/hns3/hns3vf/hclgevf_regs.c"
+functions = ["hclgevf_reg_get_header", "hclgevf_reg_get_tlv", "hclgevf_get_regs_len", "hclgevf_get_regs"]
+loc = 166
+
+[[test]]
+file = "test_mbx_crq_drain.c"
+targets = ["hclgevf_mbx_handler", "hclgevf_cmd_crq_empty", "hclgevf_handle_mbx_msg", "hclgevf_handle_mbx_response"]
+property = "for any ring size/start and mix of valid/invalid descriptors with any codes: next_to_use ends at the tail, head register written, consumed flags cleared and the rest untouched, exactly the valid async messages queued in order byte for byte with one task schedule each"
+kind = "model"
+bug_classes = ["ring-wrap", "oob", "logic"]
+shims = ["readl/writel on fake BAR", "dev_*", "tracepoints", "atomic", "bitops"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_mbx_async_dispatch.c"
+targets = ["hclgevf_mbx_async_handler", "hclgevf_handle_mbx_msg"]
+property = "queued async messages (any start position, wrap included) are decoded per hclge_mbx.h's packed layouts: link change -> speed/duplex then link status (+PF_PUSH bit), link mode -> supported/advertising, reset -> reset_pending bit + schedule, vlan -> update_port_base_vlan_info with the 8 bytes; queue ends empty"
+kind = "model"
+bug_classes = ["decode", "endianness/offset", "ring-wrap"]
+shims = ["recording stubs for hclgevf_update_*", "bitops"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_mbx_arq_capacity.c"
+targets = ["hclgevf_handle_mbx_msg", "hclgevf_mbx_async_handler"]
+property = "with n link messages queued from an empty ARQ, min(n, 1024) are accepted and all accepted ones are dispatched by one async-handler run, leaving count == 0"
+kind = "boundary"
+bug_classes = ["ring full/empty ambiguity", "lost messages"]
+shims = ["recording stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "expected red at exactly n == 1024 (and above): tail wraps onto head, the handler's while (tail != head) sees an empty ring, count stays 1024 and every later async message is dropped until hclgevf_arq_init. The draw puts n near 1024 half of the time."
+
+[[test]]
+file = "test_mbx_reset_type_bound.c"
+targets = ["hclgevf_mbx_async_handler"]
+property = "an ASSERTING_RESET message with any 16-bit reset type never sets a bit outside the single unsigned long reset_pending (and does not crash)"
+kind = "robustness"
+bug_classes = ["oob-write", "unvalidated index from peer"]
+shims = ["set_bit with a watched word"]
+build_confidence = "medium"
+expected = "red?"
+notes = "the PF normally sends its own enum values (< HNAE3_MAX_RESET), so this is defensive-parsing: a red here is a hardening finding, not a reachable-by-default bug"
+
+[[test]]
+file = "test_mbx_sync_response.c"
+targets = ["hclgevf_send_mbx_msg", "hclgevf_get_mbx_resp", "hclgevf_handle_mbx_response", "hclgevf_reset_mbx_resp_status", "hclgevf_resp_to_errno"]
+property = "against a firmware model that answers inline: return value per (send status, resp_len > 8, no/mismatched-match_id reply, status, code/subcode echo), resp_data written only [0, resp_len) and only for a status-0 matched reply, request carries NEED_RESP + new nonzero match_id + verbatim message, mutex held during the send and released"
+kind = "model"
+bug_classes = ["contract", "oob-write", "lock imbalance"]
+shims = ["hclgevf_cmd_send hook", "usleep_range/mutex counters"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_mbx_stale_response.c"
+targets = ["hclgevf_handle_mbx_response", "hclgevf_get_mbx_resp"]
+property = "with the matching response and a stale (other nonzero match_id) response both in the CRQ, in either order, the waiter returns the matching response's status and data"
+kind = "contract"
+bug_classes = ["stale data", "race"]
+shims = ["hclgevf_cmd_send hook"]
+build_confidence = "medium"
+expected = "red?"
+notes = "expected red for order good-then-stale: the non-matching reply only skips setting received_resp, but overwrites origin_mbx_msg, resp_status and additional_info first. Needs the PF to answer out of order; with in-order PF replies (stale first) it is green."
+
+[[test]]
+file = "test_mbx_match_id_seq.c"
+targets = ["hclgevf_send_mbx_msg", "hclgevf_reset_mbx_resp_status"]
+property = "over mixed sync/async sends, each sync request's match_id = counter + 1 (mod 2^16, 0 skipped) and never 0, async requests carry match_id 0 and no NEED_RESP and do not move the counter, all return 0, bookkeeping cleared after each answer, CRQ pointer tracks posted responses"
+kind = "contract"
+bug_classes = ["wrap-around", "logic"]
+shims = ["hclgevf_cmd_send hook"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_mbx_send_contract.c"
+targets = ["hclgevf_send_mbx_msg"]
+property = "NULL msg -> -EINVAL with nothing sent or locked; async send -> one verbatim command without NEED_RESP, no lock/wait, mbx_resp untouched, queue status returned; failing sync send -> its status, mutex released, no wait; resp_data never written"
+kind = "contract"
+bug_classes = ["error paths", "lock imbalance"]
+shims = ["hclgevf_cmd_send hook"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_regs_dump.c"
+targets = ["hclgevf_get_regs_len", "hclgevf_get_regs"]
+property = "for 0..1024 queues and 1..65 used vectors, get_regs stays inside and fills exactly the get_regs_len buffer, and the dump parses as header + CMDQ, COMMON, RING x tqps, TQP_INTR x (msi_used - 1) TLVs with correct lengths and the register values at the right addresses"
+kind = "roundtrip"
+bug_classes = ["length mismatch", "oob-write"]
+shims = ["readl_relaxed on fake BAR", "hclgevf_ae_get_hdev stub"]
+build_confidence = "medium"
+expected = "green"
+notes = "allocates a ~1 MB fake BAR per case for 1024 queues; 300 cases"
+
+[[test]]
+file = "test_mbx_cmd_disabled.c"
+targets = ["hclgevf_mbx_handler", "hclgevf_mbx_async_handler", "hclgevf_get_mbx_resp"]
+property = "with HCLGE_COMM_STATE_CMD_DISABLE set, the CRQ handler consumes nothing, the async handler dispatches nothing, a sync send returns -EIO without waiting; after clearing it the CRQ drains to the tail"
+kind = "contract"
+bug_classes = ["state", "reset handling"]
+shims = ["bitops", "hclgevf_cmd_send hook"]
+build_confidence = "medium"
+expected = "green"
+
+[[suspect]]
+where = "drivers/net/ethernet/hisilicon/hns3/hns3vf/hclgevf_mbx.c:207 + :317"
+why = "ARQ full/empty ambiguity: hclgevf_handle_mbx_msg accepts while count < 1024 (so the 1024th message makes tail == head), and hclgevf_mbx_async_handler loops while (tail != head), so a full ARQ looks empty: nothing is dispatched, count stays 1024, and all later async messages (link status, ASSERTING_RESET) are dropped until hclgevf_arq_init on reset/re-init"
+test = "test_mbx_arq_capacity.c"
+
+[[suspect]]
+where = "drivers/net/ethernet/hisilicon/hns3/hns3vf/hclgevf_mbx.c:362"
+why = "set_bit(reset_type, &hdev->reset_pending) with reset_type straight from the PF message (u16), no check against HNAE3_MAX_RESET: a value >= 64 writes past reset_pending into the rest of hclgevf_dev (or beyond)"
+test = "test_mbx_reset_type_bound.c"
+
+[[suspect]]
+where = "drivers/net/ethernet/hisilicon/hns3/hns3vf/hclgevf_mbx.c:179-194"
+why = "hclgevf_handle_mbx_response stores origin/status/data before checking match_id, so a response with a wrong match_id clobbers a matching one already received and not yet consumed"
+test = "test_mbx_stale_response.c"
+
+[[suspect]]
+where = "drivers/net/ethernet/hisilicon/hns3/hns3vf/hclgevf_mbx.c:234 (hclgevf_mbx_handler)"
+why = "the drain loop runs until next_to_use == hardware tail; a tail register value >= desc_num never matches (next_to_use is taken mod desc_num), so the IRQ handler loops forever over the ring. Device-trust issue; not tested."
+
+[[suspect]]
+where = "drivers/net/ethernet/hisilicon/hns3/hns3vf/hclgevf_regs.c:119"
+why = "get_regs_len computes tqp_intr_len * (num_msi_used - 1): with num_msi_used == 0 the length comes out one TQP_INTR TLV short of what get_regs writes for the rest, so get_regs overflows the ethtool buffer. Unreachable in practice (the misc vector is counted once initialised), so the test keeps num_msi_used >= 1."
+
+[[skipped]]
+what = "hns3vf/hclgevf_main.c"
+why = "3.4k lines of PCI/netdev/devlink/IRQ glue built on the mailbox; would need the whole hnae3 framework and a PF model. The mailbox and regs layers it relies on are covered."
+
+[[skipped]]
+what = "hns3vf/hclgevf_devlink.c"
+why = "devlink registration glue, no logic"

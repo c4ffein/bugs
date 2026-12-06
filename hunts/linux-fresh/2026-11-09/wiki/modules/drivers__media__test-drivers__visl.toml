@@ -1,0 +1,270 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/media/test-drivers/visl"
+slug = "drivers__media__test-drivers__visl"
+agent = "H14"
+claimed_at = "2026-11-09T19:21"
+claimed_by = "H03 (claim file and shim layer); H14 took the module over at 2026-11-09T19:31, reviewed and extended H03's shims, and wrote every test, harness, the Makefile and this file"
+draw = []
+draw_rank = 0
+draw_notes = "drawn by H03; its draw is not recorded here (H03 left no agent file). H14 did not draw this module."
+kernel = "v7.4-rc2"
+summary = "visl, the virtual stateless decoder: a V4L2 mem2mem driver that implements the stateless decoder uAPI (FWHT, MPEG-2, VP8, VP9, H.264, HEVC, AV1) without decoding anything; each job writes debug text (sequence, reference timestamps, formats, queue status) onto the CAPTURE frame with the test pattern generator and traces the controls. Optional debugfs dumps each OUTPUT bitstream buffer."
+include_strategy = "mixed: include-the-.c + shim. Each test #includes exactly one of visl-dec.c, visl-video.c or visl-debugfs.c (straight from the checkout) through a harness header. Include path: shim/ first (H03's kshim.h, linux/*.h, media/*.h -> media/kshim_media.h, trace/define_trace.h; tracepoints compile to empty inline functions), then $(KERNEL)/include/uapi (videodev2.h and v4l2-controls.h used as they are, __KERNEL__ undefined), then the visl dir, then the repo root. The vb2 / m2m / TPG pieces are small userspace models whose helper semantics follow the kernel (vb2_get_num_buffers = bitmap weight, vb2_get_buffer tests the bit, vb2_find_buffer scans max_num_buffers for copied_timestamp && equal ts)."
+shim_changes_by_H14 = "kshim.h: ERR_PTR/PTR_ERR/IS_ERR, kzalloc_obj, vzalloc(0) WARNs and returns NULL as __vmalloc_node_range does; linux/list.h: list_for_each_entry_safe; linux/mutex.h (new, forwards to kshim.h); linux/debugfs.h: a debugfs model (dirs/blobs as dentries, -EEXIST on duplicate names, live-dentry counter) for visl-debugfs.c. Makefile adds -fno-strict-overflow (kernel semantics) and -fno-sanitize-recover=undefined (a UBSan report fails the case)."
+
+[[file]]
+path = "drivers/media/test-drivers/visl/visl-dec.c"
+functions = ["plane_vaddr", "visl_print_ts_idx", "visl_get_ref_frames", "visl_get_vb2_state", "visl_fill_bytesused", "visl_tpg_fill_sequence", "visl_tpg_fill_codec_specific", "visl_tpg_fill", "visl_trace_ctrls", "visl_device_run"]
+loc = 655
+
+[[file]]
+path = "drivers/media/test-drivers/visl/visl-video.c"
+functions = ["visl_set_current_codec", "visl_print_fmt", "visl_tpg_init", "visl_find_coded_fmt_desc", "visl_init_fmt", "visl_reset_coded_fmt", "visl_reset_decoded_fmt", "visl_set_default_format", "get_q_data", "visl_querycap", "visl_enum_fmt_vid_cap", "visl_enum_fmt_vid_out", "visl_g_fmt_vid_cap", "visl_g_fmt_vid_out", "visl_try_fmt_vid_cap", "visl_try_fmt_vid_out", "visl_s_fmt_vid_out", "visl_s_fmt_vid_cap", "visl_enum_framesizes", "visl_queue_setup", "visl_queue_cleanup", "visl_buf_out_validate", "visl_buf_prepare", "visl_start_streaming", "visl_stop_streaming", "visl_buf_queue", "visl_buf_request_complete", "visl_queue_init", "visl_request_validate"]
+loc = 803
+
+[[file]]
+path = "drivers/media/test-drivers/visl/visl-debugfs.c"
+functions = ["visl_debugfs_init", "visl_debugfs_bitstream_init", "visl_trace_bitstream", "visl_debugfs_clear_bitstream", "visl_debugfs_bitstream_deinit", "visl_debugfs_deinit"]
+loc = 112
+
+[[test]]
+file = "test_dec_dpb_ts_width.c"
+targets = ["visl_get_ref_frames"]
+property = "H.264 / HEVC: line i is 'dpb[i]:<ts>' with ts the entry's full 64-bit timestamp, plus ', vb2_index: <idx>' (tpg_verbose) iff a CAPTURE buffer carries that ts, idx = vb2_find_buffer's"
+kind = "contract"
+bug_classes = ["format-width-mismatch", "truncation"]
+shims = ["scnprintf", "vb2_find_buffer"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Red for any timestamp >= 2^32 (V4L2 timestamps are ns, so any stream past ~4.3 s). The %u-for-u64 read is UB in C; on x86-64 it prints the low 32 bits, which is what the assertion sees."
+
+[[test]]
+file = "test_dec_av1_ref_idx.c"
+targets = ["visl_get_ref_frames"]
+property = "AV1: every timestamp printed for the 7 references is one of reference_frame_ts[0..7] (and the indexed one when ref_frame_idx is in 0..7); visl never reads outside reference_frame_ts"
+kind = "robustness"
+bug_classes = ["oob-read", "missing-check"]
+shims = ["scnprintf", "vb2_find_buffer"]
+build_confidence = "medium"
+expected = "red?"
+notes = "ref_frame_idx drawn over the whole __s8 range (validate_av1_frame does not bound it). Frame malloc'ed at exact size and canary-filled (0xA5) outside reference_frame_ts: idx 9..127 -> ASan heap-buffer-overflow; idx 8 or negative -> canary value printed -> assertion."
+
+[[test]]
+file = "test_dec_fill_bytesused.c"
+targets = ["visl_fill_bytesused"]
+property = "return value == strlen(buf) < bufsz, and buf holds every plane's 'bytesused[i]: ...' group in order (when it fits)"
+kind = "contract"
+bug_classes = ["wrong-offset", "length-accounting"]
+shims = ["scnprintf"]
+build_confidence = "high"
+expected = "red?"
+notes = "Red with num_planes >= 2. Latent through the driver: visl's queue_setup gives OUTPUT buffers one plane."
+
+[[test]]
+file = "test_dec_queue_status.c"
+targets = ["visl_tpg_fill", "visl_fill_bytesused", "visl_get_vb2_state"]
+property = "tpg_verbose: every buffer in the OUTPUT / CAPTURE queue (vb2_get_buffer != NULL) gets its own 'index: <i>, state:/status:' TPG line; no line overruns the 2048-byte buffer; no WARN"
+kind = "model"
+bug_classes = ["wrong-loop-bound", "length-accounting", "truncation"]
+shims = ["vb2_get_num_buffers", "vb2_get_buffer", "tpg_gen_text (records lines)", "scnprintf (WARNs on size > INT_MAX as vsnprintf)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Queues drawn dense or sparse (REMOVE_BUFS). Two expected failure modes: sparse queue -> buffers at slots >= count missing; ~20+ OUTPUT buffers -> len never reset, later lines empty."
+
+[[test]]
+file = "test_dec_sequence_line.c"
+targets = ["visl_tpg_fill_sequence"]
+property = "sequence and timestamp printed are the CAPTURE buffer's; stream time equals time since CAPTURE streamon (24 h wrap); the field label says top/bottom only for a TOP/BOTTOM field"
+kind = "contract"
+bug_classes = ["dead-code", "wrong-condition"]
+shims = ["get_jiffies_64", "jiffies_to_msecs (HZ=1000)"]
+build_confidence = "high"
+expected = "red?"
+notes = "Red for field ALTERNATE (always ' bottom'). Latent/cosmetic: try_fmt_vid_cap forces V4L2_FIELD_NONE."
+
+[[test]]
+file = "test_dec_ref_frames_lookup.c"
+targets = ["visl_get_ref_frames", "visl_print_ts_idx"]
+property = "FWHT/MPEG-2/VP8/VP9: exact lines '<name>: <ts>[, vb2_idx: <i>]' in order, vb2_idx present iff tpg_verbose and a CAPTURE buffer has copied_timestamp && that ts (first by slot), ts in 0..INT64_MAX"
+kind = "differential"
+bug_classes = ["lookup", "formatting"]
+shims = ["vb2_find_buffer"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_dec_print_ts_range.c"
+targets = ["visl_print_ts_idx"]
+property = "over the full u64 range: printed decimal == ts; cursor advances by exactly what was written and buflen shrinks by as much, never below 1, for any buflen 1..256"
+kind = "boundary"
+bug_classes = ["signedness", "length-accounting"]
+shims = ["scnprintf"]
+build_confidence = "high"
+expected = "red?"
+notes = "%lld for a u64: ts > INT64_MAX prints negative. Cosmetic; the cursor/buflen assertions are expected green."
+
+[[test]]
+file = "test_dec_device_run.c"
+targets = ["visl_device_run", "visl_tpg_fill", "visl_tpg_fill_codec_specific", "visl_trace_ctrls", "visl_get_ref_frames"]
+property = "every codec, all controls registered, <= 8 buffers per queue: no ASan/UBSan/WARN; job finished once with DONE; CAPTURE gets the OUTPUT timestamp and both queues' sequence numbers, which advance by one; TPG allocated; first line is the sequence line; H.264/HEVC codec line shows the POC"
+kind = "robustness"
+bug_classes = ["oob", "null-deref", "state"]
+shims = ["visl_find_control_data (id table)", "m2m next_src/dst_buf", "v4l2_m2m_buf_copy_metadata", "tracepoints (empty)"]
+build_confidence = "medium"
+expected = "green"
+notes = "AV1 ref_frame_idx kept in 0..7 here; the out-of-range case is test_dec_av1_ref_idx.c."
+
+[[test]]
+file = "test_video_try_fmt.c"
+targets = ["visl_try_fmt_vid_out", "visl_try_fmt_vid_cap", "visl_s_fmt_vid_out", "visl_find_coded_fmt_desc"]
+property = "TRY_FMT returns an acceptable format (known coded/decoded fourcc, size within frmsize, field NONE, planes and nonzero sizeimage) and is idempotent, on both queues"
+kind = "contract"
+bug_classes = ["clamping", "overflow", "idempotence"]
+shims = ["v4l2_apply_frmsize_constraints (model)", "v4l2_fill_pixfmt_mp (NV12/YUV420 model)"]
+build_confidence = "medium"
+expected = "green"
+notes = "CAPTURE size checks partly exercise the shim's v4l2_fill_pixfmt_mp model."
+
+[[test]]
+file = "test_video_s_fmt_tpg.c"
+targets = ["visl_s_fmt_vid_out", "visl_s_fmt_vid_cap", "visl_reset_decoded_fmt", "visl_tpg_init", "visl_set_current_codec"]
+property = "after every S_FMT of a drawn sequence: returns 0, TPG allocated with the CAPTURE fourcc, CAPTURE format in the coded format's list, current_codec matches coded fourcc"
+kind = "model"
+bug_classes = ["state", "use-after-free"]
+shims = ["tpg_* (allocation tracked)", "find_font"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_video_s_fmt_enomem.c"
+targets = ["visl_s_fmt_vid_cap", "visl_s_fmt_vid_out", "visl_tpg_init"]
+property = "same sequence with tpg_alloc failures injected: an S_FMT that returns 0 leaves the TPG allocated"
+kind = "robustness"
+bug_classes = ["ignored-error", "use-after-free"]
+shims = ["tpg_alloc fault injection"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Builds test_video_s_fmt_tpg.c with VV_FAULTS=1. visl_s_fmt_vid_cap ignores visl_tpg_init's result. A second assertion may also fire: after a failed S_FMT(OUTPUT), coded_fmt/coded_format_desc are already updated but current_codec is not (visl_set_current_codec runs only on success)."
+
+[[test]]
+file = "test_video_tpg_init_fourcc.c"
+targets = ["visl_tpg_init", "visl_enum_fmt_vid_cap"]
+property = "visl_tpg_init returns 0 only with the TPG allocated and set to the CAPTURE fourcc, for every advertised CAPTURE format (incl. ENUM_ALL's P010) and arbitrary fourccs"
+kind = "contract"
+bug_classes = ["wrong-return-value", "use-after-free"]
+shims = ["tpg_s_fourcc (accepts NV12/YUV420 only among visl's formats, as v4l2-tpg-core.c)"]
+build_confidence = "high"
+expected = "red?"
+notes = "Latent via S_FMT (try_fmt_vid_cap coerces to NV12/YUV420); a direct contract check."
+
+[[test]]
+file = "test_video_enum.c"
+targets = ["visl_enum_fmt_vid_out", "visl_enum_fmt_vid_cap", "visl_enum_framesizes", "visl_try_fmt_vid_out", "visl_try_fmt_vid_cap", "visl_querycap"]
+property = "enumerated formats/sizes agree with TRY_FMT; out-of-range index / unknown fourcc -> -EINVAL; ENUM_ALL flag stripped from the returned index; QUERYCAP strings 'visl' and NUL-terminated"
+kind = "contract"
+bug_classes = ["off-by-one", "flag-handling"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_video_queue_setup.c"
+targets = ["visl_queue_setup"]
+property = "REQBUFS: num_planes/sizes from the current format; CREATE_BUFS: 0 iff plane count matches and each size >= sizeimage, else -EINVAL, arguments untouched"
+kind = "contract"
+bug_classes = ["off-by-one", "missing-check"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_video_request_validate.c"
+targets = ["visl_request_validate"]
+property = "a request with 0 buffer objects -> -ENOENT, > 1 -> -EINVAL, exactly 1 -> 0, whatever the order of buffer and control objects"
+kind = "contract"
+bug_classes = ["counting"]
+shims = ["media_request object list", "vb2_request_buffer_cnt"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_video_buf_prepare.c"
+targets = ["visl_buf_prepare", "visl_buf_out_validate", "visl_start_streaming", "visl_stop_streaming", "visl_queue_cleanup"]
+property = "buf_prepare: -EINVAL iff plane 0 < plane-0 sizeimage, CAPTURE payload = sizeimage; out_validate sets field NONE; start_streaming resets the sequence, records CAPTURE streamon time"
+kind = "contract"
+bug_classes = ["type-confusion", "off-by-one"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "visl reads sizeimage through fmt.pix (single-planar view) of a multiplanar format; it aliases plane_fmt[0].sizeimage at offset 20, the property is stated on the multiplanar field."
+
+[[test]]
+file = "test_debugfs_bitstream.c"
+targets = ["visl_debugfs_init", "visl_trace_bitstream", "visl_debugfs_clear_bitstream", "visl_debugfs_deinit"]
+property = "blob list = one blob per distinct 'bitstream<seq>' traced since the last clear, each a copy of plane 0's payload; duplicates dropped without leaking dentries; clear empties; deinit removes everything"
+kind = "model"
+bug_classes = ["leak", "double-free", "oob-read"]
+shims = ["debugfs model", "vzalloc", "kzalloc_obj", "list_for_each_entry_safe"]
+build_confidence = "medium"
+expected = "green"
+notes = "Built with CONFIG_VISL_DEBUGFS. Payload drawn 1..length (vb2 sets bytesused 0 to length on OUTPUT); vzalloc(0) would WARN as in the kernel."
+
+[[suspect]]
+where = "drivers/media/test-drivers/visl/visl-dec.c:142-176"
+why = "H.264/HEVC DPB timestamps (__u64) printed with %u through non-literal format arrays (no -Wformat check): the low 32 bits are shown"
+test = "test_dec_dpb_ts_width.c"
+
+[[suspect]]
+where = "drivers/media/test-drivers/visl/visl-dec.c:188-226"
+why = "ref_frame_idx (__s8 from the control payload, not bounded by validate_av1_frame in v4l2-ctrls-core.c) indexes reference_frame_ts[8] without a range check: out-of-bounds read"
+test = "test_dec_av1_ref_idx.c"
+
+[[suspect]]
+where = "drivers/media/test-drivers/visl/visl-dec.c visl_fill_bytesused"
+why = "writes every plane at buf (not buf + len) but returns the summed length; callers then index past what was written (latent: OUTPUT buffers have one plane)"
+test = "test_dec_fill_bytesused.c"
+
+[[suspect]]
+where = "drivers/media/test-drivers/visl/visl-dec.c visl_tpg_fill (both queue-status loops)"
+why = "loops i < vb2_get_num_buffers(q) (a count) over slot indices: sparse queues (REMOVE_BUFS) lose buffers; `len` accumulates across lines in the 2048-byte buffer so later lines come out empty"
+test = "test_dec_queue_status.c"
+
+[[suspect]]
+where = "drivers/media/test-drivers/visl/visl-video.c:101-131 visl_tpg_init"
+why = "on tpg_s_fourcc failure ret is false (0): the TPG is freed and 0 returned; P010 (advertised under ENUM_ALL) is unknown to the TPG (latent: try_fmt coerces)"
+test = "test_video_tpg_init_fourcc.c"
+
+[[suspect]]
+where = "drivers/media/test-drivers/visl/visl-video.c:510 visl_s_fmt_vid_cap"
+why = "ignores visl_tpg_init's return value: on tpg_alloc failure S_FMT succeeds with the TPG freed, and the next job draws on it"
+test = "test_video_s_fmt_enomem.c"
+
+[[suspect]]
+where = "drivers/media/test-drivers/visl/visl-video.c:472-488 visl_s_fmt_vid_out"
+why = "coded_fmt / coded_format_desc are committed before visl_reset_decoded_fmt; on its failure current_codec is left stale"
+test = "test_video_s_fmt_enomem.c"
+
+[[suspect]]
+where = "drivers/media/test-drivers/visl/visl-dec.c visl_tpg_fill_sequence"
+why = "field label: inner field == V4L2_FIELD_TOP test inside field == V4L2_FIELD_ALTERNATE is dead; ALTERNATE always prints ' bottom' (cosmetic, latent)"
+test = "test_dec_sequence_line.c"
+
+[[suspect]]
+where = "drivers/media/test-drivers/visl/visl-dec.c visl_print_ts_idx"
+why = "%lld for a u64 timestamp: values above INT64_MAX print negative (cosmetic)"
+test = "test_dec_print_ts_range.c"
+
+[[skipped]]
+what = "drivers/media/test-drivers/visl/visl-core.c"
+why = "control registration (v4l2_ctrl_new_custom over the per-codec tables), platform/video device registration, open/release: needs the V4L2 control framework and device model; nothing testable without reimplementing them"
+
+[[skipped]]
+what = "drivers/media/test-drivers/visl/visl-trace-*.h, visl-trace-points.c"
+why = "tracepoint definitions only; compiled out (empty inline trace_* functions)"

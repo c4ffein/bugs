@@ -1,0 +1,253 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "fs/ntfs/unistr.c"
+slug = "fs__ntfs__unistr"
+agent = "W1-04"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:38"
+kernel = "v7.4-rc2"
+summary = "NTFS name handling: equality and collation of counted little-endian UTF-16 names (case-sensitive, or folded through the volume's $UpCase table), strncmp-style compares, a bounded strdup, and the two conversions between on-disk UTF-16 and the mount's NLS encoding (ntfs_nlstoucs for names coming from userspace, ntfs_ucstonls for names going to it), each with an nls=utf8 fast path and a generic NLS-table path."
+contract_sources = [
+  "fs/ntfs/unistr.c: kernel-doc of every exported function (36-49, 61-82, 121-134, 153-170, 215-237, 306-329, 431-446, 462-475) and the comment at 201-204 on POSIX names",
+  "fs/ntfs/ntfs.h:235-259 (prototypes), fs/ntfs/layout.h:1059-1123 (name spaces, struct file_name_attr), fs/ntfs/volume.h:160-161 (nls_map, nls_utf8)",
+  "fs/nls/nls_base.c:135-243 (utf8s_to_utf16s, utf16s_to_utf8s: what the utf8 paths call) and 509-541 (the built-in default table); include/linux/nls.h:38 (NLS_MAX_CHARSET_SIZE)",
+  "callers: fs/ntfs/dir.c:153-270 (equality, then collation of the same pair; the comment at 268), dir.c:628-657 (readdir: ntfs_ucstonls into a 1531-byte buffer), namei.c:207-218 and 273 (lookup), attrib.c:945-968, 1351-1389 (attribute and attribute-list names, both from disk), attrib.c:1025, 3155, 3179, collate.c:96-108, reparse.c:66-73 and 925, super.c:594-609 and 1816-1820, named_stream.c:1422-1427",
+  "fs/ntfs/super.c:3071-3073 (ntfs_name_cache object size), super.c:1497-1560 ($UpCase is read from the volume)",
+  "no Documentation/ text on these functions",
+]
+include_strategy = "common.h includes the kernel's fs/nls/nls_base.c and fs/ntfs/unistr.c themselves (#include <fs/...>, found through -idirafter $(KERNEL)); fs/ntfs/ntfs.h is kept out by defining its include guard and replaced by shim/ntfs_shim.h (GPL-2.0-or-later: the enums, struct file_name_attr, a three-member struct ntfs_volume, the unistr.c prototypes); shim/linux/nls.h forwards to the real include/linux/nls.h after renaming wchar_t; shim/linux/{module,kmod}.h and shim/asm/byteorder.h for nls_base.c; linux/{types,compiler,kernel,string,spinlock,init,export}.h from tools/include. kmalloc / kvmalloc / kmem_cache_alloc and their frees are macros onto a counting exact-size allocator in common.h."
+config = "64-bit little-endian; nls_base.c built as is with CONFIG_NLS_DEFAULT=\"iso8859-1\" (Kconfig default, read only by load_nls_default(), which no test calls); DEBUG off, so ntfs_debug() is empty; two volumes: nls=utf8 (nls_utf8 true) and the built-in ISO 8859-1 default table of nls_base.c (what load_nls_default() falls back to). No multi-byte NLS table (cp932, euc-jp, ...) is compiled."
+build_risks = [
+  "shim/linux/nls.h does `#define wchar_t hunt_kernel_wchar_t` before the real nls.h (which says `typedef u16 wchar_t`): any libc header included for the FIRST time after that point would redeclare the C wchar_t under the new name and fail; the shim and common.h include every libc and tools header used beforehand. If a tools header pulls in a new libc header late, add it to the list at the top of shim/linux/nls.h",
+  "the kernel root is on the path only as `-idirafter $(KERNEL)`, for <fs/nls/nls_base.c>, <fs/ntfs/unistr.c> and <include/linux/nls.h>; GCC treats -idirafter directories as system headers, so warnings from the kernel code are not shown",
+  "fs/ntfs/ntfs.h is skipped by `#define _LINUX_NTFS_H`; if unistr.c used anything from it beyond what shim/ntfs_shim.h declares, that is one missing symbol. Read for: NTFS_MAX_NAME_LEN, CASE_SENSITIVE, FILE_NAME_POSIX, struct file_name_attr, vol->nls_map / nls_utf8 / sb, ntfs_name_cache, ntfs_debug, ntfs_error, the prototypes (ntfs_ucsncmp is called before its definition, so the prototypes are needed under GCC 14)",
+  "unistr.c:256 and 266 pass `const char *` where `const u8 *` / `const unsigned char *` is expected: -Wpointer-sign, a warning in GCC 14 (silenced as in the kernel build); a compiler that makes it an error breaks the module",
+  "cpu_to_le16 / le16_to_cpu come from tools/include/linux/kernel.h as empty macros (little-endian branch); __cpu_to_le16 and friends for nls_base.c from shim/asm/byteorder.h",
+  "kmalloc, kfree, kvmalloc, kvfree, kmem_cache_alloc, kmem_cache_free are function-like macros in common.h: tools/include/linux/slab.h must not be included after it",
+  "the ntfs_name_cache object size (514 bytes) is copied from fs/ntfs/super.c:3071, which is not compiled here",
+  "common.h defines __asan_default_options() returning detect_leaks=0 (kernel allocations are counted by the shim allocator instead)",
+  "statics of nls_base.c live in every test's translation unit (uni2char, char2uni, tables, default_table, utf8_table, page00, ...): test code must not reuse those names",
+]
+
+[[file]]
+path = "fs/ntfs/unistr.c"
+functions = ["ntfs_are_names_equal", "ntfs_names_are_equal", "ntfs_collate_names", "ntfs_ucsncmp", "ntfs_ucsncasecmp", "ntfs_file_compare_values", "ntfs_nlstoucs", "ntfs_ucstonls", "ntfs_ucsnlen", "ntfs_ucsndup"]
+loc = 488
+
+[[file]]
+path = "fs/nls/nls_base.c"
+functions = ["utf8s_to_utf16s", "utf16s_to_utf8s", "utf8_to_utf32", "utf32_to_utf8", "default_table.uni2char", "default_table.char2uni"]
+loc = 560
+
+[[test]]
+file = "test_collate_model.c"
+targets = ["ntfs_collate_names"]
+property = "result == the documented order (-1/0/1 by the first folded character that differs, else by length; -EINVAL when check_invalid and one of \" * < > ? is among the name1 characters looked at), and collate(b,a) == -collate(a,b) without check_invalid"
+kind = "model"
+contract = "fs/ntfs/unistr.c:61-82; dir.c:240-262 and attrib.c:950-968 steer index and attribute searches by it"
+would_catch = "signed compare of units >= 0x8000; upcase bound tested with <= (ASan); reversed length tie-break; one side not folded; a read of name1[len] for equal lengths; a wrong legal_ansi_char_array entry"
+build_confidence = "medium"
+expected = "green"
+notes = "The model is two-phase (find first difference, then scan the looked-at prefix), not the kernel's loop. Tables never fold to or from the five invalid characters: the kernel tests the folded character in the loop but the raw one after it (unistr.c:103 against 115-116), and the kernel-doc does not say which is meant."
+
+[[test]]
+file = "test_file_compare_values.c"
+targets = ["ntfs_file_compare_values"]
+property = "two $FILE_NAME keys compare as their names collate, with the invalid-character check dropped exactly when the FIRST key's name space is POSIX"
+kind = "model"
+contract = "fs/ntfs/unistr.c:201-206; fs/ntfs/collate.c:96-108"
+would_catch = "the second key's name space consulted; a length from the wrong key; a read past a key's name (ASan)"
+build_confidence = "medium"
+expected = "green"
+notes = "Keys are heap blocks of exactly 66 + 2*len bytes with the fixed part filled with 0xEE."
+
+[[test]]
+file = "test_names_equal.c"
+targets = ["ntfs_are_names_equal", "ntfs_names_are_equal", "ntfs_ucsncmp", "ntfs_ucsncasecmp", "ntfs_collate_names"]
+property = "for names without U+0000: both equality functions == (same length and same folded characters), they agree with each other, equal <=> collate == 0, and for equal lengths sign(ucsncmp / ucsncasecmp) == collate; CASE_SENSITIVE works with a NULL upcase table"
+kind = "differential"
+contract = "fs/ntfs/unistr.c:36-49, 462-475; dir.c:153-270 (comment at 268), attrib.c:945-968"
+would_catch = "the two duplicated equality functions drifting apart; @ic tested the wrong way round; an off-by-one against upcase_size (ASan); a sign error for units >= 0x8000"
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_names_equal_embedded_nul.c"
+targets = ["ntfs_are_names_equal", "ntfs_names_are_equal"]
+property = "CASE_SENSITIVE equality of two counted names == (same length and identical units), U+0000 included"
+kind = "contract"
+contract = "fs/ntfs/unistr.c:46-47 and 472-473 (\"if the names are identical\"); attrib.c:1351 and 1389 compare two names that both come from disk"
+would_catch = "the compare underneath ending at the first U+0000, so {0,1} and {0,2} count as identical"
+build_confidence = "medium"
+expected = "red?"
+notes = "Expected minimal counterexample: s1 = {0000, 0001}, s2 = {0000, 0000} or similar. A path lookup cannot hit it (no NUL in a dentry name); on-disk against on-disk comparisons can. Same behaviour as ntfs-3g's library, so a maintainer may call it intended; the kernel-doc sentence says otherwise."
+
+[[test]]
+file = "test_ucsncmp.c"
+targets = ["ntfs_ucsncmp", "ntfs_ucsncasecmp"]
+property = "strncmp semantics on 16-bit units: sign orders the first n (folded) units, U+0000 ends a string, no read past a terminator or past n units"
+kind = "contract"
+contract = "fs/ntfs/unistr.c:121-134, 153-170"
+would_catch = "a read past the terminator when n exceeds the string (ASan); a read of unit n (ASan); a signed 16-bit compare; folded and raw values mixed up"
+build_confidence = "medium"
+expected = "green"
+notes = "The model is the textbook strncmp loop, so the value of this test is the exact-size buffers and the sign check, not the algorithm."
+
+[[test]]
+file = "test_ucsndup.c"
+targets = ["ntfs_ucsndup", "ntfs_ucsnlen"]
+property = "returns a kmalloc block with the units of s up to its first U+0000 or maxlen, then one U+0000; never reads s[maxlen]; NULL and no live block when kmalloc fails"
+kind = "contract"
+contract = "fs/ntfs/unistr.c:431-446; attrib.c:3155, 3179"
+would_catch = "a scan that reads s[maxlen] (ASan); len instead of len+1 units allocated (ASan); a missing terminator (0xA5-filled kmalloc)"
+build_confidence = "medium"
+expected = "green"
+notes = "One case in eight fails the allocation."
+
+[[test]]
+file = "test_nlstoucs_utf8.c"
+targets = ["ntfs_nlstoucs", "utf8s_to_utf16s"]
+property = "well-formed UTF-8 of n UTF-16 units: n <= max_name_len -> result n, UTF-16LE + terminator, released by kmem_cache_free (bound <= 255) or kvfree; n > max_name_len -> -ENAMETOOLONG; failed allocation -> -ENOMEM; no block left on any error"
+kind = "differential"
+contract = "fs/ntfs/unistr.c:215-237; namei.c:207-218, super.c:594-609, reparse.c:925"
+would_catch = "the limit off by one; a surrogate pair split at the limit; a write past the 514-byte cache object (ASan); a leak or kfree / kmem_cache_free mix-up on name_err"
+build_confidence = "medium"
+expected = "green"
+notes = "Model: scalar values encoded to UTF-8 and UTF-16 by encoders in common.h (the opposite direction from the kernel's decoder). Bounds 255, 256, 4096 and 0..24; name length within 3 units of the bound half of the time."
+
+[[test]]
+file = "test_nlstoucs_utf8_bytes.c"
+targets = ["ntfs_nlstoucs", "utf8s_to_utf16s", "utf8_to_utf32"]
+property = "any NUL-free bytes, judged by a strict UTF-8 decoder: well-formed and n <= limit -> n and the units; well-formed and longer -> -ENAMETOOLONG; first ill-formed sequence after k <= limit units -> -EILSEQ (k > limit: either error); no overrun, no leak"
+kind = "robustness"
+contract = "fs/ntfs/unistr.c:215-237, 294-302; bytes come from userspace (namei.c:207; named_stream.c:1422-1427 create-stream ioctl)"
+would_catch = "an overlong form, an encoded surrogate or a 5-byte form accepted; a read past ins_len on a truncated sequence (ASan); the wrong errno; a leak on -EILSEQ"
+build_confidence = "medium"
+expected = "green"
+notes = "A NUL byte is replaced by 0xFF: utf8s_to_utf16s would end the name there and no caller passes one."
+
+[[test]]
+file = "test_nlstoucs_latin1.c"
+targets = ["ntfs_nlstoucs"]
+property = "default ISO 8859-1 table: the first byte that is 0 gives -EILSEQ, the first byte at index >= max_name_len gives -ENAMETOOLONG, whichever comes first; otherwise ins_len, one unit per byte, terminator; -ENOMEM on failed allocation; nothing left allocated on error"
+kind = "model"
+contract = "fs/ntfs/unistr.c:215-237, 289-303; fs/nls/nls_base.c:526-532"
+would_catch = "`o < max_name_len` off by one; the wrong errno when a bad byte and the limit are both in play; a missing terminator; a leak or wrong free on name_err"
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_ucstonls_utf8.c"
+targets = ["ntfs_ucstonls", "utf16s_to_utf8s"]
+property = "run 1: a well-formed UTF-16 name of 1..255 units -> exactly its UTF-8, result = byte count, NUL after it; allocating mode ignores outs_len and gives -ENOMEM on failed allocation; readdir's 1531-byte buffer is left in place and nothing is allocated. run 2: any units -> UTF-8 of the name up to its first U+0000 with unpaired surrogates left out"
+kind = "differential"
+contract = "fs/ntfs/unistr.c:306-329; fs/nls/nls_base.c:189-243; dir.c:628, namei.c:273, attrib.c:1025, reparse.c:73, super.c:1817"
+would_catch = "a surrogate pair emitted as two 3-byte sequences; a missing terminator; outs_len consulted in the allocating mode; the caller's buffer freed or replaced; a leak after -ENOMEM; a read past ins_len after a trailing high surrogate (ASan)"
+build_confidence = "medium"
+expected = "green"
+notes = "Two runs in one binary (hegel_run_test_result_n twice). Reading note for a neighbour, not tested here: super.c:1817 passes outs_len = NTFS_MAX_LABEL_LEN with a NULL *outs, where the function ignores outs_len, so the label is not limited to 128 bytes by this call."
+
+[[test]]
+file = "test_ucstonls_latin1.c"
+targets = ["ntfs_ucstonls"]
+property = "default ISO 8859-1 table: all units in U+0001..U+00FF -> ins_len bytes + NUL; any other unit -> -EILSEQ; allocating mode: block is the caller's on success, gone on -EILSEQ / -ENOMEM; readdir mode: caller's buffer never freed or replaced, nothing allocated"
+kind = "model"
+contract = "fs/ntfs/unistr.c:306-329, 394-402; fs/nls/nls_base.c:509-524; dir.c:628-636"
+would_catch = "the caller's buffer passed to kfree on the error path; a leak on -EILSEQ; a missing terminator; the allocation sized without the + 1 (ASan)"
+build_confidence = "medium"
+expected = "green"
+notes = "Includes the empty name (the table path returns 0 for it)."
+
+[[test]]
+file = "test_ucstonls_ascii_paths.c"
+targets = ["ntfs_ucstonls"]
+property = "a 7-bit ASCII name of 0..12 units converts identically on the nls=utf8 path and on the NLS-table path (allocating mode): same result, same bytes"
+kind = "differential"
+contract = "fs/ntfs/unistr.c:321-323 (success is \">= 0\" bytes); reparse.c:66-73 and super.c:1816-1820 can pass ins_len 0 from on-disk data"
+would_catch = "one path refusing a name the other converts"
+build_confidence = "medium"
+expected = "red?"
+notes = "Expected minimal counterexample: the empty name. utf8 path: ns_len = 0, o = 0, `o >= ns_len` -> -ENAMETOOLONG (unistr.c:347-358); table path: 0 and an empty string."
+
+[[test]]
+file = "test_ucstonls_buffer_latin1.c"
+targets = ["ntfs_ucstonls"]
+property = "caller's buffer of exactly outs_len bytes, NLS-table path: len + 1 <= outs_len -> converted and terminated inside the buffer, else -ENAMETOOLONG; never a write outside the buffer"
+kind = "boundary"
+contract = "fs/ntfs/unistr.c:311 (\"length of output string buffer in bytes\"), 321-322; the utf8 path's own `o >= ns_len` check (356-358); dir.c:628-630 passes the full buffer size"
+would_catch = "the terminator stored at ns[outs_len] when the conversion fills the buffer exactly (ASan heap-buffer-overflow, WRITE of size 1)"
+build_confidence = "medium"
+expected = "red?"
+notes = "LATENT: not reachable from v7.4-rc2 callers (readdir passes 1531 bytes for at most 255 one-byte characters). A red is a defect against the documented parameter, to report as hardening."
+
+[[test]]
+file = "test_ucstonls_buffer_utf8.c"
+targets = ["ntfs_ucstonls", "utf16s_to_utf8s"]
+property = "caller's buffer of exactly outs_len bytes, nls=utf8 path: the name converts completely (bytes + 1 <= outs_len) or the call fails with -ENAMETOOLONG; a success never carries a shortened name"
+kind = "boundary"
+contract = "fs/ntfs/unistr.c:311, 321-327, 356-358; dir.c:628-657 emits whatever a positive result describes"
+would_catch = "a name cut at a character boundary and returned as a success when the next character needs more bytes than are left"
+build_confidence = "medium"
+expected = "red?"
+notes = "LATENT, as above. Expected minimal counterexample: outs_len = 1 and the name {0080}: result 0 with an empty string instead of -ENAMETOOLONG (utf16s_to_utf8s stops when a character does not fit and returns the bytes so far; the check at unistr.c:356 only catches a completely full buffer)."
+
+[[test]]
+file = "test_roundtrip.c"
+targets = ["ntfs_ucstonls", "ntfs_nlstoucs"]
+property = "run 1 (utf8) and run 2 (ISO 8859-1 table): disk -> user -> disk gives back the same units, user -> disk -> user the same bytes, for names both conversions accept (limit NTFS_MAX_NAME_LEN)"
+kind = "roundtrip"
+contract = "readdir shows a name with ntfs_ucstonls (dir.c:628), lookup converts it back with ntfs_nlstoucs (namei.c:207) and searches for those units (dir.c:153)"
+would_catch = "an encoder / decoder disagreement on a surrogate pair or a 3-byte boundary value; a result length off by the terminator; a 255-unit name refused on the way back"
+build_confidence = "medium"
+expected = "green"
+notes = "No model: the kernel code against itself, which also cross-checks the encoders the other tests use."
+
+[[suspect]]
+where = "fs/ntfs/unistr.c:388 (after the loop at 363-386)"
+why = "NLS-table path with a caller-supplied buffer: uni2char is given ns_len - o bytes and may fill the buffer; `ns[o] = 0` then writes at ns[outs_len], one byte past a buffer documented as outs_len bytes long. The utf8 path guards this with `o >= ns_len`; this path has no guard. Not reachable from current callers (only readdir supplies a buffer: 1531 bytes, at most 255 bytes used)."
+test = "test_ucstonls_buffer_latin1.c"
+confidence = "medium"
+
+[[suspect]]
+where = "fs/ntfs/unistr.c:354-360"
+why = "nls=utf8 path with a caller-supplied buffer: utf16s_to_utf8s stops at the first character that does not fit and returns the bytes written so far; when that is below ns_len the name is returned truncated as a success instead of -ENAMETOOLONG. Not reachable from current callers, for the same reason."
+test = "test_ucstonls_buffer_utf8.c"
+confidence = "medium"
+
+[[suspect]]
+where = "fs/ntfs/unistr.c:347-358"
+why = "allocating mode with ins_len == 0 on the utf8 path: ns_len = 0, o = 0, `o >= ns_len` is true, so the empty name fails with -ENAMETOOLONG, while the NLS-table path returns 0. Reachable with on-disk data: reparse.c:66-73 (a reparse target that is a single U+0000) and super.c:1816-1820 (a one-byte volume label value). Effect is an error instead of an empty string."
+test = "test_ucstonls_ascii_paths.c"
+confidence = "medium"
+
+[[suspect]]
+where = "fs/ntfs/unistr.c:147 and 188, used by 57-58 and 486-487"
+why = "ntfs_are_names_equal / ntfs_names_are_equal compare counted names with string compares that stop at the first U+0000, so two on-disk names that differ only after an embedded U+0000 are reported identical, against the kernel-doc and against ntfs_collate_names on the same pair. Needs a crafted or damaged volume; same behaviour as ntfs-3g."
+test = "test_names_equal_embedded_nul.c"
+confidence = "low"
+
+[[suspect]]
+where = "fs/ntfs/unistr.c:372-383"
+why = "the grow-and-retry branch does not grow on its second use: after one pass ns_len is 64m - 1, and (ns_len + 64) & ~63 is 64m again, the size it already has, so a table that keeps returning -ENAMETOOLONG would loop forever. Dead code with the in-tree tables: the first allocation holds NLS_MAX_CHARSET_SIZE (6) bytes per unit and none writes more than 3. No test: reaching it needs an NLS table the kernel does not have."
+test = ""
+confidence = "low"
+
+[[skipped]]
+what = "ntfs_ucstonls grow-and-retry branch (unistr.c:372-383) and the `!wc` break (370)"
+why = "not reachable with any NLS table in the tree; a mock table that returns -ENAMETOOLONG early or 0 would be an input the kernel cannot produce (recorded as a reading-only suspect)"
+
+[[skipped]]
+what = "ins == NULL in ntfs_nlstoucs / ntfs_ucstonls"
+why = "one branch returning -EINVAL, no caller passes NULL; nothing a property could add"
+
+[[skipped]]
+what = "multi-byte NLS tables (cp932, euc-jp, nls_utf8 used as a table without nls_utf8 set)"
+why = "each fs/nls/nls_*.c defines static uni2char / char2uni / table with the same names as nls_base.c, so they cannot share a translation unit with it; the generic path is covered with the built-in single-byte table only"
+
+[[skipped]]
+what = "the real default upcase table (fs/ntfs/upcase.c generate_default_upcase)"
+why = "a different target file; the comparison tests draw their own tables, which $UpCase on disk can hold"

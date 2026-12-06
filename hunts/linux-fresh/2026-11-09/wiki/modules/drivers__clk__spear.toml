@@ -1,0 +1,164 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/clk/spear"
+slug = "drivers__clk__spear"
+agent = "H21"
+claimed_at = "2026-11-09T20:14"
+draw = ["drivers/clk/spear", "arch/powerpc/platforms/book3s", "drivers/staging/greybus/Documentation/firmware", "drivers/gpu/drm/xe/display", "fs/xfs/scrub"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "ST SPEAr SoC clocks: table-driven rate synthesizers (aux X/Y, fractional, GPT M/N, VCO-PLL pair) with a common round-to-table helper, plus per-SoC files building the whole clock tree (SPEAr3xx/6xx/1310/1340)."
+include_strategy = "mixed: the synthesizer .c files and spear6xx/1310/1340_clock.c are #included from the checkout; shim/linux/*.h (types, io on plain memory, err, slab, spinlock no-ops, clkdev, clk/spear.h, clk-provider.h) stands in for kernel headers; spear_fw.h replaces the common clock framework by a small registry (names, parents, tree rates, mux follows its register field) and drives set_rate the way the framework does for CLK_SET_RATE_PARENT."
+
+[[file]]
+path = "drivers/clk/spear/clk.c"
+functions = ["clk_round_rate_index"]
+loc = 36
+
+[[file]]
+path = "drivers/clk/spear/clk-aux-synth.c"
+functions = ["aux_calc_rate", "clk_aux_determine_rate", "clk_aux_recalc_rate", "clk_aux_set_rate", "clk_register_aux"]
+loc = 196
+
+[[file]]
+path = "drivers/clk/spear/clk-frac-synth.c"
+functions = ["frac_calc_rate", "clk_frac_determine_rate", "clk_frac_recalc_rate", "clk_frac_set_rate", "clk_register_frac"]
+loc = 162
+
+[[file]]
+path = "drivers/clk/spear/clk-gpt-synth.c"
+functions = ["gpt_calc_rate", "clk_gpt_determine_rate", "clk_gpt_recalc_rate", "clk_gpt_set_rate", "clk_register_gpt"]
+loc = 151
+
+[[file]]
+path = "drivers/clk/spear/clk-vco-pll.c"
+functions = ["pll_calc_rate", "clk_pll_round_rate_index", "clk_pll_determine_rate", "clk_pll_recalc_rate", "clk_pll_set_rate", "vco_calc_rate", "clk_vco_determine_rate", "clk_vco_recalc_rate", "clk_vco_set_rate", "clk_register_vco_pll"]
+loc = 363
+
+[[file]]
+path = "drivers/clk/spear/spear6xx_clock.c"
+functions = ["spear6xx_clk_init", "pll_rtbl", "aux_rtbl", "gpt_rtbl"]
+loc = 338
+
+[[file]]
+path = "drivers/clk/spear/spear1310_clock.c"
+functions = ["spear1310_clk_init", "pll_rtbl", "pll4_rtbl", "aux/gmac/clcd/i2s/adc/gen tables"]
+loc = 1119
+
+[[file]]
+path = "drivers/clk/spear/spear1340_clock.c"
+functions = ["spear1340_clk_init", "pll_rtbl", "pll4_rtbl", "synth tables"]
+loc = 1012
+
+[[test]]
+file = "test_round_rate_index.c"
+targets = ["clk_round_rate_index"]
+property = "index in range, rate == calc(index); ascending table -> largest rate <= drate (or entry 0); any table -> result <= drate unless entry 0"
+kind = "model"
+bug_classes = ["off-by-one", "oob-index"]
+shims = []
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_aux_synth.c"
+targets = ["clk_aux_determine_rate", "clk_aux_set_rate", "clk_aux_recalc_rate", "clk_register_aux"]
+property = "set_rate then recalc == determine_rate for any table/layout (default and 13xx I2S masks)/rates; bits outside eq/x/y kept; idempotent"
+kind = "roundtrip"
+bug_classes = ["encode-decode-mismatch", "clobbered-bits"]
+shims = ["clk registry", "readl/writel on memory"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_frac_synth.c"
+targets = ["clk_frac_determine_rate", "clk_frac_set_rate", "clk_frac_recalc_rate"]
+property = "set_rate then recalc == determine_rate; bits above 17-bit div kept; ascending-rate table -> best rate <= drate"
+kind = "roundtrip"
+bug_classes = ["encode-decode-mismatch", "clobbered-bits"]
+shims = ["clk registry"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_gpt_synth.c"
+targets = ["clk_gpt_determine_rate", "clk_gpt_set_rate", "clk_gpt_recalc_rate"]
+property = "set_rate then recalc == determine_rate == Fin/(2^(N+1)*(M+1)) of a table entry; other bits kept"
+kind = "roundtrip"
+bug_classes = ["encode-decode-mismatch"]
+shims = ["clk registry"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_vco_pll.c"
+targets = ["clk_vco_*", "clk_pll_set_rate", "clk_pll_round_rate_index", "pll_calc_rate"]
+property = "(1) vco set->recalc == determine for 10 kHz-multiple parents; (2) same for any parent; (3) pll set_rate programs the p of the entry its round picks; (4) framework-style CLK_SET_RATE_PARENT set of the pll ends at the determined rate"
+kind = "roundtrip"
+bug_classes = ["ignored-argument", "encode-decode-mismatch", "rounding"]
+shims = ["clk registry"]
+build_confidence = "medium"
+expected = "red?"
+notes = "three runs in one binary (hegel_run_test_result_n x3). (3)/(4) expected red whenever table entries differ in p; (2) expected red (rounding difference) for parents not multiple of 5 kHz; (1) expected green"
+
+[[test]]
+file = "test_soc_spear6xx.c"
+targets = ["spear6xx_clk_init", "6xx tables", "all synths"]
+property = "soc_tree.h: unique names / resolvable parents / mux widths; no overlapping register bits between clocks; tables ascending; synth set->recalc == determine; pll framework set ends at determined rate"
+kind = "contract"
+bug_classes = ["orphan-clock", "register-overlap", "unsorted-table"]
+shims = ["clk registry", "MMIO = arrays"]
+build_confidence = "medium"
+expected = "red?"
+notes = "tree_names expected red: pll3_clk is registered with parent \"osc_24m_clk\", which spear6xx never registers (only osc_30m_clk). tree_pll likely green on 6xx (all p = 1, vco column ascending)."
+
+[[test]]
+file = "test_soc_spear1310.c"
+targets = ["spear1310_clk_init", "1310 tables", "all synths"]
+property = "same as test_soc_spear6xx.c, on the SPEAr1310 tree"
+kind = "contract"
+bug_classes = ["register-overlap", "unsorted-table", "ignored-argument"]
+shims = ["clk registry", "MMIO = arrays"]
+build_confidence = "medium"
+expected = "red?"
+notes = "tree_tables expected red on vco1..3 (pll_rtbl vco column 1572,1000,800,1000,1328,1600,1000 not ascending) and pll4; tree_pll expected red (pll set_rate always programs entry 0's p)"
+
+[[test]]
+file = "test_soc_spear1340.c"
+targets = ["spear1340_clk_init", "1340 tables", "all synths"]
+property = "same as test_soc_spear6xx.c, on the SPEAr1340 tree"
+kind = "contract"
+bug_classes = ["register-overlap", "unsorted-table", "ignored-argument"]
+shims = ["clk registry", "MMIO = arrays"]
+build_confidence = "medium"
+expected = "red?"
+notes = "same pll/vco table expectations as 1310"
+
+[[suspect]]
+where = "drivers/clk/spear/clk-vco-pll.c:152 (clk_pll_set_rate)"
+why = "calls clk_pll_round_rate_index(hw, drate, NULL, &i); with prate == NULL that function returns -EINVAL before touching *index, so i stays 0 and set_rate always programs rtbl[0].p whatever rate was asked: on SPEAr1310/1340 (p = 5 for entry 0) the pll ends at vco/32 instead of the determined rate. If it is fixed by passing a real pointer, note that clk_pll_round_rate_index leaves *index == rtbl_cnt when drate is above every entry (no clamp like clk_round_rate_index), which would then index past the table."
+test = "test_vco_pll.c"
+
+[[suspect]]
+where = "drivers/clk/spear/spear1310_clock.c:230, spear1340_clock.c:163 (pll_rtbl, pll4_rtbl)"
+why = "the tables are ascending in pll rate but not in vco rate (1572, 1000, 800, 1000, ...); clk_vco_determine_rate/clk_vco_set_rate round over vco rates with clk_round_rate_index, which assumes ascending order, so asking the vco for 1000 MHz (as the pll's best_parent_rate does) picks entry 0 (1572 MHz)"
+test = "test_soc_spear1310.c"
+
+[[suspect]]
+where = "drivers/clk/spear/clk-vco-pll.c:73 vs :228"
+why = "pll_calc_rate computes (2 * Fin / 10000) * m while clk_vco_recalc_rate computes (Fin / 10000) * 2 * m; for parent rates not a multiple of 10 kHz they differ by up to 2*m/n*10 kHz, so determine_rate promises a rate the hardware is not reported at. The SPEAr oscillators (24/25/30 MHz) are round, so low impact."
+test = "test_vco_pll.c"
+
+[[suspect]]
+where = "drivers/clk/spear/spear6xx_clock.c:130"
+why = "pll3_clk (48 MHz fixed, comment: 'clock derived from 30 MHz osc clk') names parent \"osc_24m_clk\", which spear6xx_clk_init never registers: pll3_clk and everything muxed from it (uart, firda, clcd, gpt parents) hang off an orphan."
+test = "test_soc_spear6xx.c"
+
+[[skipped]]
+what = "drivers/clk/spear/spear3xx_clock.c"
+why = "most of it is under CONFIG_MACH_SPEAR3x0 #ifdefs and needs of.h / clk_set_parent; the tables it shares with 6xx are exercised through the table-level tests"
+
+[[skipped]]
+what = "32-bit unsigned long overflow in frac_calc_rate ((Fin/10000) << 14)"
+why = "SPEAr is ARM32 but the tests build for x86-64; the overflow needs Fin >= 2.6 GHz, outside any real parent"

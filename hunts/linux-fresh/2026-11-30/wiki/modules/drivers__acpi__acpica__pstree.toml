@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+module = "drivers/acpi/acpica/pstree.c"
+slug = "drivers__acpi__acpica__pstree"
+agent = "W2-03"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:28"
+kernel = "v7.4-rc2"
+summary = "ACPICA's AML parse tree primitives: append an op (or a chain of ops) to another op's argument list, fetch the Nth argument, and step to the next op of a depth-first walk bounded by an 'origin' op. Whether an op has an argument list at all is decided by its opcode's AML_HAS_ARGS flag, because the list pointer shares a union with constants, sizes and string pointers."
+contract_sources = [
+  "drivers/acpi/acpica/pstree.c function headers (:24-35, :80-91, :155-167) and inline comments (:50-67, :117-124, :143, :210-214)",
+  "drivers/acpi/acpica/aclocal.h:733-763 (union acpi_parse_value, ACPI_PARSE_COMMON; arg_list_length: 'Number of elements in the arg list')",
+  "drivers/acpi/acpica/psutils.c:85-116 and utalloc.c:86-98 (op sizes: generic ops are allocated as struct acpi_parse_obj_common)",
+  "callers of acpi_ps_append_arg: psloop.c:123 (one op per parsed argument), psargs.c:908-913 (a hand-chained field list), psobject.c:184 and :238 (a list collected on a temporary op, then moved), psobject.c:380, dswload.c:377 (op may be NULL)",
+  "callers of acpi_ps_get_arg: dsfield.c:139-143 and :586-598, dsopcode.c:738 (arguments by position), pswalk.c:72 and psargs.c:819 (called on every op, leaves included)",
+  "callers of acpi_ps_get_depth_next: dbdisply.c:381-427 (the only compiled one, CONFIG_ACPI_DEBUGGER; reached from dswexec.c:363); dbutils.c:370-394 (under ACPI_OBSOLETE_FUNCTIONS) and dbstats.c:251 (under ACPI_FUTURE_IMPLEMENTATION) are not compiled",
+  "where the parser stores non-pointer values: psargs.c:251, :378, :415-488, :647-700",
+]
+include_strategy = "No shim directory. ACPICA is built in its user-space configuration, as tools/power/acpi does: <acpi/...> resolves through kinc/acpi, a symlink to $(KERNEL)/include/acpi that the Makefile creates (tools/power/acpi/Makefile.rules copies that directory for the same reason), and -I$(KERNEL)/drivers/acpi/acpica gives the internal headers. common.h #includes psopcode.c, psopinfo.c and pstree.c from the checkout into the test's translation unit and defines acpi_error() as a counter. tools/include is not on the path (nothing includes <linux/...>)."
+config = "ACPICA user-space branch of aclinux.h (no __KERNEL__): u8..u64 from actypes.h, ACPI_MACHINE_WIDTH 64. ACPI_DEBUG_OUTPUT, ACPI_DISASSEMBLER, ACPI_DEBUGGER, ACPI_ASL_COMPILER all off (kernel default: CONFIG_ACPI_DEBUG and CONFIG_ACPI_DEBUGGER off), so the parse object has the default kernel layout and ASL_CV_* / ACPI_FUNCTION_TRACE are empty. Error messages on (ACPI_ERROR calls acpi_error). ACPI_OBSOLETE_FUNCTIONS off, so acpi_ps_get_child is not compiled. 64-bit little-endian."
+build_risks = [
+  "Makefile: kinc/acpi symlink (ln -sfn) made by an order-only prerequisite of the test rule; if the symlink cannot be created every test fails at #include <acpi/acpi.h>",
+  "common.h: three kernel .c files in one translation unit; each defines a static _acpi_module_name through ACPI_MODULE_NAME, renamed per file with #define/#undef around the #include. Relies on acoutput.h:181 expanding ACPI_MODULE_NAME to a definition of exactly that identifier",
+  "common.h: the ACPICA headers have only been read, not compiled, in the combination 'no __KERNEL__, no ACPI_APPLICATION'. tools/power/acpi compiles accommon.h with ACPI_APPLICATION defined; acparser.h, amlcode.h, acopcode.h and acconvert.h are prototypes and macros only",
+  "common.h: ops are calloc'ed at sizeof(struct acpi_parse_obj_common) and used through union acpi_parse_object *, as in the kernel; calloc is called through a volatile function pointer so that UBSan's object-size check cannot see the allocation size and flag member accesses. If GCC still proves the size, the tests abort with a UBSan 'insufficient space' report that is an artifact",
+  "acopcode.h defines _UNK, _ASC, _NAM, _PFX (reserved-style names) after the libc headers; a libc header using one of them would break, none is known to",
+]
+
+[[file]]
+path = "drivers/acpi/acpica/pstree.c"
+functions = ["acpi_ps_get_arg", "acpi_ps_append_arg", "acpi_ps_get_depth_next"]
+loc = 294
+
+[[file]]
+path = "drivers/acpi/acpica/psopinfo.c"
+functions = ["acpi_ps_get_opcode_info"]
+loc = 233
+
+[[file]]
+path = "drivers/acpi/acpica/psopcode.c"
+functions = ["acpi_gbl_aml_op_info (table)"]
+loc = 629
+
+[[test]]
+file = "test_append_get_model.c"
+targets = ["acpi_ps_append_arg", "acpi_ps_get_arg"]
+property = "An op's argument list is a plain array that only grows at its end: after any sequence of appends (single op, hand-linked chain, a list moved from another op, NULL), get_arg(i) is the i-th op appended and NULL from the count on, every arg's parent is the op, the list is NULL-terminated, arg_list_length equals the count, and nothing else in the op or the args changes."
+kind = "model"
+contract = "drivers/acpi/acpica/pstree.c:80-91, :143, :24-35; aclocal.h:763"
+would_catch = "parent set on the head of a chain only; count incremented per call instead of per op; a chain linked after the wrong element; get_arg off by one; a moved list keeping its old parent"
+build_confidence = "high"
+expected = "green"
+notes = "At most 48 arguments, deliberately below 256 (see the suspect); longer lists are test_append_past_u8_count.c."
+
+[[test]]
+file = "test_leaf_ops_have_no_args.c"
+targets = ["acpi_ps_get_arg", "acpi_ps_append_arg", "acpi_ps_get_depth_next"]
+property = "For an op whose value union holds data (integer constant, field size, string or name pointer) or nothing, get_arg is NULL for every index, append_arg changes neither the op nor the arg (byte compare) and reports no error, and depth_next finds nothing below it."
+kind = "contract"
+contract = "drivers/acpi/acpica/pstree.c:60-67, :117-124; aclocal.h:733-740 (the union); psargs.c:415-488, :647-700 (what the parser stores there)"
+would_catch = "a constant, string, name path or field op treated as having an argument list (data read as an op pointer); an append overwriting a constant; one of these table rows gaining AML_HAS_ARGS"
+build_confidence = "high"
+expected = "green"
+notes = "The leaf list in common.h comes from the grammar and psargs.c, not from the flag under test. Integers are drawn all-ones half of the time."
+
+[[test]]
+file = "test_unknown_opcode.c"
+targets = ["acpi_ps_get_arg", "acpi_ps_append_arg", "acpi_ps_get_opcode_info"]
+property = "For an op whose opcode is not an AML opcode, get_arg is NULL whatever the value union holds, and append_arg reports 'Invalid AML Opcode' exactly once and links nothing (op, arg and the op the value pointed at are byte-identical afterwards). append_arg(NULL, arg) does nothing."
+kind = "contract"
+contract = "drivers/acpi/acpica/pstree.c:50-58, :101-115; psopinfo.c:31, :43-62"
+would_catch = "a hole in acpi_gbl_short_op_index / acpi_gbl_long_op_index read as a valid opcode with AML_HAS_ARGS; an index past acpi_gbl_long_op_index for 0x5Bxx with xx > 0x88; the class test dropped from either function"
+build_confidence = "high"
+expected = "green"
+notes = "Defensive branch only: the parser never creates an op for an unknown opcode. Lowest-value test of the five."
+
+[[test]]
+file = "test_depth_next_model.c"
+targets = ["acpi_ps_get_depth_next"]
+property = "For every origin (NULL, root, any op) and every op of a random tree, depth_next(origin, op) is the depth-first successor of op in the whole tree, except NULL when op is below origin's parent and the successor is not (the walk never climbs out of the op that holds origin). depth_next(origin, NULL) is NULL."
+kind = "differential"
+contract = "drivers/acpi/acpica/pstree.c:155-167, :210-214; callers dbdisply.c:381-427, dbutils.c:370-394"
+would_catch = "a subtree skipped or entered twice when climbing more than one level; a walk leaving origin's parent or stopping one level early; a leaf's value union followed as its first argument"
+build_confidence = "high"
+expected = "green"
+notes = "Model: recursive pre-order on plain arrays plus the stop rule. The stop rule is read from the code and the obsolete caller, not from the header comment alone, whose 'origin - Root of subtree to search' does not say that a walk also visits origin's later siblings. If a reviewer takes the header literally, pattern C of test_depth_next_walk.c and this model disagree with it by design."
+
+[[test]]
+file = "test_depth_next_walk.c"
+targets = ["acpi_ps_get_depth_next"]
+property = "The callers' loop 'for (op = start; op; op = depth_next(origin, op))' terminates and visits each expected op exactly once in depth-first order: (A) start = root, origin on the rightmost path: the whole tree; (B) start = origin = root: the whole tree; (C) start = origin = any op: that op, the arguments after it in its parent's list and everything below them, nothing else."
+kind = "contract"
+contract = "drivers/acpi/acpica/pstree.c:155-167; dbdisply.c:381-427 (A, the compiled caller, prints the count); dbutils.c:338-394 (B) and :370-377 (C), not compiled"
+would_catch = "a walk that never returns NULL (bounded step count, fails without waiting for the timeout); a subtree skipped on a multi-level climb; a walk stopped before the last op (wrong count in the debugger's method info) or running into the parent's siblings"
+build_confidence = "high"
+expected = "green"
+notes = "Pattern A assumes the tree the debugger sees has nothing after the stepped op's subtree (the method is parsed as it executes; dswexec.c:363 is in the ascending callback). That is from reading, not from a run."
+
+[[test]]
+file = "test_append_past_u8_count.c"
+added_by = "R2-03"
+targets = ["acpi_ps_append_arg", "acpi_ps_get_arg"]
+property = "An argument list of 1..600 ops (drawn around 253..258 half of the time), appended one op per call or in hand-linked chains that can cross 255 in one call, is linked in append order with every parent set and every value untouched, ends in NULL, and get_arg(i) is the i-th op at both ends, at a drawn index and at 253..258, NULL from the count on. arg_list_length equals the count while it fits a u8 (<= 255); above that the field is not asserted."
+kind = "boundary"
+contract = "drivers/acpi/acpica/pstree.c:80-91, :126-150, :24-35, :69-77; aclocal.h:763; callers psobject.c:380 and psloop.c:123 (one append per parsed op, no bound on a TERMLIST / OBJLIST / DATAOBJLIST)"
+would_catch = "a tail lookup or a get_arg that trusts the wrapped u8 count instead of walking the links (ops lost or linked after the wrong element from the 256th on); parents set for the first 255 ops only; a count already wrong below 256"
+build_confidence = "high"
+expected = "green"
+notes = "Runs the code of the suspect (the count wraps at the 256th op) without failing on it: the wrap is certain by type and has no reader that can see it, so asserting it would be a red test with no bug behind it. 500 cases; a case costs at most 600 small allocations and a quadratic walk of 600 links."
+
+[[suspect]]
+where = "drivers/acpi/acpica/pstree.c:149 (field: aclocal.h:763)"
+why = "op->common.arg_list_length++ on a u8 documented as 'Number of elements in the arg list': the 256th appended argument wraps the count to 0 while the list keeps growing, and a Scope, Device or Package with more than 255 sub-ops is ordinary AML. Latent as far as reading goes: the one reader, psobject.c:388 (arg_list_length > argument_count, to mark a target operand), only looks at parents with AML_HAS_TARGET, which never get more than a handful of arguments. Certain by type, so no test asserts it: test_append_get_model.c stays below 256 arguments on purpose. Review (R2-03): the reading holds (arg_list_length is written at pstree.c:149 and psobject.c:165 and read only at psobject.c:388, for AML_HAS_TARGET parents); test_append_past_u8_count.c now runs lists past 255 ops and checks that linkage and acpi_ps_get_arg do not depend on the wrapped count, still without asserting the count itself above 255. A comment / type mismatch with no observable effect, not a report as it stands."
+test = "test_append_past_u8_count.c"
+confidence = "low"
+
+[[skipped]]
+what = "acpi_ps_get_child"
+why = "under #ifdef ACPI_OBSOLETE_FUNCTIONS (pstree.c:233-294): not compiled in any kernel configuration"
+
+[[skipped]]
+what = "ops with an ASCII or prefix character as opcode (0x41-0x5A, 0x5F, 0x2E, 0x2F, 0x5C, 0x5E)"
+why = "the comment at pstree.c:55 says 'Invalid opcode or ASCII character', but the code only rejects class UNKNOWN and psopcode.c gives the ASCII and PREFIX rows AML_HAS_ARGS, so acpi_ps_get_arg would return value.arg for such an op. No op ever carries such an opcode (psobject.c turns a leading name character into AML_INT_NAMEPATH_OP), so neither reading can be tested against something the kernel produces"
+
+[[skipped]]
+what = "the value of arg_list_length for lists of 256 ops and more"
+why = "it wraps by type (see the suspect) and nothing that can hold such a list reads it; the lists themselves are covered by test_append_past_u8_count.c (added in review)"
+
+[[skipped]]
+what = "trees with inconsistent links (an op whose parent does not list it, cycles)"
+why = "acpi_ps_get_depth_next's precondition is a tree built by acpi_ps_append_arg; the parser builds nothing else"
+
+[review]
+agent = "R2-03"
+started = "2026-11-30T18:27"
+finished = "2026-11-30T18:38"
+build_fixes = []
+property_fixes = []
+removed = []
+added = ["test_append_past_u8_count.c"]
+build_confidence = "high"        # the module as a whole, after the review
+checked = [
+  "includes: <acpi/acpi.h> and everything it pulls in (platform/acenv.h, acgcc.h, aclinux.h user-space branch, acenvex.h, aclinuxex.h, acgccex.h, acnames/actypes/acexcep/actbl*/acrestyp/acoutput/acpiosxf/acpixf/acbuffer/acconfig) resolves through kinc/acpi; accommon.h and the seven internal headers it includes, acparser.h, acopcode.h, amlcode.h, acconvert.h resolve in drivers/acpi/acpica; no <linux/...> or <asm/...> is reached without __KERNEL__",
+  "configuration: tools/power/acpi builds the same headers in user space (Makefile.config: -D_LINUX, a copy of include/acpi; acpidump.h includes accommon.h) with ACPI_APPLICATION; every region that differs without it (acenv.h ACPI_FILE, acpixf.h ACPI_APP/DBG/DBR_DEPENDENT stubs, acutils.h:351 and :626, acglobal.h:387) takes the branch the kernel build takes, and none of them needs a kernel-only definition",
+  "one translation unit: _COMPONENT is redefined identically three times; ACPI_MODULE_NAME (acoutput.h:181) expands to a definition of _acpi_module_name, which the per-file #define renames, and AE_INFO at pstree.c:112 follows the rename; the two index tables are declared in acparser.h before psopinfo.c uses them; acpi_error matches the prototype at acpixf.h:912-916 and is the only undefined function the three files call; #pragma pack is balanced in every header",
+  "hegel-c calls against hegel_c.h (draw_int / draw_u64 / draw_bool, hegel_alloc, spans, hegel_note, hegel_health_fail, HEGEL_ASSERT formats and argument counts, hegel_run_test_n); hegel_fail_with_origin does not return, so the asserts that guard a dereference do guard it",
+  "oracles: all 18 'container' opcodes of common.h have AML_HAS_ARGS and none of the 22 'leaf' opcodes has it, row by row in psopcode.c through acpi_gbl_short_op_index / acpi_gbl_long_op_index; every opcode test_unknown_opcode.c draws maps to _UNK (class AML_CLASS_UNKNOWN); the stop rule of test_depth_next_model.c re-derived from pstree.c:198-227 (while climbing from a last, childless op, NULL at the first ancestor that is origin's parent, else that ancestor's next sibling) equals model_next; the three walk patterns follow from it",
+]
+open_risks = [
+  "the exact header configuration (user space, no ACPI_APPLICATION) is compiled nowhere in the tree: read through, conditional by conditional, but not built",
+  "kinc/acpi is a symlink made at build time by an order-only prerequisite; a filesystem without symlinks breaks every test at #include <acpi/acpi.h>",
+  "all six tests are expected green: the opcode lists agree with the table and the walk model was checked against the code as written, so they pin behaviour and memory safety (ASan / UBSan on the kernel code) and none of them hunts a suspected bug",
+  "outside this module: dbdisply.c:411-415 does 'continue' in its walk loop for an op of class UNKNOWN without advancing op; unreachable as long as the parser creates no such op (psobject.c converts or skips them), not tested here",
+]

@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "arch/loongarch/mm"
+slug = "arch__loongarch__mm"
+agent = "H26"
+claimed_at = "2026-11-09T20:06"
+draw = ["arch/loongarch/mm", "drivers/media/platform/atmel", "drivers/firmware/efi/stmm", "tools/testing/selftests/ia64", "drivers/net/pse-pd"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "LoongArch memory-management glue: cache discovery from CPUCFG and whole-cache flush, the vm_flags->PTE protection map, exception-table fixups, mmap address selection and /dev/mem range checks. Most of the rest (TLB refill, page tables, KASAN init, fault handling) is hardware or deep-mm glue."
+include_strategy = "mixed: each test #includes one kernel .c (via -I$(KERNEL)); shim/ is first on the path and replaces every generic linux/* and non-essential asm/* header with an empty file, definitions live in shim/kbase.h + shim/prelude_{cache,extable,mmap}.h; the real asm/loongarch.h (with shim/larchintrin.h declaring the intrinsics), asm/cpu-info.h, asm/pgtable-bits.h, asm/ptrace.h, asm/extable.h, asm/asm-extable.h come from -I$(KERNEL)/arch/loongarch/include. No tools/include."
+
+[[file]]
+path = "arch/loongarch/mm/cache.c"
+functions = ["cpu_cache_init", "__flush_cache_all", "flush_cache_leaf", "vm_get_page_prot", "cache_error_setup"]
+loc = 195
+
+[[file]]
+path = "arch/loongarch/mm/extable.c"
+functions = ["fixup_exception", "ex_handler_fixup", "ex_handler_uaccess_err_zero", "regs_set_gpr"]
+loc = 63
+
+[[file]]
+path = "arch/loongarch/mm/mmap.c"
+functions = ["arch_get_unmapped_area", "arch_get_unmapped_area_topdown", "arch_get_unmapped_area_common", "valid_mmap_phys_addr_range", "valid_phys_addr_range", "__virt_addr_valid"]
+loc = 154
+
+[[test]]
+file = "test_cache_init_flags.c"
+targets = ["cpu_cache_init"]
+property = "leaves recorded = present caches in order, right type/level/geometry; L2/L3 I/U leaf private/inclusive iff IUPRIV/IUINCL, data leaf iff DPRIV/DINCL (CPUCFG16 layout from asm/loongarch.h)"
+kind = "model"
+bug_classes = ["wrong-bit", "logic"]
+shims = ["__cpucfg (fake CPUCFG words)", "cpu_data", "BUG_ON->hegel_fail"]
+build_confidence = "medium"
+expected = "red?"
+notes = "The data-leaf flag assert is on its own line: it should fail for any cfg16 with L2/L3 DPRE set and DPRIV/DINCL differing from IUPRIV/IUINCL. Geometry is drawn realistic (ways<=16, sets<=64, line 16..128)."
+
+[[test]]
+file = "test_cache_init_geometry.c"
+targets = ["cpu_cache_init"]
+property = "ways / sets / linesz in struct cache_desc equal the CPUCFG17 field values over the whole field width (ways 16 bits, sets/line exponents up to 30)"
+kind = "boundary"
+bug_classes = ["truncation"]
+shims = ["__cpucfg"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Will fail fast: ways is u8 (field is 16 bits), linesz u8 (1<<8 -> 0), sets u16. Whether hardware can report such values is the question for upstream; low priority unless a real CPU exceeds 256 ways or 128-byte lines."
+
+[[test]]
+file = "test_flush_cache_all.c"
+targets = ["__flush_cache_all", "flush_cache_leaf", "cpu_cache_init"]
+property = "inclusive LLC => only it is flushed, else every leaf; each flushed leaf walked once per node (1 if private), every (node,set,way) index hit exactly once, within node n's window"
+kind = "contract"
+bug_classes = ["coverage", "address-arithmetic"]
+shims = ["flush_cache_line recorder", "loongson_sysconf.nr_nodes"]
+build_confidence = "medium"
+expected = "green"
+notes = "Geometry drawn with ways <= linesz so (set, way) decodes unambiguously from the index address. Node n's walk starts at base + n*(sets*linesz + 2^44), which still hits every set because sets*linesz is a multiple of the way size."
+
+[[test]]
+file = "test_protection_map.c"
+targets = ["vm_get_page_prot"]
+property = "user PLV + coherent cache always; hw-writable iff shared+write (private write is COW); exec iff VM_EXEC; readable iff any access; access-less = PROTNONE not present/valid; high vm_flags bits ignored"
+kind = "contract"
+bug_classes = ["permission-bits"]
+shims = ["pgprot_t", "VM_* values"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_extable_fixup.c"
+targets = ["fixup_exception"]
+property = "no entry -> false and regs untouched; FIXUP -> era = &fixup + fixup; UACCESS_ERR_ZERO -> also regs[err] = -EFAULT, regs[zero] = 0, $r0 never written, nothing else changes; BPF without JIT -> false"
+kind = "model"
+bug_classes = ["oob-write", "wrong-register"]
+shims = ["search_exception_tables (linear scan of a drawn relative table)"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_mmap_unmapped_area.c"
+targets = ["arch_get_unmapped_area", "arch_get_unmapped_area_topdown"]
+property = "success r: page aligned, >= mmap_min_addr, [r,r+len) below TASK_SIZE without wrap, no VMA overlap, hugetlb alignment; a free hint is returned as is; failures are -ENOMEM only and never when the hint was free"
+kind = "model"
+bug_classes = ["overflow", "overlap", "alignment"]
+shims = ["mm with a sorted VMA array", "vm_unmapped_area model (mm/vma.c contract)", "TASK_SIZE/mmap_min_addr variables"]
+build_confidence = "medium"
+expected = "green"
+notes = "Hints go through do_mmap's round_hint_to_min first (and hugetlbfs's huge rounding for hugetlb files), so only reachable inputs. I first suspected PAGE_ALIGN/COLOUR_ALIGN wrapping a huge hint to 0 (the hint path lacks generic_get_unmapped_area's addr >= mmap_min_addr check), but the hint is already page aligned and SHMLBA == PAGE_SIZE, so no wrap: kept as a property."
+
+[[test]]
+file = "test_mmap_fixed.c"
+targets = ["arch_get_unmapped_area", "arch_get_unmapped_area_topdown"]
+property = "MAP_FIXED: addr returned iff len <= TASK_SIZE and addr+len <= TASK_SIZE without wrap, -ENOMEM if len > TASK_SIZE, else -EINVAL; VMAs ignored; both directions agree"
+kind = "contract"
+bug_classes = ["overflow"]
+shims = ["as above"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_valid_mmap_phys.c"
+targets = ["valid_mmap_phys_addr_range"]
+property = "returns 1 iff [pfn<<PAGE_SHIFT, +size) lies in [0, 2^(cpu_pabits+1))"
+kind = "boundary"
+bug_classes = ["off-by-one", "overflow"]
+shims = ["cpu_pabits variable"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Two asserts: BOUNDARY (range ending exactly at 2^(pabits+1) refused: the check masks the exclusive end) and WRAP (start+size past 2^64 accepted). WRAP is guarded by drivers/char/mem.c mmap_mem's own overflow check, so it is a helper-contract issue; BOUNDARY is reachable via /dev/mem mmap of the top page. arm64 has the same expression."
+
+[[suspect]]
+where = "arch/loongarch/mm/cache.c:92-95 (populate_cache_properties)"
+why = "for level >= 2 the private/inclusive flags are taken from LXIUPRIV/LXIUINCL for both the I/U leaf and the data leaf; LXDPRIV (bit 5) and LXDINCL (bit 6) are defined and never used, so a separate L2/L3 data cache gets the I/U cache's privacy/inclusivity"
+test = "test_cache_init_flags.c"
+
+[[suspect]]
+where = "arch/loongarch/mm/cache.c:99-101"
+why = "ways (16-bit field + 1) stored in unsigned char, linesz (1 << 7-bit field) in unsigned char, sets (1 << 8-bit field, shift in int) in unsigned short: silent truncation / UB for large field values"
+test = "test_cache_init_geometry.c"
+
+[[suspect]]
+where = "arch/loongarch/mm/mmap.c:153 (valid_mmap_phys_addr_range)"
+why = "tests the exclusive end against GENMASK_ULL(cpu_pabits, 0): a range whose last byte is the top physical address is refused (off by one); start + size can also wrap"
+test = "test_valid_mmap_phys.c"
+
+[[suspect]]
+where = "arch/loongarch/mm/cache.c:62-63 (__flush_cache_all)"
+why = "with cache_leaves_present == 0, leaf = -1 and cdesc + leaf reads before cache_leaves[] (inside struct cpuinfo_loongarch, so ASan cannot see it); same in cpu_last_level_cache_line_size(). Only if CPUCFG16 reports no cache at all: noted, no dedicated test"
+test = "none"
+
+[[skipped]]
+what = "arch/loongarch/mm/tlb.c, tlbex.S, page.S"
+why = "TLB CSR programming and assembly"
+
+[[skipped]]
+what = "arch/loongarch/mm/fault.c"
+why = "fault handling needs the full mm/vma/signal machinery; nothing self-contained"
+
+[[skipped]]
+what = "arch/loongarch/mm/pgtable.c, hugetlbpage.c, pageattr.c, init.c, kasan_init.c, ioremap.c, highmem.c, maccess.c"
+why = "page-table walkers over real pgd/pmd layouts and memblock/boot glue; pmd_to_entrylo is a 3-line bit flip needing the full asm/pgtable.h. Not worth the shim depth this session"

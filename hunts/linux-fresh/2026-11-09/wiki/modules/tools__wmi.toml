@@ -1,0 +1,141 @@
+module = "tools/wmi"
+slug = "tools__wmi"
+agent = "H25"
+claimed_at = "2026-11-09T20:05"
+draw = ["tools/wmi", "tools/testing/selftests/riscv/abi", "tools/perf/ui/browsers", "arch/mips/sgi-ip32", "drivers/video/console"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "dell-smbios-example: a userspace sample that reads Dell SMBIOS token location/value from sysfs and issues DELL_WMI_SMBIOS_CMD ioctls on /dev/wmi/dell-smbios to query and activate tokens. All logic is static in one .c."
+include_strategy = "include-the-.c: shim/wmi_fake.h includes the libc headers first, then #defines fopen/open/close/ioctl/printf/sprintf/main to an in-memory fake of the sysfs token files and the char device (driver length check + full copy emulated), then each test #includes dell-smbios-example.c from $(KERNEL)/tools/wmi; linux/wmi.h from $(KERNEL)/include/uapi with -D__EXPORTED_HEADERS__ (as upstream's Makefile)"
+
+[[file]]
+path = "tools/wmi/dell-smbios-example.c"
+functions = ["show_buffer", "run_wmi_smbios_cmd", "find_token", "token_is_active", "query_token", "activate_token", "query_buffer_size", "main"]
+loc = 207
+
+[[test]]
+file = "test_find_token_path_fits.c"
+targets = ["find_token"]
+property = "the sysfs path sprintf()s fit their destinations (char[57] / char[60]) for every u16 token"
+kind = "boundary"
+bug_classes = ["stack-buffer-overflow-write", "off-by-one"]
+shims = ["fopen", "sprintf (checked: asserts len+1 <= __builtin_object_size)"]
+build_confidence = "high"
+expected = "red?"
+notes = "red on every token: 46-char dir + '/%04x_value' = 57 chars + NUL into char[57]; '/%04x_location' = 60 + NUL into char[60]. The checking sprintf fails before writing; ASan would also flag the real sprintf."
+
+[[test]]
+file = "test_find_token_parse.c"
+targets = ["find_token"]
+property = "*value / *location equal strtol of exactly the file's bytes, ret 0 iff both files present and location != 0, else 2, independent of prior stack contents"
+kind = "contract"
+bug_classes = ["missing-nul-termination", "uninitialized-read", "stale-buffer", "oob-read"]
+shims = ["fopen (tmpfile-backed)", "sprintf (truncating, WMI_SAFE_SPRINTF)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "stack painted below the frame with a drawn byte (0, \\n, space, '0', '1', 'f') before each call to stand in for arbitrary stack garbage; hex paints make strtol run off buf[4096] (ASan stack-buffer-overflow READ) or mis-parse. The realistic kernel format '%08x' (no newline) is generated. Stale-buffer mis-parse (value 'abcd', location '1' -> 0x1bcd) fails even with paint 0."
+
+[[suspect]]
+where = "tools/wmi/dell-smbios-example.c:55-56,62,76 (find_token)"
+why = "char location_sysfs[60] / value_sysfs[57] are each one byte short of the sprintf output plus NUL: one-byte stack write past the array on every call"
+test = "test_find_token_path_fits.c"
+
+[[suspect]]
+where = "tools/wmi/dell-smbios-example.c:71-73,85-87 (find_token)"
+why = "fread into buf[4096] is never NUL-terminated before strtol; sysfs emits '%08x' with no newline, so the parse depends on uninitialised stack / the previous file's tail, and can read past buf"
+test = "test_find_token_parse.c"
+
+[[test]]
+file = "test_query_token.c"
+targets = ["query_token", "token_is_active", "find_token", "run_wmi_smbios_cmd"]
+property = "ret == 1 iff the token exists and is active (ioctl ok, output[0]==0, output[1]==value); one TOKEN_READ/STD ioctl at the token's location when it exists, none otherwise; ioctl failure gives ret < 0"
+kind = "model"
+bug_classes = ["ambiguous-return-code", "logic"]
+shims = ["fopen", "open", "ioctl", "close", "sprintf (truncating)"]
+build_confidence = "high"
+expected = "red?"
+notes = "files newline-terminated so find_token's parse bug stays out; red because query_token returns 1 for 'token not found' (and for location 0), the same value token_is_active returns for 'active'"
+
+[[test]]
+file = "test_activate_token.c"
+targets = ["activate_token", "query_token"]
+property = "(1) existing token: one TOKEN_WRITE/STD ioctl, input[0]=location, input[1]=token value (as dell-laptop.c's dell_set_std_token_value(USE_TVAL)), ret mirrors the ioctl; missing token: ret != 0, no ioctl. (2) against a firmware model, activate_token(t) then query_token(t) == 1"
+kind = "roundtrip"
+bug_classes = ["logic", "wrong-constant"]
+shims = ["fopen", "open", "ioctl (+ stateful firmware hook)", "close", "sprintf (truncating)"]
+build_confidence = "high"
+expected = "red?"
+notes = "two runs via hegel_run_test_result_n; exit status ORs them. Red for any token whose value != 1."
+
+[[test]]
+file = "test_query_buffer_size.c"
+targets = ["query_buffer_size"]
+property = "EXIT_SUCCESS iff the node yielded a full u64, and then *size equals it; absent node -> error, *size untouched"
+kind = "contract"
+bug_classes = ["unchecked-short-read"]
+shims = ["fopen (tmpfile-backed)"]
+build_confidence = "high"
+expected = "red?"
+notes = "red for 0..7-byte reads: fread's result is ignored, success is returned with *size unchanged or low bytes overwritten"
+
+[[test]]
+file = "test_main_error_paths.c"
+targets = ["main"]
+property = "with the node absent / empty / size 0 / open failing / ioctl failing, main returns non-zero without crashing"
+kind = "robustness"
+bug_classes = ["free-of-uninitialized-pointer", "wrong-exit-status"]
+shims = ["fopen", "open", "ioctl", "close", "printf", "main renamed dell_example_main"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Makefile adds -ftrivial-auto-var-init=pattern for this target (GCC >= 12) so the uninitialised `buffer` is a fixed non-NULL pattern and ASan reports the bad free deterministically. Also main returns 0 on the 'node empty'/'size 0' paths."
+
+[[test]]
+file = "test_main_flow.c"
+targets = ["main", "query_token", "activate_token"]
+property = "a TOKEN_WRITE is issued iff CAPSULE_DIS_TOKEN exists and is active, it targets CAPSULE_EN_TOKEN's location, main returns 0 when both tokens exist, no ASan error; driver length check + full copy emulated"
+kind = "model"
+bug_classes = ["logic", "ambiguous-return-code"]
+shims = ["fopen", "open", "ioctl (+ driver length check, firmware hook)", "close", "printf", "sprintf (truncating)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "red when CAPSULE_DIS_TOKEN is absent: query_token's 'not found' == 1 makes main enable capsules"
+
+[[test]]
+file = "test_main_small_size.c"
+targets = ["main", "show_buffer"]
+property = "main never accesses its ioctl buffer past the reported size, for sizes 1..104 and short 1..7-byte reads of the node"
+kind = "boundary"
+bug_classes = ["heap-buffer-overflow", "missing-size-check"]
+shims = ["fopen", "open", "ioctl", "close", "printf"]
+build_confidence = "high"
+expected = "red?"
+notes = "red for sizes < 52 (sizeof packed struct). Low severity: the real driver reports a large req_buf_size; this is a missing sanity check in the sample."
+
+[[suspect]]
+where = "tools/wmi/dell-smbios-example.c:114-119 (query_token)"
+why = "returns 1 when the token can't be found, the same value token_is_active returns for 'active'; main then treats a missing CAPSULE_DIS_TOKEN as 'capsule disabled' and tries to enable capsules"
+test = "test_query_token.c, test_main_flow.c"
+
+[[suspect]]
+where = "tools/wmi/dell-smbios-example.c:138 (activate_token)"
+why = "writes input[1] = 1 instead of the token's value read by find_token; the kernel's own token activation writes token->value, and token_is_active checks output[1] == value, so activate-then-query disagrees for tokens whose value != 1"
+test = "test_activate_token.c"
+
+[[suspect]]
+where = "tools/wmi/dell-smbios-example.c:150-152 (query_buffer_size)"
+why = "fread result ignored: a short read reports EXIT_SUCCESS with a partial size"
+test = "test_query_buffer_size.c"
+
+[[suspect]]
+where = "tools/wmi/dell-smbios-example.c:157,162-164,205 (main)"
+why = "buffer is uninitialised when the size read fails; `goto out` reaches free(buffer). Also `ret == EXIT_FAILURE` never matches query_buffer_size's -EINVAL, and ret stays 0 on the !value path, so main exits 0 after 'Unable to read buffer size'"
+test = "test_main_error_paths.c"
+
+[[suspect]]
+where = "tools/wmi/dell-smbios-example.c:168-173 (main)"
+why = "malloc(value) with no check that value >= sizeof(struct dell_wmi_smbios_buffer) before filling the struct"
+test = "test_main_small_size.c"
+
+[[skipped]]
+what = "show_buffer"
+why = "printf only; exercised by the main tests (its reads are ASan-checked there)"

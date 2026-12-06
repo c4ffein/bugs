@@ -1,0 +1,167 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "crypto/cmac.c"
+slug = "crypto__cmac"
+agent = "W3-04"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:33"
+kernel = "v7.4-rc2"
+summary = "The \"cmac\" template of the crypto API: CMAC (NIST SP 800-38B / RFC 4493) as a shash over any 8- or 16-byte single-block cipher. setkey derives the two subkeys K1/K2 into the tfm context; init/update/finup are written for the BLOCK_ONLY | FINAL_NONZERO protocol, where crypto/shash.c buffers partial blocks and always keeps the last 1..bs bytes for finup."
+contract_sources = [
+  "NIST SP 800-38B sections 5.3, 6.1, 6.2 and RFC 4493 section 4 (subkeys, padding, the published AES-128 examples); crypto/testmgr.h:7004-7071 binds cmac(aes) to those vectors and :7137-7180 cmac(des3_ede) to the TDEA ones",
+  "crypto/cmac.c:23-31 (tfm context layout: child pointer, then consts = 2 blocks)",
+  "crypto/shash.c:110-174 crypto_shash_finup(): the only calls a BLOCK_ONLY | FINAL_NONZERO algorithm receives (update with len >= bs returning the unconsumed tail; finup with 1..bs bytes, 0 only for the empty message); :206-300 export/import by memcpy when the algorithm has no ->export; :396-478 what registration checks and changes; :524-545 shash_register_instance / shash_free_singlespawn_instance",
+  "include/crypto/internal/hash.h:14-18 (the two flags), include/crypto/hash.h kernel-doc of struct ahash_alg @setkey and struct shash_alg @descsize",
+  "include/crypto/algapi.h:237-251 (CRYPTO_ALG_INHERITED_FLAGS and the mask crypto_grab_*() must get), crypto/algapi.c:742-791 (crypto_grab_spawn / crypto_drop_spawn), :911-957 (crypto_check_attr_type, crypto_attr_alg_name, __crypto_inst_setname), :665-701 (crypto_register_instance)",
+  "callers: crypto/algboss.c:61 (tmpl->create), crypto/api.c:495-530 (tfm allocation: kzalloc, init_tfm, no exit after a failed init), crypto/krb5/rfc6803_camellia.c:43-92 and :156-166 (setkey, init, finup on cmac(camellia)), crypto/testmgr.c:284-305 (chunked hashing), drivers/crypto/tegra/tegra-se-aes.c:1755 (cmac fallback lookup with NEED_FALLBACK masked), crypto/cipher.c:42-55 (child setkey errors)",
+]
+include_strategy = "tools/include (linux/types.h, linux/compiler.h, linux/kernel.h, linux/err.h) + shim/cmac_kapi.h (one file standing in for linux/crypto.h, crypto/algapi.h, crypto/hash.h, crypto/internal/{hash,cipher}.h, crypto/utils.h; reached through three forwarding headers) + shim/linux/{module,slab,string}.h. Each test includes common.h, which includes the kernel .c through -DKERNEL_CMAC_C, so cmac.c's statics are compiled with ASan/UBSan in the test's translation unit. The tests call cmac_create() itself and then the callbacks it installed, on a tfm, desc and data buffers that are heap blocks of exactly the sizes cmac.c declared."
+config = "no CONFIG_* variants in the file; 64-bit little-endian (be64_to_cpu is a byte swap); child ciphers are test functions (a keyed 64/128-bit mixing function, x ^ K, and a textbook AES in aes_ref.h), never kernel ciphers"
+build_risks = [
+  "nothing was compiled: the include chain was traced by reading. tools/include/linux/types.h needs <asm/types.h>, <asm/posix_types.h> and linux/err.h needs <asm/errno.h> from the system's linux-libc-dev (present under /usr/include/x86_64-linux-gnu/asm); asm/bitsperlong.h then lands on tools/include/asm-generic/bitsperlong.h and tools/include/uapi/asm-generic/bitsperlong.h, both present",
+  "shim/cmac_kapi.h: struct crypto_alg, crypto_tfm, crypto_instance, crypto_spawn, crypto_template, shash_alg, shash_desc, shash_instance reduced from include/linux/crypto.h:332-359 and :411-424, include/crypto/algapi.h, include/crypto/hash.h:50-56, :171-174, :246-270 and include/crypto/internal/hash.h:59-68; two _Static_asserts pin what cmac_create relies on (alg.base overlays s.base.alg; the instance context starts at sizeof(struct shash_instance)) and use offsetof through anonymous struct/union members and a flexible array member (GCC accepts both; a compiler that does not would stop the build there)",
+  "CRYPTO_MINALIGN and the shash_desc context alignment are taken as __alignof__(unsigned long long), the x86-64 values",
+  "the Makefile passes the kernel file as -DKERNEL_CMAC_C='\"<path>\"' (a quoted string through make and the shell) for `#include KERNEL_CMAC_C`",
+  "shim/linux/module.h: module_init/module_exit become unused static const function pointers, MODULE_* a forward struct declaration so the trailing ';' is legal; __init/__exit defined empty",
+  "tools/include/linux/kernel.h supplies be64_to_cpu/cpu_to_be64 as bswap_64 and container_of; it also defines min()/max() as function-like macros, so hegel_c.h (which has parameters named min and max) is always included before it",
+  "shim/linux/slab.h and shim/linux/string.h shadow the tools/include versions on purpose (counted exact-size kzalloc that can fail; no strlcpy redeclaration)",
+  "shim/cmac_kapi.h carries GPL-2.0-or-later (upstream's SPDX line of the headers it reduces); LICENSES/ has no GPL-2.0-or-later text, which matters to `make check-reuse`, not to the build",
+  "expected warnings, no -Werror: -Wformat-truncation on the two snprintf calls of hk_inst_setname",
+]
+
+[[file]]
+path = "crypto/cmac.c"
+functions = ["crypto_cmac_digest_setkey", "crypto_cmac_digest_init", "crypto_cmac_digest_update", "crypto_cmac_digest_finup", "cmac_init_tfm", "cmac_exit_tfm", "cmac_create", "crypto_cmac_module_init", "crypto_cmac_module_exit"]
+loc = 244
+
+[[test]]
+file = "test_cmac_subkeys.c"
+targets = ["crypto_cmac_digest_setkey"]
+property = "after setkey the tfm context holds K1 = L*x and K2 = L*x^2 in GF(2^b) (R_128 = 0x87, R_64 = 0x1B), K1 first, for L = CIPH_K(0^b) chosen byte for byte, whatever key was set before"
+kind = "differential"
+contract = "NIST SP 800-38B section 6.1; crypto/cmac.c:23-31 and :127-132"
+would_catch = "a lost carry between the two 64-bit halves of a 128-bit block; the reduction on the wrong bit, with the wrong constant for the block size or at the wrong end; K1/K2 swapped or in the wrong byte order; a rekey leaving old subkeys behind"
+build_confidence = "high"
+expected = "green"
+notes = "The child is E_K(x) = x ^ K so that L is the key. One draw in three uses published anchors instead of the model (RFC 4493 L/K1/K2 for AES-128; the SP 800-38B TDEA subkeys 9198e9d314e6535f / 2331d3a629cca6a5 from L = c8cc74e98a7329a2), and the model is checked against both anchors first: a model mismatch is a health failure, not a red."
+
+[[test]]
+file = "test_cmac_vs_model.c"
+targets = ["cmac_create", "cmac_init_tfm", "crypto_cmac_digest_setkey", "crypto_cmac_digest_init", "crypto_cmac_digest_update", "crypto_cmac_digest_finup", "cmac_exit_tfm"]
+property = "for every key (1..32 bytes), message (0..~10 blocks, boundary lengths on purpose) and legal sequence of ->update calls, the template's digest equals a byte-wise whole-message model of SP 800-38B section 6.2"
+kind = "differential"
+contract = "NIST SP 800-38B sections 6.1-6.2; crypto/shash.c:142-172 for the call protocol"
+would_catch = "padded/complete decision off by one at len == bs or a multiple of bs; 0x80 at the wrong offset; empty message mishandled; a block dropped, repeated or chained out of order across update calls of several blocks or non-multiple lengths; a wrong remainder from update; init clearing too little; key or key length not passed whole to the child; any read past the data or write past the desc/tfm context (ASan)"
+build_confidence = "high"
+expected = "green"
+notes = "The driver in common.h is our reading of crypto_shash_finup's block-only loop, not that code: it draws each update length from bs..remaining-1, which covers both call shapes the core produces (one buffered block; a caller's chunk minus one byte). The desc is handed to ->init filled with 0xA5. The model keys its own cipher object."
+
+[[test]]
+file = "test_cmac_aes_vectors.c"
+targets = ["crypto_cmac_digest_setkey", "crypto_cmac_digest_init", "crypto_cmac_digest_update", "crypto_cmac_digest_finup"]
+property = "cmac over AES of the SP 800-38B / RFC 4493 example messages (AES-128: 0, 16, 40, 64 bytes; AES-256: 0, 64 bytes) equals the published tag under every legal update sequence, and the AES-128 subkeys are RFC 4493's K1/K2"
+kind = "contract"
+contract = "RFC 4493 section 4; NIST SP 800-38B Appendix D; crypto/testmgr.h:7004-7071"
+would_catch = "a deviation from the standard that the model of test_cmac_vs_model.c could share with cmac.c by misreading the same text; a chunking-dependent result on the standard's own messages"
+build_confidence = "high"
+expected = "green"
+notes = "The child is aes_ref.h, a textbook AES written for this test (S-box computed from the field inverse). main() checks it against FIPS 197 Appendix C.1/C.3 and the model against all six tags; if either fails every case reports a health failure (test defect), never a kernel red. The kernel's own AES is not involved."
+
+[[test]]
+file = "test_cmac_streams.c"
+targets = ["crypto_cmac_digest_init", "crypto_cmac_digest_update", "crypto_cmac_digest_finup"]
+property = "2..4 messages hashed on one keyed tfm with their calls interleaved in any order, each desc optionally moved to a new address between calls, each get the model's CMAC; and the tfm context is byte-identical before and after"
+kind = "model"
+contract = "include/crypto/hash.h struct shash_alg @descsize (all per-message state is the desc context); crypto/shash.c:218-220 and :267-269 (state exported/imported by memcpy when ->export is absent)"
+would_catch = "finup/update xoring into the stored subkeys instead of the chaining value (first digest right, later ones wrong); chaining state kept in the tfm context; a pointer into the desc saved in the state; history-dependent results"
+build_confidence = "high"
+expected = "green"
+notes = "The single-message tests cannot see a corrupted tfm context because they close the tfm after one digest; this one can. The desc move is a memcpy of the algorithm's own descsize (bs), i.e. the core state crypto_shash_export copies; the core's partial-block buffer is not modelled because the driver never buffers."
+
+[[test]]
+file = "test_cmac_setkey_error.c"
+targets = ["crypto_cmac_digest_setkey"]
+property = "when the child refuses the key (bad length, or an injected errno) setkey returns the child's error unchanged and encrypts nothing; a later accepted key gives the model's subkeys and digest"
+kind = "error-path"
+contract = "crypto/shash.c:50-64 (only a zero return clears CRYPTO_TFM_NEED_KEY); include/crypto/hash.h @setkey (may be called multiple times); crypto/cmac.c:47-49"
+would_catch = "a setkey returning 0 after the child said no (the tfm would count as keyed with subkeys of an unusable key); every failure mapped to one errno; subkeys derived before the child's verdict; a tfm stuck after a failed setkey"
+build_confidence = "high"
+expected = "green"
+notes = "Injected errnos come from the crypto_cipher_setkey hook; a real cipher gives -EINVAL for a bad length (crypto/cipher.c:48-49)."
+
+[[test]]
+file = "test_cmac_create.c"
+targets = ["cmac_create", "cmac_init_tfm", "cmac_exit_tfm"]
+property = "cmac_create registers one well-formed instance and returns 0, or returns the failing step's error with no allocation, no grabbed spawn and nothing registered; only 8- and 16-byte block ciphers are accepted; init_tfm/exit_tfm take and release exactly one child and init_tfm hands back crypto_spawn_cipher's error"
+kind = "error-path"
+contract = "crypto/algboss.c:61; crypto/shash.c:396-428 and :524-545; include/crypto/algapi.h:246-251; crypto/algapi.c:945-957; crypto/cmac.c:183-190"
+would_catch = "an error path that leaks the instance or leaves the child grabbed; a double free on registration failure (ASan); an error replaced by 0 or another errno; an unsupported block size accepted (setkey would leave K1 = CIPH_K(0), K2 = 0); the caller's inherited-flags mask not reaching the child lookup; init_tfm storing an ERR_PTR as child"
+build_confidence = "high"
+expected = "green"
+notes = "One failing step per case (attribute type, kzalloc, name attribute, grab, block size 0..15 except 8, name too long / setname, registration), errno drawn. Every core call is a hook in shim/cmac_kapi.h following the cited function's success/failure contract. The success branch also checks names (cmac(child)), blocksize, digestsize == bs, priority inherited, alignmask 0, export/import paired, callbacks present. cra_flags is deliberately not checked here: see test_cmac_create_flags.c."
+
+[[test]]
+file = "test_cmac_create_flags.c"
+targets = ["cmac_create"]
+property = "the registered cmac(X) instance carries every CRYPTO_ALG_INHERITED_FLAGS bit of X: built on a cipher flagged CRYPTO_ALG_NEED_FALLBACK it is flagged CRYPTO_ALG_NEED_FALLBACK"
+kind = "contract"
+contract = "include/crypto/algapi.h:237-244; crypto/algapi.c:767-768"
+would_catch = "cra_flags assigned after crypto_grab_cipher instead of or-ed, dropping the flags the grab inherited"
+build_confidence = "high"
+expected = "red?"
+notes = "Red is expected whenever the drawn child has NEED_FALLBACK (half of the cases; shrinks to bs=8, needs_fallback=true). The crypto_grab_cipher hook reproduces the one line of crypto_grab_spawn that ors the child's inherited flags into the instance; registration (shash_prepare_alg, crypto_register_instance) does not restore them. A real single-block cipher with the flag: drivers/crypto/geode-aes.c:219-220."
+
+[[suspect]]
+where = "crypto/cmac.c:200"
+why = "`inst->alg.base.cra_flags = CRYPTO_AHASH_ALG_BLOCK_ONLY | CRYPTO_AHASH_ALG_FINAL_NONZERO;` is a plain assignment made after crypto_grab_cipher() (cmac.c:177), whose crypto_grab_spawn() has already or-ed the child's CRYPTO_ALG_INHERITED_FLAGS (ASYNC, NEED_FALLBACK, ALLOCATES_MEMORY) into inst->alg.cra_flags (crypto/algapi.c:767-768). The assignment drops them, against include/crypto/algapi.h:237-241 (\"flags that should always be set on the 'outer' algorithm if any 'inner' algorithm has them set\"). Nothing later restores them (crypto/shash.c:422-478, crypto/algapi.c:678-701). Effect: cmac(geode-aes) is registered without NEED_FALLBACK, so a lookup that masks NEED_FALLBACK (e.g. drivers/crypto/tegra/tegra-se-aes.c:1755) can be handed an instance whose cipher needs a fallback. Impact is small (flag bookkeeping, no memory or MAC error). hmac's ahash template sets the flags from `alg->cra_flags & CRYPTO_ALG_INHERITED_FLAGS` (crypto/hmac.c:454-455); crypto/xcbc.c:162 and crypto/ccm.c:880 (cbcmac) have the same plain assignment as cmac. A `|=` would keep them."
+test = "test_cmac_create_flags.c"
+confidence = "medium"
+
+[[skipped]]
+what = "crypto_cmac_module_init, crypto_cmac_module_exit"
+why = "one-line calls to crypto_register_template / crypto_unregister_template; compiled (kept reachable through the module_init shim) but nothing to assert"
+
+[[skipped]]
+what = "running the real crypto/shash.c block-only core (crypto_shash_update / _finup / _export / _import) over cmac"
+why = "shash.c includes \"hash.h\" and through it crypto/internal.h, which cannot be shimmed from the include path (quote includes resolve next to the file) and drags in most of the crypto core. common.h's driver makes the same calls the core's loop makes, from reading shash.c:142-172; the core's own buffering is shash.c's module to test"
+
+[[skipped]]
+what = "differential against the kernel's other CMAC, aes_cmac() in lib/crypto/aes.c (include/crypto/aes-cbc-macs.h)"
+why = "would be the strongest oracle for cmac(aes), but lib/crypto/aes.c is a 2100-line file with eight crypto/aes-*.h headers and arch hooks, and another module's target; the published vectors plus the SP 800-38B model stand in"
+
+[[skipped]]
+what = "cmac(des3_ede) known answers (crypto/testmgr.h:7137-7180) on the kernel's DES"
+why = "needs lib/crypto/des.c and its headers for a property the kernel self-tests already run; the 64-bit path is covered by the model at bs = 8 and by the published TDEA subkey anchor in test_cmac_subkeys.c"
+
+[[skipped]]
+what = "update lengths near 2^32 (unsigned int len)"
+why = "needs multi-gigabyte buffers per case; the length arithmetic in crypto_cmac_digest_update is a single subtract-and-compare on unsigned int with len >= bs guaranteed by the caller"
+
+[review]
+agent = "R3-04"
+started = "2026-11-30T18:33"
+finished = "2026-11-30T18:42"
+build_fixes = []
+property_fixes = []
+removed = []
+added = []
+build_confidence = "high"        # the module as a whole; nothing was compiled, every include and identifier was traced by reading
+checked = [
+  "include chain: shim/ (cmac_kapi.h, linux/{slab,string,module}.h, crypto/{utils,internal/hash,internal/cipher}.h) -> tools/include linux/{types,compiler,compiler_types,compiler-gcc,compiler-context-analysis,kernel,build_bug,math,panic,container_of,err}.h -> system asm/{types,posix_types,errno,bitsperlong}.h and asm-generic/* (all present; asm-generic/bitsperlong.h resolves to the tools copy and is consistent on x86-64)",
+  "every identifier crypto/cmac.c uses has one definition on that path; the callback and hook prototypes match cmac.c's (no incompatible-pointer-type, which gcc 14 makes an error)",
+  "tools/include/linux/kernel.h's min()/max() and compiler-gcc.h's noinline come after hegel_c.h and the glibc headers; no test uses min/max/clamp as a function-like name",
+  "struct layout of the shim on x86-64: sizeof(crypto_alg) 288, offsetof(shash_alg, base) 112, sizeof(shash_instance) 416 = offsetof(s.base.__ctx), alg.base and s.base.alg both at 120: the two _Static_asserts hold; cmac_create's allocation is 440 bytes and the spawn sits in its last 24",
+  "hegel-c calls against hegel_c.h (hegel_draw_bytes buffer contract, hegel_draw_usize, HEGEL_ASSERT_* with and without a message, hegel_alloc)",
+  "the driver in common.h against crypto/shash.c:110-172: without FINUP_MAX the core calls ->update with len-1 >= bs bytes or one buffered block, and ->finup with 1..bs bytes, 0 only for the empty message; the driver's call set is exactly that",
+  "oracles: m_double / m_cmac re-derived from SP 800-38B; both subkey anchors recomputed by hand; the six AES tags, keys and the message compared with crypto/testmgr.h:7004-7075; aes_ref.h read against FIPS 197 (key schedule, ShiftRows indexing, MixColumns)",
+  "the suspect: crypto/algapi.c:766-767 ors the inherited flags into inst->alg.cra_flags, which is the storage cmac.c:200 then assigns (the shash_instance union); shash_prepare_alg and crypto_register_instance only or bits in. The reading holds and test_cmac_create_flags.c exercises it through a hook that reproduces that one line",
+]
+open_risks = [
+  "nothing compiled: one error in shim/cmac_kapi.h or common.h loses all 7 tests, since every test includes both",
+  "the build needs the system's linux-libc-dev headers (asm/types.h, asm/posix_types.h, asm/errno.h) behind tools/include; present on this machine",
+  "test_cmac_create_flags.c is expected red (exit 1) for a child flagged CRYPTO_ALG_NEED_FALLBACK: a flag-bookkeeping finding, to be read with the suspect entry, not a MAC or memory error",
+  "the block-only core itself (crypto/shash.c buffering, export/import of the appended partial block) is not run: the driver stands in for it",
+  "not covered: two tfms of one instance keyed differently (per-tfm isolation of the subkeys); each test opens one tfm per instance",
+]

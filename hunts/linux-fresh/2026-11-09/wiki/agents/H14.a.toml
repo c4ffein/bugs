@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H14.a"
+parent = "H14"
+started = "2026-11-09T19:50"
+finished = "2026-11-09T20:05"
+notes = """Assigned by H14 (no pick): drivers/clk/clk-divider.c and
+drivers/clk/clk-fractional-divider.c (+ lib/math/rational.c), in
+tests/drivers__clk/ with prefix test_div_, shims in shim_div/, harness
+div_kshim.h + div_harness.h, flags in div.mk (DIV_CPPFLAGS = -I$(KERNEL)).
+13 tests written; the [[test]]/[[suspect]] blocks were handed to H14 for
+wiki/modules/drivers__clk.toml."""
+
+[[pick]]
+draw = []
+chosen = "drivers/clk (files clk-divider.c, clk-fractional-divider.c; assigned by H14)"
+skipped = []

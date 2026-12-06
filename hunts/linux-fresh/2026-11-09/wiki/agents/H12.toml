@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H12"
+parent = "lead"
+started = "2026-11-09T19:22"
+finished = "2026-11-09T19:50"
+status = "stopped early: 1 module done, 1 claimed with no tests yet"
+
+[[pick]]
+draw = ["rust/helpers", "drivers/media/platform/ti/omap", "drivers/usb/serial", "arch/riscv/kernel/vdso", "fs/iomap"]
+chosen = "rust/helpers"
+skipped = []
+
+[[pick]]
+draw = ["tools/testing/selftests/hid", "drivers/misc/altera-stapl", "drivers/gpu/drm/amd/display/dc/hwss/dce", "drivers/gpu/drm/i915/display", "drivers/tty/vt"]
+chosen = "drivers/misc/altera-stapl"
+skipped = [{ path = "tools/testing/selftests/hid", why = "selftest harness that drives uhid/hidraw/BPF in a live kernel; no pure logic to test in userspace" }]
+notes = "claimed (claims/drivers__misc__altera-stapl.claim) but no tests or wiki written; the lead should release it or give it to another agent"

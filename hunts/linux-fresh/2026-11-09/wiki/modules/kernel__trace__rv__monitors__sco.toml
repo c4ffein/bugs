@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "kernel/trace/rv/monitors/sco"
+slug = "kernel__trace__rv__monitors__sco"
+agent = "H32"
+claimed_at = "2026-11-09T20:34"
+draw = ["kernel/trace/rv/monitors/sco", "drivers/gpu/drm/amd/display/dc/dml/dcn30", "drivers/crypto/cavium/cpt", "net/psample", "tools/testing/selftests/powerpc/dscr"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Runtime-verification monitor 'scheduling context operations': a per-CPU deterministic automaton (generated sco.h from sco.dot) fed by the sched_set_state / schedule_entry / schedule_exit tracepoints, reacting when a task state is set while in scheduling context. The logic lives in the generic include/rv/da_monitor.h + automata.h, which the tests compile for real through sco.c."
+include_strategy = "mixed: each test #includes sco_harness.h, which #includes sco.c from the checkout (KSCO_C); shim/ stands in for linux/*, trace/events/sched.h (probe registration recorded), rv_trace.h (trace events recorded), monitors/sched/sched.h; the real linux/rv.h, rv/da_monitor.h, rv/automata.h, rv/kunit.h, rv/instrumentation.h are forwarded by shim/ via -D path macros. Per-CPU = array of 4, this_cpu = shim_cur_cpu, try_cmpxchg has a race-injection hook. tools/include not used."
+
+[[file]]
+path = "kernel/trace/rv/monitors/sco/sco.c"
+functions = ["handle_sched_set_state", "handle_schedule_entry", "handle_schedule_exit", "enable_sco", "disable_sco"]
+loc = 98
+
+[[file]]
+path = "kernel/trace/rv/monitors/sco/sco.h"
+functions = ["automaton_sco (table)"]
+loc = 49
+
+[[file]]
+path = "include/rv/da_monitor.h"
+functions = ["da_event", "__da_handle_event", "__da_handle_start_event", "da_monitor_reset", "da_monitor_start", "__da_monitor_reset_all (per-cpu)", "da_monitor_init", "da_monitor_destroy", "react"]
+loc = 934
+
+[[file]]
+path = "include/rv/automata.h"
+functions = ["model_get_state_name", "model_get_event_name", "model_get_initial_state", "model_get_next_state", "model_is_final_state"]
+loc = 81
+
+[[test]]
+file = "test_sco_model.c"
+targets = ["handle_*", "enable_sco", "disable_sco", "da_monitor_reset_all", "da_event"]
+property = "random sequences of events (probe or in-flight), rv-core enable/disable/reset, monitoring_on toggles and CPU hotplug keep per-CPU monitoring/state, reaction count+text, error/event trace payloads and probe registrations equal to a model written from sco.dot"
+kind = "model"
+bug_classes = ["state-machine divergence", "missed/extra reaction", "wrong reset", "trace payload mismatch"]
+shims = ["per-cpu arrays", "tracepoint register", "trace events", "rv_react", "rv_monitoring_on", "WARN->hegel_fail"]
+build_confidence = "medium"
+expected = "green"
+notes = "the model reproduces rv core sequencing from kernel/trace/rv/rv.c (enable sets enabled after ->enable, disable clears before ->disable, monitoring_on resets first). Offline CPUs are skipped by resets in the model too (as the kernel does); test_sco_hotplug_reenable checks the consequence."
+
+[[test]]
+file = "test_sco_dot_conformance.c"
+targets = ["automaton_sco", "model_get_next_state", "model_get_state_name", "model_get_event_name", "model_is_final_state", "model_get_initial_state"]
+property = "generated table equals the edges of tools/verification/models/sched/sco.dot (parsed at run time), finality per rvgen's ellipse/doublecircle rule, accessors total: out-of-range state/event -> INVALID_STATE / \"INVALID\" / not final"
+kind = "contract"
+bug_classes = ["generator drift", "oob-read on table"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = "reads the .dot from $(KERNEL) via -DKSCO_DOT; exits 2 if it cannot parse it"
+
+[[test]]
+file = "test_sco_valid_walk.c"
+targets = ["da_event", "__da_handle_start_event", "__da_handle_event"]
+property = "a walk along valid dot edges never reacts and is traced step by step; one forbidden event gives exactly one reaction with the right text, resets the CPU; afterwards schedule_entry is ignored and a start event only re-arms; other CPUs untouched"
+kind = "contract"
+bug_classes = ["false positive", "missed violation", "reset not applied"]
+shims = ["as test_sco_model"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_sco_race_retry.c"
+targets = ["da_event (retry loop, MAX_DA_RETRY_RACING_EVENTS)"]
+property = "with a simulated concurrent writer before each cmpxchg: state always valid; success applies the event to the latest value; a reaction names a state really held; exhausting retries emits exactly one retries error + pr_warn, no reaction, and resets the monitor"
+kind = "contract"
+bug_classes = ["lost update", "stale-state transition", "retry accounting"]
+shims = ["try_cmpxchg race hook"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_sco_percpu_isolation.c"
+targets = ["da_get_monitor (per-cpu)", "da_monitor_init", "da_monitor_destroy"]
+property = "interleaved events over CPUs give, per CPU, the same final monitor and reaction count as replaying that CPU's subsequence alone after disable+enable (which must reset every online CPU)"
+kind = "differential"
+bug_classes = ["cross-CPU state leak", "incomplete reset"]
+shims = ["per-cpu arrays", "rv_react counts per shim_cur_cpu"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_sco_hotplug_reenable.c"
+targets = ["__da_monitor_reset_all (for_each_cpu cpu_online_mask)", "da_monitor_init", "da_monitor_destroy"]
+property = "after a CPU was offline across a re-sync (disable+enable, reset, monitoring off+on), the first event valid from the initial state raises no reaction on it"
+kind = "contract"
+bug_classes = ["stale per-cpu state", "false positive reaction"]
+shims = ["shim_cpu_online toggled by the test"]
+build_confidence = "medium"
+expected = "red?"
+notes = "red whenever the CPU was offlined in scheduling_context: per-CPU resets walk cpu_online_mask only, and nothing in rv resets on CPU online. Real-world reach depends on whether a CPU can go offline between schedule_entry and schedule_exit (the dying CPU leaves through the idle loop, normally in thread_context), so this may be a latent rather than live issue."
+
+[[suspect]]
+where = "include/rv/da_monitor.h:247 (__da_monitor_reset_all, RV_MON_PER_CPU)"
+why = "da_monitor_init/destroy/reset 'all CPUs' iterate cpu_online_mask only and there is no hotplug callback: a CPU offline during disable/enable/reset/monitoring_on keeps its old per-CPU monitor (monitoring=1, possibly scheduling_context) and can raise a false reaction when it comes back. Low confidence on practical reach."
+test = "test_sco_hotplug_reenable.c"
+
+[[skipped]]
+what = "kernel/trace/rv/monitors/sco/sco_kunit.c"
+why = "KUnit test glue (mock tasks); the same scenario is covered by test_sco_valid_walk"
+
+[[skipped]]
+what = "register_sco / unregister_sco"
+why = "only forward to rv core registration (stubbed)"

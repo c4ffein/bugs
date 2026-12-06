@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+#
+# What became of this run's suspects (hunts/INTAKE.md; `bun run intake`).
+# The suspects are the [[suspect]] entries of wiki/modules/*.toml, written
+# with nothing compiled or run: leads, until a test is built, goes red and
+# is triaged against the kernel source.
+# One [[item]] per suspect reviewed: bug = "<uuid>" or dismissed = "<reason>".
+format  = "wiki"
+project = "linux"

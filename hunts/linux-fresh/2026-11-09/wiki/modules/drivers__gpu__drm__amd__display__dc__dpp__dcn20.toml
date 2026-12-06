@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/gpu/drm/amd/display/dc/dpp/dcn20"
+slug = "drivers__gpu__drm__amd__display__dc__dpp__dcn20"
+agent = "H28"
+claimed_at = "2026-11-09T20:50"
+draw = ["drivers/nvmem/layouts", "drivers/gpu/drm/amd/display/dc/dpp/dcn20", "drivers/net/wireless/nxp/nxpwifi", "fs/nfs_common", "tools/testing/selftests/wireguard/qemu"]
+draw_rank = 2
+kernel = "v7.4-rc2"
+summary = "DCN 2.0 display pipe pixel processor (DPP): format conversion, cursor, colour management LUT/gamut/CSC programming, and the scaler line-buffer partition count. Almost all of it is register programming through REG_SET/REG_UPDATE."
+include_strategy = "reproduce: dcn20_dpp.c needs dm_services.h/core_types.h/reg_helper.h (the whole DC tree), so lb_partitions_pinned.h reproduces the two pure functions verbatim with the AMD MIT notice and a modification notice; input structs cut down to the read fields, upstream field names kept."
+
+[[file]]
+path = "drivers/gpu/drm/amd/display/dc/dpp/dcn20/dcn20_dpp.c"
+functions = ["dscl2_calc_lb_num_partitions", "dscl2_spl_calc_lb_num_partitions"]
+loc = 498
+
+[[test]]
+file = "test_lb_partitions.c"
+targets = ["dscl2_calc_lb_num_partitions", "dscl2_spl_calc_lb_num_partitions"]
+property = "DC and SPL variants agree; counts in [0,64], >=1 for widths <= 5820, lines fit the memory and count is maximal (unless capped at 64), alpha never raises luma, wider lines never give more partitions"
+kind = "differential"
+bug_classes = ["copy divergence", "off-by-one in ceil", "capping"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "tests a pinned copy: if dcn20_dpp.c changes, diff lines 263-317 / 443-498 against lb_partitions_pinned.h. Negative widths are not drawn (they would make memory_line_size 0 and divide by zero; widths are never negative in DC)."
+
+[[skipped]]
+what = "dcn20_dpp.c (all other functions), dcn20_dpp_cm.c"
+why = "register programming through REG_SET/REG_UPDATE macros over the DC register maps; testable only with the whole DC tree compiled. The 3D LUT / shaper / blend LUT programming would need a register-recording harness of the DC build."

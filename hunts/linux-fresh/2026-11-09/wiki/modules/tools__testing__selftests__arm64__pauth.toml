@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "tools/testing/selftests/arm64/pauth"
+slug = "tools__testing__selftests__arm64__pauth"
+agent = "H02"
+claimed_at = "2026-11-09T19:21"
+draw = ["tools/testing/selftests/arm64/pauth", "drivers/media/platform/st/sti/bdisp", "drivers/misc/pvpanic", "drivers/net/ethernet/chelsio/libcxgb", "arch/arm/boot/compressed"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "kselftest for arm64 pointer authentication: signs values with the four address/data keys and the generic key, and checks keys differ, change on exec and survive context switches. The testable part on a non-arm64 host is the pure-C bookkeeping (n_same, n_same_single_set, sign_all, sign_specific); the signing itself is arm64 inline asm."
+include_strategy = "include-the-.c: shim/pauth_wrap.h defines _GNU_SOURCE and the arm64 HWCAP_PACA/PACG bits, renames main, #includes tools/testing/selftests/arm64/pauth/pac.c (with the real kselftest_harness.h, -I$(KERNEL)/tools/testing/selftests) and replaces helper.c (asm) and pac_corruptor.S with deterministic software stand-ins. System headers, no tools/include, no __KERNEL__."
+
+[[file]]
+path = "tools/testing/selftests/arm64/pauth/pac.c"
+functions = ["sign_specific", "sign_all", "n_same", "n_same_single_set", "exec_sign_all"]
+loc = 373
+
+[[file]]
+path = "tools/testing/selftests/arm64/pauth/helper.c"
+functions = ["keyia_sign", "keyib_sign", "keyda_sign", "keydb_sign", "keyg_sign"]
+loc = 39
+
+[[test]]
+file = "test_n_same_single_set_model.c"
+targets = ["n_same_single_set"]
+property = "n_same_single_set(s, 5) == number of pairs i<j among the five values whose PAC fields (PAC_MASK) are equal"
+kind = "model"
+bug_classes = ["off-by-one", "logic"]
+shims = ["helper.c asm -> software PAC", "HWCAP_PACA/PACG"]
+build_confidence = "medium"
+expected = "green"
+notes = "generator draws PAC tags from a pool of 1..5 so collisions are common"
+
+[[test]]
+file = "test_n_same_single_set_nkeys4.c"
+targets = ["n_same_single_set"]
+property = "with nkeys = 4 (CPU without the generic key) n_same_single_set stays inside vals[nkeys] and counts pairs among the 4 address/data keys only"
+kind = "boundary"
+bug_classes = ["oob-write", "stack-buffer-overflow"]
+shims = ["helper.c asm -> software PAC", "HWCAP_PACA/PACG"]
+build_confidence = "medium"
+expected = "red?"
+notes = "expect an ASan dynamic-stack-buffer-overflow (or UBSan bounds) at the vals[4] write on the first case; the count itself is right"
+
+[[test]]
+file = "test_n_same_single_set_mask.c"
+targets = ["n_same_single_set"]
+property = "flipping bits outside PAC_MASK in any value never changes n_same_single_set(s, 5)"
+kind = "contract"
+bug_classes = ["mask"]
+shims = ["helper.c asm -> software PAC"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_n_same_model.c"
+targets = ["n_same"]
+property = "n_same(a, b, nkeys) counts equal fields among ia, ib, da, db (+ g iff nkeys == 5), is symmetric, and n_same(a, a, k) == k"
+kind = "model"
+bug_classes = ["logic"]
+shims = ["helper.c asm -> software PAC"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_sign_sets.c"
+targets = ["sign_all", "sign_specific"]
+property = "sign_all fills every field with that key's signature of val; sign_specific fills the four address/data keys identically and leaves keyg untouched"
+kind = "contract"
+bug_classes = ["logic"]
+shims = ["helper.c asm -> software PAC"]
+build_confidence = "medium"
+expected = "green"
+
+[[suspect]]
+where = "tools/testing/selftests/arm64/pauth/pac.c:81 (n_same_single_set)"
+why = "size_t vals[nkeys]; ... if (nkeys >= 4) vals[4] = sign->keyg & PAC_MASK; with nkeys == NKEYS-1 == 4 (no HWCAP_PACG) this writes one past the VLA; the guard should be nkeys >= 5 (or == NKEYS). Reached by single_thread_different_keys on every CPU with PACA but no PACG."
+test = "test_n_same_single_set_nkeys4.c"
+
+[[suspect]]
+where = "tools/testing/selftests/arm64/pauth/pac.c:120 (exec_sign_all)"
+why = "the CPU scan runs i < sizeof(cpu_set_t) (128) instead of CPU_SETSIZE (1024): a process whose allowed CPUs are all >= 128 pins itself to CPU 128; and the two dup2() error checks test the stale ret of pipe(), so a dup2 failure is never reported. Not tested: needs a >128-CPU host and the arm64 exec_target worker."
+
+[[skipped]]
+what = "tools/testing/selftests/arm64/pauth/helper.c, pac_corruptor.S"
+why = "arm64 inline asm / assembly; replaced by software stand-ins"
+
+[[skipped]]
+what = "exec_sign_all, exec_target.c, the TEST() bodies"
+why = "fork+exec of an arm64 worker and hardware key behaviour; nothing host-testable beyond the suspects noted"

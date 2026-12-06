@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H15"
+parent = "lead"
+started = "2026-11-09T19:44"
+finished = "2026-11-09T20:22"
+note = """
+Three modules, each the first candidate of its draw. Rule notes for the lead:
+one stray `python3 -` with an empty heredoc (a no-op, while making an edit)
+and a few in-place text edits with sed -i / perl -pi on my own test files;
+nothing was compiled or run. Sub-agent H15.a wrote no tests; I removed its
+unused tests/net__xfrm/shim_compat/ (it held a copy of xfrm_user.c tables)
+and recorded its reading suspects in the module wiki as unverified.
+"""
+
+[[pick]]
+draw = ["drivers/clk/cix", "sound/aoa/fabrics", "drivers/xen/xenfs", "drivers/pinctrl/freescale", "drivers/soc/starfive/socinfo"]
+chosen = "drivers/clk/cix"
+skipped = []
+
+[[pick]]
+draw = ["net/xfrm", "tools/testing/selftests/kexec", "drivers/tee/optee", "arch/sh/cchips/hd6446x", "drivers/gpu/drm/nouveau/nvkm/engine/vp"]
+chosen = "net/xfrm"
+skipped = []
+
+[[pick]]
+draw = ["drivers/target/iscsi", "drivers/input/gameport", "drivers/staging/media/atomisp/pci/isp/kernels/bnr/bnr_1.0", "sound/soc/img", "drivers/net/can/dev"]
+chosen = "drivers/target/iscsi"
+skipped = []
+
+[[spawned]]
+id = "H15.a"
+brief = "net/xfrm/xfrm_compat.c only: compat netlink translation round-trip / robustness tests, own Makefile.compat and shim_compat/"
+modules = ["net/xfrm"]

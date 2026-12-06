@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/media/platform/renesas/rcar-isp"
+slug = "drivers__media__platform__renesas__rcar-isp"
+agent = "H18"
+claimed_at = "2026-11-09T19:53"
+draw = ["drivers/media/platform/renesas/rcar-isp", "drivers/base/firmware_loader/builtin", "sound/soc/intel/keembay", "drivers/gpu/drm/amd/display/dc/resource/dcn315", "drivers/media/platform/st/stm32/stm32-dcmipp"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "R-Car Gen4 ISP: a CSI-2 channel selector subdev (csisp.c) plus an ISP core with four V4L2 IO nodes (input, params, stats, output) that assembles jobs for the VSP-X and the RPP-X1 (core.c, core-io.c). Testable logic: format negotiation, vb2 queue_setup/buf_prepare, the ConfigDMA params buffer packing and job assembly."
+include_strategy = "mixed: include-the-.c (core.c, core-io.c, csisp.c from the checkout via -I$(KSRC)) over one hand-written shim (shim/kshim.h, every kernel header a one-line stand-in); v4l_bound_align_image cut from the checkout's v4l2-common.c by sed at build time into v4l2_bound_align_pinned.c (not committed, removed by make clean)"
+
+[[file]]
+path = "drivers/media/platform/renesas/rcar-isp/core-io.c"
+functions = ["risp_conf_dma_prepare", "risp_io_params_buffer_prepare", "risp_io_params_buf_init", "risp_io_queue_setup", "risp_io_input_queue_setup", "risp_io_buffer_prepare", "risp_io_buffer_queue", "risp_io_input_try_format", "risp_io_input_try_fmt", "risp_io_input_s_fmt", "risp_io_input_g_fmt", "risp_io_input_enum_fmt", "risp_io_input_enum_framesizes", "risp_io_capture_try_format", "risp_io_capture_try_fmt", "risp_io_capture_enum_fmt", "risp_io_capture_enum_framesizes", "risp_core_io_create"]
+loc = 1005
+
+[[file]]
+path = "drivers/media/platform/renesas/rcar-isp/core.c"
+functions = ["risp_core_job_prepare", "risp_core_config_output", "risp_core_pix2bus", "risp_core_pixfmt_to_vspx"]
+loc = 916
+
+[[file]]
+path = "drivers/media/platform/renesas/rcar-isp/csisp.c"
+functions = []
+loc = 758
+
+[[test]]
+file = "test_conf_dma_bounds.c"
+targets = ["risp_conf_dma_prepare"]
+property = "every (address, value) pair the ConfigDMA callback accepts lies inside the RISP_IO_PARAMS_BUF_SIZE allocation after its 8-byte header; pairs stored in order; refusal (-ENOMEM) is sticky"
+kind = "boundary"
+bug_classes = ["off-by-one", "oob-write"]
+shims = ["vsp1_isp_alloc_buffer (exact-size malloc)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "ASan heap-buffer-overflow expected when 2048 writes are attempted"
+
+[[test]]
+file = "test_params_job_limits.c"
+targets = ["risp_io_params_buffer_prepare", "risp_io_buffer_queue", "risp_core_job_prepare"]
+property = "a params buffer buf_prepare accepts (n <= 2047 pairs) is accepted by job_prepare; header word 0 == n; a rejected params buffer is not left at the head of its queue"
+kind = "contract"
+bug_classes = ["inconsistent-limits", "stuck-queue"]
+shims = ["rppx1_params hook issuing n writes", "vb2_buffer_done ownership check"]
+build_confidence = "medium"
+expected = "red?"
+notes = "job_prepare limits pairs to (16384-8)/16 = 1023, while conf_dma_prepare packs 8-byte pairs"
+
+[[test]]
+file = "test_input_format.c"
+targets = ["risp_io_input_try_fmt", "risp_io_input_s_fmt", "risp_io_input_g_fmt", "risp_io_input_enum_fmt", "risp_io_input_enum_framesizes"]
+property = "TRY_FMT clamps to the advertised stepwise grid, keeps listed fourccs, bytesperline = width*bpp, sizeimage = bpl*height, idempotent; S_FMT/G_FMT round-trip; busy S_FMT is -EBUSY; enum_fmt and enum_framesizes agree"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = ["v4l_bound_align_image (from checkout)"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_capture_format.c"
+targets = ["risp_io_capture_try_format", "risp_core_config_output", "risp_core_pix2bus", "risp_core_pixfmt_to_vspx", "risp_io_capture_enum_fmt"]
+property = "capture TRY_FMT gives a listed fourcc, 256-aligned minimal strides, correct plane count and quantization, idempotent; config_output programs strides equal to bytesperline and an untruncated flush EOF field; every listed format maps to a bus code / VSP-X format of matching width"
+kind = "contract"
+bug_classes = ["wrong-result", "truncation"]
+shims = ["MMIO into a zeroed array"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_queue_setup.c"
+targets = ["risp_io_queue_setup", "risp_io_input_queue_setup", "risp_io_buffer_prepare"]
+property = "REQBUFS reports the format's planes and sizes; CREATE_BUFS succeeds iff plane count matches and sizes cover sizeimage; accepted buffers pass buf_prepare with payload = sizeimage; a short plane is refused"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = ["vb2 queue/buffer stand-ins"]
+build_confidence = "medium"
+expected = "green"
+
+[[suspect]]
+where = "drivers/media/platform/renesas/rcar-isp/core-io.c:risp_conf_dma_prepare"
+why = "bound check (count+1)*8 > 16384 ignores the 8-byte header the pairs start after, so the 2048th pair is written 8 bytes past the buffer (reachability depends on how many writes rppx1_params can issue; an LSC block alone issues hundreds)"
+test = "test_conf_dma_bounds.c"
+
+[[suspect]]
+where = "drivers/media/platform/renesas/rcar-isp/core.c:risp_core_job_prepare"
+why = "pair limit uses 16 bytes per pair while the buffer packs 8, so 1024..2047-pair buffers pass buf_prepare but are rejected here; on that error path the params buffer stays at its queue head while the already-dequeued input buffer is errored, so the stream cannot make progress"
+test = "test_params_job_limits.c"
+
+[[suspect]]
+where = "drivers/media/platform/renesas/rcar-isp/core-io.c:risp_io_start_streaming"
+why = "on the -EPIPE size-mismatch or core start failure path, only io->buffers is returned; buffers vb2 already passed to buf_queue may have been moved into a prepared job, so they are not returned to vb2 (vb2 warns about driver-owned buffers after a failed start); io->streaming also stays true on the core failure path. Not yet covered by a test."
+test = ""
+
+[[suspect]]
+where = "drivers/media/platform/renesas/rcar-isp/csisp.c:risp_start"
+why = "if risp_configure_routing fails after risp_power_on, the function returns without risp_power_off: runtime-PM reference and reset deassert are left unbalanced. Not yet covered by a test."
+test = ""
+
+[[suspect]]
+where = "drivers/media/platform/renesas/rcar-isp/csisp.c:risp_configure_routing"
+why = "virtual channel from the remote frame descriptor is used unmasked in ISPPROCMODE_DT_PROC_MODE_VCn (shift 8*vc on a 32-bit int): vc >= 4 is undefined behaviour; rcar-csi2 masks vc with 0x3. Low confidence it is reachable (rcar-csi2 reports vc 0). Not yet covered by a test."
+test = ""
+
+[[skipped]]
+what = "csisp.c tests (power balance, routing registers, set_fmt), job lifecycle / stop-streaming model"
+why = "agent stopped early; shims for them are in kshim.h, tests not written"

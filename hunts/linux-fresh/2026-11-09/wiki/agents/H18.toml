@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H18"
+parent = "lead"
+started = "2026-11-09T19:52"
+finished = "2026-11-09T20:08"
+stopped_early = true
+stop_reason = "session interrupted after the first module; one module done (5 test files), the other two picks were never drawn"
+
+[[pick]]
+draw = ["drivers/media/platform/renesas/rcar-isp", "drivers/base/firmware_loader/builtin", "sound/soc/intel/keembay", "drivers/gpu/drm/amd/display/dc/resource/dcn315", "drivers/media/platform/st/stm32/stm32-dcmipp"]
+chosen = "drivers/media/platform/renesas/rcar-isp"
+skipped = []

@@ -1,0 +1,468 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/net/wireless/realtek/rtlwifi/rtl8192ee"
+slug = "drivers__net__wireless__realtek__rtlwifi__rtl8192ee"
+agent = "H08"
+claimed_at = "2026-11-09T19:22"
+draw = ["drivers/net/wireless/realtek/rtlwifi/rtl8192ee", "drivers/iio", "drivers/gpu/drm/xe", "drivers/gpib/agilent_82357a", "drivers/staging/media/atomisp/pci/isp/kernels/anr/anr_2"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Realtek RTL8192EE PCIe 802.11n driver on the rtlwifi core: TX/RX descriptor and buffer-descriptor handling (trx), dynamic mechanisms (dm: DIG, CFO/ATC, RSSI, RA), PHY/RF (tx power, IQK, table walkers), hw (efuse parsing, rate masks, keys) and firmware (download, H2C mailbox, C2H). Tested in userspace against fake MAC/BB/RF register files."
+include_strategy = "mixed: the real rtlwifi headers (wifi.h, pci.h, base.h, ...) unmodified; every <linux/*>/<net/*> they include is a stub in shim/ pulling shim/kshim.h (minimal kernel + mac80211 surface, WARN_* fail the case); tests #include the driver .c (and rtlwifi/stats.c) from the checkout; rtlwifi-core externals stubbed per TU (trx_tu.h, dm_tu.h, shim/extra_{dm,phy,hw,fw}.h); fake adapter in shim/rtl_harness.h. tools/include not on the path. Link safety net: --unresolved-symbols=ignore-in-object-files -z lazy."
+sub_agents = ["H08.a (phy.c, rf.c, table.c)", "H08.b (hw.c, fw.c)"]
+
+[[file]]
+path = "drivers/net/wireless/realtek/rtlwifi/rtl8192ee/trx.h"
+functions = ["set_tx_desc_*", "set_earlymode_*", "set_tx_buff_desc_*", "set_txbuffer_desc_*_with_offset", "set_rx_buffer_desc_*", "get_rx_buffer_desc_*"]
+loc = 700
+
+[[file]]
+path = "drivers/net/wireless/realtek/rtlwifi/rtl8192ee/trx.c"
+functions = ["rtl92ee_tx_fill_desc", "rtl92ee_pre_fill_tx_bd_desc", "rtl92ee_rx_query_desc", "_rtl92ee_query_rxphystatus", "_rtl92ee_translate_rx_signal_stuff", "rtl92ee_is_tx_desc_closed", "rtl92ee_set_desc", "rtl92ee_get_available_desc", "get_desc_addr_fr_q_idx"]
+loc = 1045
+
+[[file]]
+path = "drivers/net/wireless/realtek/rtlwifi/rtl8192ee/dm.c"
+functions = ["rtl92ee_dm_dig", "rtl92ee_dm_init", "rtl92ee_dm_cck_packet_detection_thresh", "rtl92ee_dm_dynamic_atc_switch", "rtl92ee_dm_check_rssi_monitor", "rtl92ee_dm_refresh_rate_adaptive_mask", "_rtl92ee_dm_ra_state_check", "rtl92ee_dm_false_alarm_counter_statistics", "rtl92ee_dm_dynamic_primary_cca_check"]
+loc = 1086
+
+[[file]]
+path = "drivers/net/wireless/realtek/rtlwifi/rtl8192ee/phy.c"
+functions = ["rtl92ee_phy_query_bb_reg", "rtl92ee_phy_set_bb_reg", "rtl92ee_phy_query_rf_reg", "rtl92ee_phy_set_rf_reg", "_rtl92ee_phy_rf_serial_read", "_rtl92ee_phy_rf_serial_write", "_check_condition", "phy_config_bb_with_hdr_file", "rtl92ee_phy_config_rf_with_headerfile", "_rtl92ee_phy_init_tx_power_by_rate", "_rtl92ee_phy_set_txpower_by_rate_base", "_rtl92ee_phy_get_txpower_by_rate_base", "_phy_convert_txpower_dbm_to_relative_value", "_rtl92ee_get_rate_section_index", "_rtl92ee_store_tx_power_by_rate", "_rtl92ee_get_txpower_by_rate", "_rtl92ee_get_txpower_index", "_rtl92ee_set_txpower_index", "rtl92ee_phy_set_txpower_level", "rtl92ee_phy_sw_chnl", "_rtl92ee_phy_set_sw_chnl_cmdarray", "_rtl92ee_phy_path_a_fill_iqk_matrix", "_rtl92ee_phy_path_b_fill_iqk_matrix", "_rtl92ee_phy_simularity_compare", "_rtl92ee_phy_iq_calibrate", "rtl92ee_get_rightchnlplace_for_iqk"]
+loc = 3164
+
+[[file]]
+path = "drivers/net/wireless/realtek/rtlwifi/rtl8192ee/rf.c"
+functions = ["rtl92ee_phy_rf6052_set_bandwidth", "rtl92ee_phy_rf6052_config"]
+loc = 129
+
+[[file]]
+path = "drivers/net/wireless/realtek/rtlwifi/rtl8192ee/hw.c"
+functions = ["_rtl92ee_get_chnl_group", "_rtl8192ee_read_power_value_fromprom", "_rtl92ee_read_txpower_info_from_hwpg", "rtl92ee_read_eeprom_info", "_rtl92ee_read_adapter_info", "_rtl92ee_mrate_idx_to_arfr_id", "rtl92ee_update_hal_rate_mask", "rtl92ee_set_key", "rtl92ee_set_hw_reg", "rtl92ee_get_hw_reg", "rtl92ee_update_interrupt_mask", "rtl92ee_set_network_type", "rtl92ee_set_check_bssid", "_rtl92ee_set_fw_clock_on", "_rtl92ee_set_fw_clock_off"]
+loc = 2608
+
+[[file]]
+path = "drivers/net/wireless/realtek/rtlwifi/rtl8192ee/fw.c"
+functions = ["_rtl92ee_write_fw", "_rtl92ee_fill_h2c_command", "rtl92ee_fill_h2c_cmd", "rtl92ee_set_fw_pwrmode_cmd", "rtl92ee_set_fw_rsvdpagepkt", "rtl92ee_c2h_ra_report_handler"]
+loc = 863
+
+# ---------------- H08: trx.h / trx.c / dm.c ----------------
+
+[[test]]
+file = "test_trx_txdesc_fields.c"
+targets = ["set_tx_desc_* (trx.h)"]
+property = "every TX-descriptor setter writes only its own field: after any setter sequence each field reads back its last value and unowned bits are untouched; and tx_rate survives data_bw/sub_carrier in tx_fill_desc order"
+kind = "contract"
+bug_classes = ["overlapping-bitfield", "descriptor-corruption"]
+shims = ["kshim.h bit helpers"]
+build_confidence = "high"
+expected = "red?"
+notes = "set_tx_desc_data_bw writes dword4[6:5], inside tx_rate dword4[6:0]; siblings 8723be/8821ae use dword5."
+
+[[test]]
+file = "test_trx_em_fields.c"
+targets = ["set_earlymode_*"]
+property = "early-mode header setters own disjoint fields; a full header written in insert_emcontent order reads back every value"
+kind = "contract"
+bug_classes = ["overlapping-bitfield"]
+shims = ["kshim.h"]
+build_confidence = "high"
+expected = "red?"
+notes = "len0 18:4, len1 17:16, len2_1 5:2, len3/len4 overlap on dword1; latent: earlymode_enable = false for this chip."
+
+[[test]]
+file = "test_trx_bd_fields.c"
+targets = ["set_tx_buff_desc_*", "set_txbuffer_desc_*_with_offset", "set_rx_buffer_desc_*", "get_rx_buffer_desc_*"]
+property = "TX BD (segments 0..3, dma64) and RX BD setters own disjoint fields; RX BD getters return what the setters wrote"
+kind = "contract"
+bug_classes = ["overlapping-bitfield"]
+shims = ["kshim.h"]
+build_confidence = "high"
+expected = "red?"
+notes = "RX BD: FS BIT(16) is the low bit of TOTAL_LENGTH 30:16 — driver only writes zeros there, likely benign; TX BD expected green."
+
+[[test]]
+file = "test_trx_fill_desc.c"
+targets = ["rtl92ee_tx_fill_desc", "rtl92ee_pre_fill_tx_bd_desc", "_rtl92ee_map_hwqueue_to_fwqueue"]
+property = "for generated frames/links/tcbs, the TX descriptor and BD match a per-field model (offset, seq, first/last seg, queue select, bw, sub-carrier, RTS/CTS, AMPDU, sec type, rate id/mac id, BMC, address, sizes, PSB = ceil((len+40)/256)); tx rate checked last"
+kind = "model"
+bug_classes = ["descriptor-corruption", "wrong-field"]
+shims = ["trx_tu.h: stats.c compiled in, base.c stubs", "rtl_harness"]
+build_confidence = "medium"
+expected = "red?"
+notes = "report_multiple on; the tx-rate assertion witnesses the data_bw overlap on 40 MHz links."
+
+[[test]]
+file = "test_trx_desc_ring.c"
+targets = ["rtl92ee_is_tx_desc_closed", "rtl92ee_set_desc", "rtl92ee_get_available_desc", "get_desc_addr_fr_q_idx"]
+property = "is_tx_desc_closed == !in_flight([rp,wp) circular) for index != wp; answer at index == wp invariant under ring rotation; HW_DESC_OWN advances wp mod entries with one 16-bit write to the queue's TXBD_IDX (beacon: reset + OWN); free + in-flight == 511; data queues map to distinct registers"
+kind = "model"
+bug_classes = ["off-by-one", "ring-wrap"]
+shims = ["trx_tu.h", "rtl_harness write log"]
+build_confidence = "medium"
+expected = "red?"
+notes = "only the rotation run expected red (index == wp asymmetry, reachable only in an inconsistent ring state; low severity)."
+
+[[test]]
+file = "test_trx_rx_query_desc.c"
+targets = ["rtl92ee_rx_query_desc", "_rtl92ee_query_rxphystatus", "_rtl92ee_translate_rx_signal_stuff", "stats.c"]
+property = "on arbitrary RX descriptor + buffer: no OOB; fields decoded per layout; FCS flag iff CRC; signal = recvsignalpower + 10; with PHY status all percentages in range and power in the PHY's dBm range"
+kind = "robustness"
+bug_classes = ["oob-read", "field-decoding"]
+shims = ["trx_tu.h", "rtl_harness"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_dm_dig.c"
+targets = ["rtl92ee_dm_dig", "rtl92ee_dm_init", "rtl92ee_dm_write_dig", "rtl92ee_dm_cck_packet_detection_thresh"]
+property = "DIG over tick sequences keeps rx_gain_min <= IGI <= rx_gain_max within [DM_DIG_MIN, 0x5a] and the IGI register in sync; first step from the register IGI = clamp(IGI + FA step) in integers; CCK CCA threshold monotone in RSSI"
+kind = "model"
+bug_classes = ["u8-wrap", "state-machine"]
+shims = ["dm_tu.h: rtl_dm_diginit per core.c, h2c log, hal ops"]
+build_confidence = "medium"
+expected = "red?"
+notes = "only the first-step run expected red: register IGI 0/1 with few false alarms wraps (u8 -2) and clamps to the top. Low severity."
+
+[[test]]
+file = "test_dm_cfo.c"
+targets = ["rtl92ee_rx_query_desc", "_rtl92ee_query_rxphystatus", "rtl92ee_dm_dynamic_atc_switch"]
+property = "dm.cfo_tail holds the signed CFO the PHY reported; ATC moves the crystal cap only toward the offset, in [0,0x3f], register in sync; end to end, negative CFO never raises the crystal cap"
+kind = "contract"
+bug_classes = ["signedness"]
+shims = ["dm_tu.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "test_atc_direction (signed input) expected green; the other two red if path_cfotail u8 is a bug."
+
+[[test]]
+file = "test_dm_rssi_monitor.c"
+targets = ["rtl92ee_dm_check_rssi_monitor", "rtl92ee_dm_find_minimum_rssi"]
+property = "AP/adhoc: entry min/max are the stations' min/max, DIG min RSSI follows, one RSSI H2C per station (+1 with useramask); each station's report carries its own RSSI"
+kind = "model"
+bug_classes = ["wrong-value"]
+shims = ["dm_tu.h", "shim/extra_dm.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "per-station run expected red: byte 2 is dm->undec_sm_pwdb for every station."
+
+[[test]]
+file = "test_dm_ra_state.c"
+targets = ["rtl92ee_dm_refresh_rate_adaptive_mask", "_rtl92ee_dm_ra_state_check", "rtl92ee_dm_init_rate_adaptive_mask"]
+property = "RA state follows the previous state's hysteresis thresholds, never flaps on a repeated sample, pre_ratr_state tracks it, LDPC on iff rssi < 35"
+kind = "model"
+bug_classes = ["state-machine"]
+shims = ["dm_tu.h"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_dm_fa_cca.c"
+targets = ["rtl92ee_dm_false_alarm_counter_statistics", "rtl92ee_dm_dynamic_primary_cca_check"]
+property = "false-alarm counters decode their registers and sum correctly, counters released afterwards; primary-CCA mf_state in range, register in sync, AP forces USC_LSC, flag cleared within MONITOR_TIME eligible ticks"
+kind = "contract"
+bug_classes = ["state-machine", "register-sequence"]
+shims = ["dm_tu.h"]
+build_confidence = "medium"
+expected = "green"
+
+# ---------------- H08.a: phy.c ----------------
+
+[[test]]
+file = "test_phy_txpwr_layout.c"
+targets = ["_rtl92ee_set_txpower_index", "_rtl92ee_get_rate_section_index", "_rtl92ee_phy_get_ratesection_intxpower_byrate", "_rtl92ee_get_txpower_by_rate"]
+property = "for path A/B and every valid rate, the (section, byte) the by-rate reader uses equals the TXAGC register section and byte the writer writes"
+kind = "differential"
+bug_classes = ["wrong-index", "layout-mismatch"]
+shims = ["rtl_harness bb ops", "extra_phy.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "CCK byte shift ignores per-path layout; shipped PG values hide it."
+
+[[test]]
+file = "test_phy_txpwr_index.c"
+targets = ["_rtl92ee_get_txpower_index", "rtl92ee_phy_get_txpower_level", "_rtl92ee_phy_txpwr_idx_to_dbm"]
+property = "power index == clamp(base + signed efuse diffs + by-rate offset, 0, 0x3f) in int; txpower_level == max(cck/2-7, ofdm/2-8)"
+kind = "model"
+bug_classes = ["integer-underflow", "u8-wrap"]
+shims = ["rtl_harness", "extra_phy.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "u8 sum wraps below 0 then caps to max power; needs low efuse bases."
+
+[[test]]
+file = "test_phy_txpwr_byrate.c"
+targets = ["_rtl92ee_phy_set_txpower_by_rate_base", "_rtl92ee_phy_get_txpower_by_rate_base", "_phy_convert_txpower_dbm_to_relative_value", "_rtl92ee_phy_init_tx_power_by_rate", "_rtl92ee_store_tx_power_by_rate"]
+property = "base round trip, convert per-byte model, init zeroes every slot, store writes exactly its slot"
+kind = "contract"
+bug_classes = ["oob-write", "incomplete-init", "wrong-index"]
+shims = ["rtl_harness", "extra_phy.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "init loop counters never reset; harmless while rtlpriv is kzalloc'd."
+
+[[test]]
+file = "test_phy_iqk_fill.c"
+targets = ["_rtl92ee_phy_path_a_fill_iqk_matrix", "_rtl92ee_phy_path_b_fill_iqk_matrix", "_rtl92ee_phy_simularity_compare", "rtl92ee_get_rightchnlplace_for_iqk"]
+property = "path A/B IQK fills match register models (path B uses 0xc88, leaves 0xc80); simularity compare contract; channel place in range"
+kind = "model"
+bug_classes = ["wrong-register", "copy-paste"]
+shims = ["rtl_harness", "extra_phy.h"]
+build_confidence = "medium"
+expected = "red?"
+
+[[test]]
+file = "test_phy_iqk_calibrate.c"
+targets = ["rtl92ee_phy_iq_calibrate", "_rtl92ee_phy_iq_calibrate"]
+property = "iqk_matrix row matches model; path A's 0xc80 independent of path B's measurement; recovery restores IQ-imbalance registers"
+kind = "model"
+bug_classes = ["wrong-register", "state-corruption"]
+shims = ["rtl_harness", "extra_phy.h"]
+build_confidence = "medium"
+expected = "red?"
+
+[[test]]
+file = "test_phy_bbreg.c"
+targets = ["rtl92ee_phy_set_bb_reg", "rtl92ee_phy_query_bb_reg", "rtl92ee_phy_set_rf_reg", "rtl92ee_phy_query_rf_reg"]
+property = "bb/rf accessors match mask models; IQK fill leaves 0xc80 bits outside its fields unchanged"
+kind = "model"
+bug_classes = ["unmasked-data", "bit-corruption"]
+shims = ["rtl_harness", "extra_phy.h"]
+build_confidence = "medium"
+expected = "red?"
+
+[[test]]
+file = "test_phy_cfg_walk.c"
+targets = ["phy_config_bb_with_hdr_file", "rtl92ee_phy_config_rf_with_headerfile", "_check_condition"]
+property = "over generated IF/[ELSE]/END tables, the walker's register writes equal the block-structure model"
+kind = "model"
+bug_classes = ["parser-state", "skipped-writes"]
+shims = ["own generated tables", "extra_phy.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "false IF without ELSE discards following pairs; latent (shipped tables always have ELSE)."
+
+[[test]]
+file = "test_phy_sw_chnl.c"
+targets = ["_rtl92ee_phy_set_sw_chnl_cmdarray", "rtl92ee_phy_sw_chnl", "rtl92ee_phy_set_txpower_level"]
+property = "cmdarray bounds; channel switch programs active RF paths only; TXAGC bytes <= 0x3f"
+kind = "contract"
+bug_classes = ["oob-write", "wrong-path"]
+shims = ["rtl_harness", "extra_phy.h"]
+build_confidence = "medium"
+expected = "green"
+
+# ---------------- H08.b: hw.c / fw.c ----------------
+
+[[test]]
+file = "test_hw_chnl_group.c"
+targets = ["_rtl92ee_get_chnl_group"]
+property = "every channel maps to an in-range tx-power group; 2.4/5 GHz grouping and 80 MHz block contracts"
+kind = "contract"
+bug_classes = ["off-by-one", "oob-read"]
+shims = ["extra_hw.h"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_hw_txpower_prom.c"
+targets = ["_rtl8192ee_read_power_value_fromprom"]
+property = "every consumed efuse field written on both PROM and autoload-fail paths; defaults; sign-extended diffs"
+kind = "model"
+bug_classes = ["uninitialized-read", "missing-default"]
+shims = ["extra_hw.h"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_hw_txpower_hwpg.c"
+targets = ["_rtl92ee_read_txpower_info_from_hwpg"]
+property = "per-channel tx-power tables match a byte-exact model of the PROM layout"
+kind = "differential"
+bug_classes = ["off-by-one", "oob-read", "wrong-index"]
+shims = ["extra_hw.h"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_hw_eeprom_info.c"
+targets = ["rtl92ee_read_eeprom_info", "_rtl92ee_read_adapter_info"]
+property = "arbitrary efuse map: no OOB/WARN; documented field decoding when autoload OK"
+kind = "contract"
+bug_classes = ["oob-read", "robustness"]
+shims = ["extra_hw.h rtl_get_hwinfo stub"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_hw_rate_mask.c"
+targets = ["rtl92ee_update_hal_rate_mask", "_rtl92ee_mrate_idx_to_arfr_id"]
+property = "one RA_MASK H2C with correct mac id, rate id, SGI bit and rate bitmap subset rules"
+kind = "contract"
+bug_classes = ["bitmask"]
+shims = ["extra_hw.h"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_hw_set_key.c"
+targets = ["rtl92ee_set_key"]
+property = "CAM operation sequence matches a model; CAM entries < 32"
+kind = "model"
+bug_classes = ["oob-write", "wrong-index"]
+shims = ["extra_hw.h rtl_cam_* stubs"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_hw_hw_reg.c"
+targets = ["rtl92ee_set_hw_reg", "rtl92ee_get_hw_reg", "rtl92ee_update_interrupt_mask", "rtl92ee_set_network_type"]
+property = "per-op register contracts over drawn op sequences"
+kind = "contract"
+bug_classes = ["bitmask", "robustness"]
+shims = ["extra_hw.h"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_hw_fw_clock.c"
+targets = ["_rtl92ee_set_fw_clock_on", "_rtl92ee_set_fw_clock_off"]
+property = "fw_clk_change_in_progress held during the RPWM step and cleared on return; fw_ps_state ends as expected"
+kind = "contract"
+bug_classes = ["state-machine"]
+shims = ["test hooks"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_fw_write_fw.c"
+targets = ["_rtl92ee_write_fw"]
+property = "every byte of the padded firmware lands once at page*4096+offset; padding zero; boundary sizes"
+kind = "differential"
+bug_classes = ["off-by-one", "oob-write"]
+shims = ["extra_fw.h"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_fw_h2c_mailbox.c"
+targets = ["_rtl92ee_fill_h2c_command"]
+property = "commands land in the rotating HMEBOX with correct byte split, nothing else disturbed"
+kind = "model"
+bug_classes = ["mailbox-rotation", "oob-write"]
+shims = ["extra_fw.h"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_fw_c2h_ra_report.c"
+targets = ["rtl92ee_c2h_ra_report_handler"]
+property = "no out-of-bounds read for any cmd_len; rate and collision bit match the buffer when cmd_len >= 4"
+kind = "robustness"
+bug_classes = ["oob-read"]
+shims = ["extra_fw.h"]
+build_confidence = "high"
+expected = "red?"
+notes = "reads cmd_buf[3] with no length check."
+
+[[test]]
+file = "test_fw_pwrmode.c"
+targets = ["rtl92ee_set_fw_pwrmode_cmd"]
+property = "SETPWRMODE command bytes match the model"
+kind = "model"
+bug_classes = ["bitfield"]
+shims = ["extra_fw.h"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_fw_rsvdpage.c"
+targets = ["rtl92ee_set_fw_rsvdpagepkt"]
+property = "reserved-page blob addresses stamped at the right offsets; RSVDPAGE H2C sent iff download succeeded"
+kind = "model"
+bug_classes = ["wrong-offset"]
+shims = ["extra_fw.h"]
+build_confidence = "medium"
+expected = "green"
+
+# ---------------- suspects ----------------
+
+[[suspect]]
+where = "rtl8192ee/trx.h set_tx_desc_data_bw"
+why = "writes dword 4 GENMASK(6,5), overlapping tx_rate dword 4 GENMASK(6,0); rtl92ee_tx_fill_desc sets data_bw after tx_rate, so 40 MHz HT frames get rate | 0x20"
+test = "test_trx_txdesc_fields.c, test_trx_fill_desc.c"
+
+[[suspect]]
+where = "rtl8192ee/trx.h struct phy_status_rpt path_cfotail; trx.c:193"
+why = "declared u8 (s8 in rtl8723be, rtw88, rtl8xxxu; 8821ae casts to s8): negative CFO becomes +128..255, crystal-cap tracking moves the wrong way"
+test = "test_dm_cfo.c"
+
+[[suspect]]
+where = "rtl8192ee/dm.c:388-392 rtl92ee_dm_check_rssi_monitor"
+why = "per-station RSSI H2C carries dm->undec_sm_pwdb (default port) instead of the station's own rssi_stat.undec_sm_pwdb"
+test = "test_dm_rssi_monitor.c"
+
+[[suspect]]
+where = "rtl8192ee/trx.h set_earlymode_len*"
+why = "early-mode length fields overlap; latent, early mode disabled"
+test = "test_trx_em_fields.c"
+
+[[suspect]]
+where = "rtl8192ee/phy.c:2300-2306 _rtl92ee_phy_path_b_fill_iqk_matrix"
+why = "path B reads/writes ROFDM0_XATXIQIMBALANCE (0xc80, path A) instead of 0xc88, unlike sibling drivers"
+test = "test_phy_iqk_fill.c, test_phy_iqk_calibrate.c"
+
+[[suspect]]
+where = "rtl8192ee/phy.c:1189-1236 _rtl92ee_get_txpower_by_rate"
+why = "CCK byte shift disagrees with the per-path TXAGC layout"
+test = "test_phy_txpwr_layout.c"
+
+[[suspect]]
+where = "rtl8192ee/phy.c:1243-1286 _rtl92ee_get_txpower_index"
+why = "u8 sum with signed efuse diffs wraps, then capped to max power"
+test = "test_phy_txpwr_index.c"
+
+[[suspect]]
+where = "rtl8192ee/phy.c:381-385 _rtl92ee_phy_init_tx_power_by_rate"
+why = "inner loop counters not reset; only one row zeroed"
+test = "test_phy_txpwr_byrate.c"
+
+[[suspect]]
+where = "rtl8192ee/phy.c:670-707 phy_config_bb_with_hdr_file (and AGC/RF walkers)"
+why = "false IF without ELSE discards following pairs (latent)"
+test = "test_phy_cfg_walk.c"
+
+[[suspect]]
+where = "rtl8192ee/phy.c:58-74 rtl92ee_phy_set_bb_reg with :2266-2269"
+why = "data not masked to the field; IQK fill passes > 10-bit value"
+test = "test_phy_bbreg.c"
+
+[[suspect]]
+where = "rtl8192ee/fw.c:860 rtl92ee_c2h_ra_report_handler"
+why = "reads cmd_buf[3] without a length check; short C2H RA report gives an OOB read"
+test = "test_fw_c2h_ra_report.c"
+
+[[suspect]]
+where = "rtl8192ee/trx.c rtl92ee_is_tx_desc_closed; dm.c rtl92ee_dm_dig"
+why = "low severity: index == wp answer depends on ring wrap; IGI step in u8 wraps from a register value < 2"
+test = "test_trx_desc_ring.c, test_dm_dig.c"
+
+[[suspect]]
+where = "rtl8192ee/dm.c rtl92ee_dm_refresh_rate_adaptive_mask LDPC switch"
+why = "the 'else if (pwdb > ldpc_thres - 5)' branch is always taken when the first fails: the intended hysteresis band is dead (no test, low severity)"
+test = ""
+
+# ---------------- skipped ----------------
+
+[[skipped]]
+what = "sw.c, led.c, pwrseq.c, table.c data"
+why = "module glue / LED register pokes / data tables with no checkable property"
+
+[[skipped]]
+what = "dm.c edca turbo, dynamic edcca, arfb select, watchdog"
+why = "fixed register writes; no property beyond restating constants"
+
+[[skipped]]
+what = "hw.c init/power paths; fw.c p2p offload, media status, selfreset; phy.c rf power state, bw mode, LC calibrate, rfpath switch"
+why = "register-poll glue (H08.a/H08.b), see their agent wikis"

@@ -1,0 +1,196 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/clk/imx"
+slug = "drivers__clk__imx"
+agent = "H10"
+claimed_at = "2026-11-09T19:44"
+draw = ["drivers/clk/imx", "fs/nfs/blocklayout", "drivers/staging/media/atomisp/pci/isp/kernels/ref/ref_1.0", "lib/raid/raid6/tests", "drivers/media/usb/ttusb-dec"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "NXP i.MX clock drivers: per-SoC clock trees plus reusable clock types (PLLs, PFDs, composites, gates). Tested: the PLL14xx integer/fractional PLL (rate tables, divider search, set/recalc round trip, spread spectrum, prepare and lock handling) and the two PFD (phase fractional divider) types."
+include_strategy = "mixed: each test #includes one driver .c from the checkout; shim/ (first on the path) has a recording stand-in for linux/clk-provider.h (clk_hw_register keeps name/ops/flags and clears hw->init like the core), readl/writel routed to per-test register models, readl_poll_timeout as a bounded read loop, clamp/clamp_t with minmax.h's argument conversion; the kernel's own include/linux/math.h (DIV_ROUND_CLOSEST, abs), uapi const.h and dt-bindings/clock/clock.h through forwarders; the driver's clk.h is the real one."
+
+[[file]]
+path = "drivers/clk/imx/clk-pll14xx.c"
+functions = ["imx_get_pll_settings", "pll14xx_calc_rate", "pll1443x_calc_kdiv", "imx_pll14xx_calc_settings", "clk_pll1416x_determine_rate", "clk_pll1443x_determine_rate", "clk_pll14xx_recalc_rate", "clk_pll14xx_mp_change", "clk_pll14xx_wait_lock", "clk_pll1416x_set_rate", "__clk_pll1443x_set_spread_spectrum", "clk_pll1443x_set_rate", "clk_pll1443x_set_spread_spectrum", "clk_pll14xx_prepare", "clk_pll14xx_is_prepared", "clk_pll14xx_unprepare", "imx_dev_clk_hw_pll14xx"]
+loc = 773
+
+[[file]]
+path = "drivers/clk/imx/clk-pfd.c"
+functions = ["clk_pfd_enable", "clk_pfd_disable", "clk_pfd_recalc_rate", "clk_pfd_determine_rate", "clk_pfd_set_rate", "clk_pfd_is_enabled", "imx_clk_hw_pfd"]
+loc = 159
+
+[[file]]
+path = "drivers/clk/imx/clk-pfdv2.c"
+functions = ["clk_pfdv2_wait", "clk_pfdv2_enable", "clk_pfdv2_disable", "clk_pfdv2_recalc_rate", "clk_pfdv2_determine_rate", "clk_pfdv2_is_enabled", "clk_pfdv2_set_rate", "imx_clk_hw_pfdv2"]
+loc = 242
+
+[[test]]
+file = "test_pll14xx_tables.c"
+targets = ["imx_pll1416x_tbl", "imx_pll1443x_tbl", "clk_pll1416x_determine_rate", "clk_pll1416x_set_rate", "clk_pll14xx_recalc_rate"]
+property = "every table entry meets the divider constraints and equals (m*65536+k)*24MHz/(p*65536*2^s); tables strictly descending (clk.h NOTE); 1416x determine = largest table rate <= request or the minimum; set_rate of a non-table rate is -EINVAL with no write, of a table rate recalcs back to it"
+kind = "contract"
+bug_classes = ["wrong-result", "table-error"]
+shims = ["clk core recorder", "register model"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_pll1443x_roundtrip.c"
+targets = ["clk_pll1443x_determine_rate", "imx_pll14xx_calc_settings", "clk_pll1443x_set_rate", "clk_pll14xx_recalc_rate"]
+property = "determine(target) within prate/65536+1 Hz of any reachable target; set_rate(determined) returns 0, programs in-range dividers, leaves reset/bypass off; recalc == determined; determine(determined) == determined"
+kind = "roundtrip"
+bug_classes = ["wrong-result", "rounding"]
+shims = ["register model with LOCK after RST"]
+build_confidence = "medium"
+expected = "red?"
+notes = "the k-only path recomputes k from the floored rate: when p*2^s*65536/prate > 0.5 the rounding can land one k step lower, so set_rate(determine(r)) may run one step below what determine reported"
+
+[[test]]
+file = "test_pll14xx_recalc_regs.c"
+targets = ["clk_pll14xx_recalc_rate", "pll14xx_calc_rate", "clk_pll1443x_determine_rate"]
+property = "recalc_rate and 1443x determine_rate do not crash on arbitrary DIV_CTL0/1 contents; recalc equals the formula when PDIV != 0"
+kind = "robustness"
+bug_classes = ["div-by-zero"]
+shims = ["register model"]
+build_confidence = "medium"
+expected = "red?"
+notes = "PDIV = 0 divides by zero (hardware/bootloader state; low severity)"
+
+[[test]]
+file = "test_pll1443x_ssc.c"
+targets = ["clk_pll1443x_set_spread_spectrum", "__clk_pll1443x_set_spread_spectrum"]
+property = "one SSCG_CTRL write; unrelated bits kept; enabled iff method set, modfreq/parent/p non-zero, 1<=mfr<=255, 1<=mrr<=63, with mfr/mrr/sel as computed from the comments; else all SSC fields cleared; dividers untouched"
+kind = "model"
+bug_classes = ["wrong-result", "overflow"]
+shims = ["clk_hw_get_parent / get_rate", "register model"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_pll14xx_prepare.c"
+targets = ["imx_dev_clk_hw_pll14xx", "clk_pll14xx_prepare", "clk_pll14xx_unprepare", "clk_pll14xx_is_prepared"]
+property = "registration clears only BYPASS; prepare returns 0 and ends with RST set, BYPASS clear (no write if already running); unprepare clears only RST; is_prepared matches the model over drawn sequences; dividers never change"
+kind = "model"
+bug_classes = ["state"]
+shims = ["register model"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_pll14xx_nolock.c"
+targets = ["clk_pll14xx_prepare", "clk_pll14xx_is_prepared", "clk_pll1416x_set_rate", "clk_pll14xx_wait_lock"]
+property = "a PLL that never locks: prepare and m/p-changing set_rate return -ETIMEDOUT; after a failed prepare is_prepared is 0"
+kind = "contract"
+bug_classes = ["error-path", "state"]
+shims = ["register model, LOCK never set"]
+build_confidence = "medium"
+expected = "red?"
+notes = "failed prepare leaves RST (and BYPASS) set, so is_prepared reports 1"
+
+[[test]]
+file = "test_pfd_rate.c"
+targets = ["clk_pfd_determine_rate", "clk_pfd_set_rate", "clk_pfd_recalc_rate", "clk_pfd_enable", "clk_pfd_disable", "clk_pfd_is_enabled"]
+property = "for targets >= parent*18/255: determine = parent*18/clamp(round(parent*18/target),12,35); set_rate programs that frac via CLR/SET touching only the index's field; recalc gives it back; enable/disable touch only the gate bit"
+kind = "model"
+bug_classes = ["wrong-result"]
+shims = ["SET/CLR/TOG register model"]
+build_confidence = "medium"
+expected = "green"
+notes = "idx 3 gate: 1 << 31 on int is UB (UBSan prints, does not fail)"
+
+[[test]]
+file = "test_pfd_lowrate.c"
+targets = ["clk_pfd_determine_rate", "clk_pfd_set_rate"]
+property = "targets below parent*18/36 get the slowest setting (frac 35)"
+kind = "boundary"
+bug_classes = ["truncation", "wrong-result"]
+shims = ["register model"]
+build_confidence = "medium"
+expected = "red"
+notes = "frac = tmp stores the u64 quotient in a u8 before clamping"
+
+[[test]]
+file = "test_pfd_zero_rate.c"
+targets = ["clk_pfd_determine_rate", "clk_pfd_recalc_rate"]
+property = "determine_rate(0) and recalc_rate with frac field 0 do not crash"
+kind = "robustness"
+bug_classes = ["div-by-zero"]
+shims = ["register model"]
+build_confidence = "medium"
+expected = "red?"
+notes = "pfdv2 guards both cases, pfd neither; whether the core passes rate 0 to determine_rate is to be checked"
+
+[[test]]
+file = "test_pfdv2_rate.c"
+targets = ["clk_pfdv2_determine_rate", "clk_pfdv2_set_rate", "clk_pfdv2_recalc_rate", "imx_clk_hw_pfdv2"]
+property = "determine returns one of the three parents' candidates and no candidate is strictly closer; set_rate gates, programs frac, keeps other bits; recalc gives the rate back; registration flags per type"
+kind = "differential"
+bug_classes = ["wrong-result", "sentinel"]
+shims = ["register model with valid bit"]
+build_confidence = "medium"
+expected = "red"
+notes = "best_rate = -1UL sentinel compared through abs() of the signed difference: candidates more than ~2x the target never beat it, so targets below about half the slowest output (~123 MHz with 480/528 MHz parents) return ULONG_MAX"
+
+[[test]]
+file = "test_pfdv2_lowrate.c"
+targets = ["clk_pfdv2_determine_rate", "clk_pfdv2_set_rate"]
+property = "targets below every slowest output get the slowest candidate and frac 35; determine_rate(0) does not crash"
+kind = "boundary"
+bug_classes = ["truncation", "div-by-zero", "sentinel"]
+shims = ["register model"]
+build_confidence = "medium"
+expected = "red"
+notes = ""
+
+[[test]]
+file = "test_pfdv2_gate.c"
+targets = ["clk_pfdv2_enable", "clk_pfdv2_disable", "clk_pfdv2_is_enabled", "clk_pfdv2_recalc_rate", "clk_pfdv2_set_rate"]
+property = "disable/enable flip only the gate; enable returns 0 or -ETIMEDOUT by the valid bit; is_enabled = gate clear; recalc 0 for frac 0 else parent*18/frac; set_rate(0) is -EINVAL with no write; other PFDs' bytes untouched"
+kind = "model"
+bug_classes = ["state"]
+shims = ["register model with valid bit"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[suspect]]
+where = "drivers/clk/imx/clk-pfdv2.c:clk_pfdv2_determine_rate"
+why = "best_rate starts at -1UL and abs(best_rate - req->rate) is evaluated as a signed difference (= req->rate + 1), so a candidate further than req->rate + 1 from the target never wins; for low targets every candidate loses and req->rate = ULONG_MAX (set_rate then picks frac 12, the fastest)"
+test = "test_pfdv2_rate.c"
+
+[[suspect]]
+where = "drivers/clk/imx/clk-pfd.c:clk_pfd_determine_rate / clk_pfd_set_rate (and clk-pfdv2.c the same)"
+why = "u8 frac = tmp truncates the quotient before the 12..35 clamp: low targets map to an arbitrary frac"
+test = "test_pfd_lowrate.c"
+
+[[suspect]]
+where = "drivers/clk/imx/clk-pfd.c:clk_pfd_determine_rate, clk_pfd_recalc_rate"
+why = "divide by req->rate and by the register frac without a zero check"
+test = "test_pfd_zero_rate.c"
+
+[[suspect]]
+where = "drivers/clk/imx/clk-pll14xx.c:clk_pll14xx_prepare"
+why = "on lock timeout returns the error with RST and BYPASS left set, so is_prepared reports the PLL prepared"
+test = "test_pll14xx_nolock.c"
+
+[[suspect]]
+where = "drivers/clk/imx/clk-pll14xx.c:pll14xx_calc_rate"
+why = "no guard for PDIV = 0 read from DIV_CTL0 (recalc_rate and the k-only path of calc_settings)"
+test = "test_pll14xx_recalc_regs.c"
+
+[[skipped]]
+what = "drivers/clk/imx/clk-imx*.c, clk-imx8*-*.c, clk-vf610.c (SoC clock trees)"
+why = "tables of clock registrations; no logic beyond calls into the clock types"
+
+[[skipped]]
+what = "clk-pllv1..v4.c, clk-fracn-gppll.c, clk-sscg-pll.c, clk-frac-pll.c, clk-composite-*.c, clk-divider-gate.c, clk-gate*.c, clk-busy.c, clk-cpu.c, clk-fixup-*.c, clk-gpr-mux.c, clk-scu.c, clk-lpcg-scu.c, clk-imx8qxp-lpcg.c, clk-imx8-acm.c, clk-imx95-blk-ctl.c"
+why = "not reached this session (no sub-agents left: H10 used its three on drivers/comedi/drivers); the PLL ones (fracn-gppll, sscg-pll, pllv3/v4, frac-pll) are the next candidates, same harness"
+
+[[skipped]]
+what = "clk-pll14xx.c debugfs (pll_delta_k_set, pll_setting_show)"
+why = "CONFIG_DEBUG_FS off in the shim"

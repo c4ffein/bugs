@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+module = "drivers/crypto/intel/iaa"
+slug = "drivers__crypto__intel__iaa"
+agent = "H06"
+claimed_at = "2026-11-09T19:26"
+draw = ["drivers/crypto/intel/iaa", "tools/testing/selftests/uevent", "drivers/crypto/marvell/cesa", "drivers/i3c/master", "tools/testing/selftests/net/tcp_ao"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Intel IAA (In-Memory Analytics Accelerator) crypto sub-driver of idxd: binds IAX work queues, keeps a per-cpu table of wqs, and offloads deflate compress/decompress to the hardware with a software fallback. The testable logic is the wq/device bookkeeping (probe, remove, refcounts), the cpu-to-device wq table, the compression-mode registry, the sysfs attributes and the fixed Huffman tables."
+include_strategy = "include-the-.c: iaa_harness.h #includes iaa_crypto_main.c and iaa_crypto_comp_fixed.c (one TU, static functions reachable) over a full shim/ (kshim.h behind one-line linux/*.h, crypto/internal/acompress.h, and idxd.h standing in for drivers/dma/idxd/idxd.h); the kernel's own include/uapi/linux/idxd.h via -idirafter. No tools/include. The shim keeps kernel semantics where the driver depends on them: poisoning list_del (a second del fails, like CONFIG_DEBUG_LIST), lock-imbalance detection, WARN_ON/BUG_ON -> hegel failure, failable allocators with live counters, a DMA ledger, and crypto_register_acomp returning -EEXIST for an already-registered alg (crypto/algapi.c)."
+
+[[file]]
+path = "drivers/crypto/intel/iaa/iaa_crypto_main.c"
+functions = ["wq_table_next_wq", "wq_table_add", "wq_table_clear_entry", "wq_table_free_entry", "verify_compress_show", "verify_compress_store", "set_iaa_sync_mode", "sync_mode_show", "sync_mode_store", "find_empty_iaa_compression_mode", "find_iaa_compression_mode", "free_iaa_compression_mode", "remove_iaa_compression_mode", "add_iaa_compression_mode", "init_device_compression_mode", "init_device_compression_modes", "remove_device_compression_modes", "free_device_compression_mode", "iaa_device_alloc", "iaa_has_wq", "add_iaa_device", "del_iaa_device", "add_iaa_wq", "del_iaa_wq", "free_iaa_device", "__free_iaa_wq", "free_iaa_wq", "iaa_wq_get", "iaa_wq_put", "alloc_wq_table", "free_wq_table", "save_iaa_wq", "remove_iaa_wq", "wq_table_add_wqs", "rebalance_wq_table", "compression_ctx_init", "iaa_comp_init_fixed", "iaa_crypto_probe", "iaa_crypto_remove", "iaa_crypto_init_module"]
+loc = 2035
+
+[[file]]
+path = "drivers/crypto/intel/iaa/iaa_crypto_comp_fixed.c"
+functions = ["fixed_ll_sym", "fixed_d_sym", "init_fixed_mode", "iaa_aecs_init_fixed", "iaa_aecs_cleanup_fixed"]
+loc = 91
+
+[[test]]
+file = "test_wq_lifecycle.c"
+targets = ["iaa_crypto_probe", "iaa_crypto_remove", "save_iaa_wq", "remove_iaa_wq", "rebalance_wq_table", "wq_table_next_wq", "iaa_register_compression_device"]
+property = "for any probe/remove sequence on identical devices: bookkeeping equals the bound model, every cpu has one device's full wq list, every probe of a valid wq succeeds (including a rebind after everything was unbound), and unbinding everything leaves no allocation"
+kind = "model"
+bug_classes = ["wrong-result", "leak", "uaf", "list-corruption"]
+shims = ["kzalloc", "list_del poisoning", "mutex", "alloc_percpu", "crypto_register_acomp -EEXIST", "WARN_ON"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Expected to go red on rebind: iaa_crypto_remove never unregisters the acomp alg when nr_iaa drops to 0, so the next first-wq probe calls crypto_register_acomp again and gets -EEXIST (the shim mirrors __crypto_register_alg's q == alg check). See suspect 2."
+
+[[test]]
+file = "test_wq_refcount.c"
+targets = ["iaa_wq_get", "iaa_wq_put", "iaa_crypto_remove", "__free_iaa_wq", "del_iaa_wq", "free_iaa_device"]
+property = "for any interleaving of probe/remove/get/put (requests in flight hold refs, removal defers the free to the last put): bookkeeping matches the model, nothing is used after free (ASan), and after draining no allocation is left"
+kind = "model"
+bug_classes = ["uaf", "double-free", "leak"]
+shims = ["kzalloc", "spinlock", "list_del poisoning"]
+build_confidence = "medium"
+expected = "red?"
+notes = "wq 0.0 stays bound so nr_iaa never hits 0 (keeps the rebind issue out). Expected red via ASan heap-use-after-free: suspect 3, smallest sequence probe 1.0, probe 1.1, get 1.0, remove 1.0, remove 1.1, put 1.0."
+
+[[test]]
+file = "test_probe_faults.c"
+targets = ["iaa_crypto_probe", "alloc_wq_table", "save_iaa_wq", "init_device_compression_mode", "add_iaa_wq", "add_iaa_device"]
+property = "with one drawn allocation failing (and maybe the alg registration / wq enable), a probe either succeeds or fails with nothing half-bound; once faults stop every wq binds; unbinding all leaks nothing"
+kind = "robustness"
+bug_classes = ["error-path", "double-list-del", "leak"]
+shims = ["failable kzalloc/kstrdup/kmemdup/alloc_percpu/dma_alloc_coherent", "list_del poisoning"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Expected red on suspect 1: when init_iaa_device fails for a new device, save_iaa_wq calls del_iaa_wq (which already does del_iaa_device once n_wq hits 0) and then del_iaa_device again: double list_del, nr_iaa decremented twice. The shim's list_del reports it."
+
+[[test]]
+file = "test_wq_table_rebalance.c"
+targets = ["rebalance_wq_table", "wq_table_add_wqs", "wq_table_add", "wq_table_next_wq", "save_iaa_wq"]
+property = "with all wqs of identical devices bound in a drawn order over a drawn topology: every cpu has one device's full list, every device serves a cpu when cpus >= devices, and n consecutive wq_table_next_wq calls on a cpu return each of its n wqs once"
+kind = "contract"
+bug_classes = ["off-by-one", "wrong-result", "null-deref"]
+shims = ["topology (possible cpus, nodes, cpumask_of_node)", "per_cpu_ptr"]
+build_confidence = "medium"
+expected = "green"
+notes = "Reasoned from the code: cpus_per_iaa covers every device index whenever nr_cpus >= nr_iaa."
+
+[[test]]
+file = "test_wq_table_spread.c"
+targets = ["rebalance_wq_table"]
+property = "with one wq per identical device, the cpu counts served by any two devices differ by at most one"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = ["topology"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Quality property from the 'spread available workqueues' comment, not a safety one: cpus past nr_iaa*cpus_per_iaa fall back to the first device (e.g. 8 cpus, 3 devices -> 4/2/2)."
+
+[[test]]
+file = "test_wq_table_hetero.c"
+targets = ["alloc_wq_table", "wq_table_add", "wq_table_add_wqs"]
+property = "devices with different max_wqs bind without a WARN and every cpu gets its device's whole wq list"
+kind = "boundary"
+bug_classes = ["overflow", "warn"]
+shims = ["WARN_ON -> failure"]
+build_confidence = "medium"
+expected = "red?"
+notes = "The table is sized by the first-probed device's max_wqs; a later device with more wqs trips WARN_ON in wq_table_add. Low severity if platforms never mix max_wqs."
+
+[[test]]
+file = "test_driver_attrs.c"
+targets = ["sync_mode_store", "sync_mode_show", "set_iaa_sync_mode", "verify_compress_store", "verify_compress_show", "iaa_comp_init_fixed", "compression_ctx_init"]
+property = "sync_mode / verify_compress stores and shows match a model of the documented behaviour ('async' selects sync per the documented caveat, trailing newline accepted, -EINVAL on bad input, -EBUSY while enabled) and a tfm initialised afterwards carries the selected settings"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = ["sysfs_streq", "kstrtobool", "sysfs_emit"]
+build_confidence = "high"
+expected = "green"
+notes = "async -> sync is documented in Documentation/driver-api/crypto/iaa/iaa-crypto.rst (Caveat), so it is modelled, not flagged."
+
+[[test]]
+file = "test_fixed_tables.c"
+targets = ["fixed_ll_sym", "fixed_d_sym", "init_fixed_mode", "init_device_compression_mode"]
+property = "the fixed tables equal RFC 1951's fixed Huffman code ((len << 15) | canonical code, built independently), and every bound device's AECS record holds those tables plus the 3-bit BFINAL=1/BTYPE=01 header with zero crc/xor"
+kind = "differential"
+bug_classes = ["wrong-result"]
+shims = ["dma_alloc_coherent"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_comp_modes.c"
+targets = ["add_iaa_compression_mode", "remove_iaa_compression_mode", "find_empty_iaa_compression_mode", "find_iaa_compression_mode", "init_device_compression_modes", "remove_device_compression_modes"]
+property = "the compression-mode registry against a slot model: first free slot, private table copies, error and no change when full or an allocation fails, -EBUSY / no-op while a device is bound, one AECS record and one init call per mode on bind, one free call per record on unbind, nothing left once all modes are removed"
+kind = "model"
+bug_classes = ["leak", "wrong-result", "error-path"]
+shims = ["failable kzalloc/kstrdup/kmemdup"]
+build_confidence = "medium"
+expected = "green"
+notes = "Binds at most once per case so the rebind -EEXIST issue (suspect 2) can't mask it."
+
+[[suspect]]
+where = "drivers/crypto/intel/iaa/iaa_crypto_main.c:799-800 (save_iaa_wq)"
+why = "init_iaa_device failure path: del_iaa_wq(new_device, ...) already calls del_iaa_device when n_wq reaches 0, then del_iaa_device(new_device) runs again: double list_del (oops on LIST_POISON or a CONFIG_DEBUG_LIST report) and nr_iaa decremented twice (unsigned underflow). Reached when kzalloc/kstrdup/dma_alloc_coherent or a mode's init callback fails while binding a device's first wq."
+test = "test_probe_faults.c"
+
+[[suspect]]
+where = "drivers/crypto/intel/iaa/iaa_crypto_main.c:1848 (iaa_crypto_probe) / iaa_crypto_remove"
+why = "remove never calls iaa_unregister_compression_device when nr_iaa drops to 0, but the next first-wq probe calls crypto_register_acomp again on the same alg; __crypto_register_alg returns -EEXIST for q == alg, so after unbinding every IAA wq a rebind fails until the module is reloaded."
+test = "test_wq_lifecycle.c"
+
+[[suspect]]
+where = "drivers/crypto/intel/iaa/iaa_crypto_main.c:639 (__free_iaa_wq) via iaa_wq_put / iaa_crypto_remove"
+why = "a wq removed while it still holds refs keeps a pointer to its iaa_device; if a sibling wq with no refs is removed afterwards, the device's n_wq hits 0 and the sibling's free releases the iaa_device; the last iaa_wq_put on the first wq then reads iaa_device->n_wq and calls free_iaa_device again: use-after-free plus double free. Needs a request in flight (async_irq, or a remove racing a sync request) on a device with two or more wqs."
+test = "test_wq_refcount.c"
+
+[[suspect]]
+where = "drivers/crypto/intel/iaa/iaa_crypto_main.c:445 (init_device_compression_mode)"
+why = "memcpy of mode->ll_table_size / d_table_size bytes into the fixed-size ll_sym[286] / d_sym[30] fields; add_iaa_compression_mode (exported) never bounds the sizes. API-misuse only (the in-tree caller passes the right sizes), so no test makes it red."
+test = "test_comp_modes.c"
+
+[[skipped]]
+what = "iaa_comp_acompress / iaa_comp_adecompress / iaa_compress / iaa_decompress / iaa_compress_verify / iaa_remap_for_verify / iaa_desc_complete / check_completion"
+why = "Not written in this session: the data path needs a fake device model (completion records, async RCI completion) on top of the shim. shim/kshim.h and shim/idxd.h already carry the pieces (DMA ledger, descriptor ledger, kshim_hw_submit hook, mempool, sw fallback hook), so this is the obvious next test (ledger balance + sync/async_irq differential)."
+
+[[skipped]]
+what = "drivers/crypto/intel/iaa/iaa_crypto_stats.c"
+why = "debugfs counters and seq_file output, compiled only with CONFIG_CRYPTO_DEV_IAA_CRYPTO_STATS; no logic beyond atomic adds."

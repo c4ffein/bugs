@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "arch/arm/mach-hisi"
+slug = "arch__arm__mach-hisi"
+agent = "H19"
+claimed_at = "2026-11-09T19:57"
+draw = ["arch/arm/mach-hisi", "drivers/i3c", "drivers/iio/imu/st_lsm9ds0", "drivers/platform/wmi", "drivers/infiniband/ulp/ipoib"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "HiSilicon ARM SoC platform code: SMP bring-up and CPU hotplug. platmcpm.c drives the HiP04 multi-cluster CPUs (a per-slot refcount table, cluster snoop filters, reset/unreset registers); hotplug.c and platsmp.c are register sequences for Hi3xxx/HiX5HD2/HiP01."
+include_strategy = "include-the-.c: each test #includes arch/arm/mach-hisi/platmcpm.c after shim/hisi_shim.h (all kernel APIs it uses, memory-backed MMIO, fake 3-node device tree with fault injection, counting spinlocks, BUG -> hegel_fail); shim/{linux,asm}/*.h are empty files so its #includes resolve; shim/hisi_model.h follows the .c (reset-status hardware model built on the file's own register macros, wfi() parks via longjmp). The one ARM inline-asm statement in hip04_cpu_die is erased by defining `asm` empty and `volatile(...)` as a function-like macro around the include (undefined right after)."
+
+[[file]]
+path = "arch/arm/mach-hisi/platmcpm.c"
+functions = ["hip04_cluster_is_down", "hip04_set_snoop_filter", "hip04_boot_secondary", "hip04_cpu_die", "hip04_cpu_kill", "hip04_cpu_table_init", "hip04_smp_init"]
+loc = 346
+
+[[file]]
+path = "arch/arm/mach-hisi/hotplug.c"
+functions = []
+loc = 298
+
+[[file]]
+path = "arch/arm/mach-hisi/platsmp.c"
+functions = []
+loc = 187
+
+[[test]]
+file = "test_hip04_init_unwind.c"
+targets = ["hip04_smp_init", "hip04_cpu_table_init"]
+property = "With every fallible step drawn to fail or succeed: ret == 0 iff all succeeded; on failure nothing stays mapped, the memblock reservation is released, no ops installed, table empty; on success relocation is unmapped, sysctrl+fabric mapped, ops installed, relocation words = (bootwrapper pa, 0xa5a5a5a5, secondary_startup pa, 0), only the boot slot is 1 and only its cluster's snoop bit is on"
+kind = "contract"
+bug_classes = ["resource-leak", "error-path", "double-unmap"]
+shims = ["of_find_compatible_node", "of_property_read_u32_array", "memblock_reserve", "memblock_phys_free", "ioremap", "of_iomap", "iounmap", "of_address_to_resource", "smp_set_ops", "read_cpuid_mpidr", "BUG"]
+build_confidence = "medium"
+expected = "green"
+notes = "Relies on the asm/volatile macro trick (shim/hisi_shim.h, end) to compile hip04_cpu_die on x86."
+
+[[test]]
+file = "test_hip04_init_of_node_refs.c"
+targets = ["hip04_smp_init"]
+property = "Every device node found with of_find_compatible_node during hip04_smp_init is of_node_put again: refcounts back to 0 after init, success or failure"
+kind = "contract"
+bug_classes = ["refcount-leak"]
+shims = ["of_find_compatible_node", "of_node_put"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Separate file so the expected leak does not mask test_hip04_init_unwind.c."
+
+[[test]]
+file = "test_hip04_boot_secondary_contract.c"
+targets = ["hip04_boot_secondary"]
+property = "-ENODEV before init; -EINVAL for cluster or cpu affinity >= 4 with no register write, IPI or table change; otherwise 0, slot +1, and on a fresh slot cores and cluster debug out of reset, snoop on, exactly one IPI; a second call only bumps the slot (no hardware access, no IPI); lock balanced"
+kind = "contract"
+bug_classes = ["bounds", "lock-imbalance", "off-by-one"]
+shims = ["readl_relaxed", "writel_relaxed", "spin_lock_irq", "arch_send_wakeup_ipi_mask", "cpu_logical_map"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_hip04_hotplug_model.c"
+targets = ["hip04_boot_secondary", "hip04_cpu_die", "hip04_cpu_kill", "hip04_smp_init"]
+property = "Random topology and random protocol-respecting boot/die/kill/racing-boot/out-of-range steps against a per-CPU OFF/ON/DYING model: table slots match the model; a cluster running a CPU has its snoop filter on and a fully-off cluster has it off; ON CPUs out of reset, killed CPUs in reset; die flushes 'all' iff last man in its cluster, never under the lock, parks in wfi with no lock; a boot racing ahead of die makes die return without flushing; kill of a running CPU is refused"
+kind = "model"
+bug_classes = ["state-machine", "refcount", "lock-imbalance", "cache-coherency-ordering"]
+shims = ["wfi (longjmp)", "v7_exit_coherency_flush", "reset-status hardware model", "spinlocks"]
+build_confidence = "medium"
+expected = "green"
+notes = "Stateful test written as a drawn step loop in hegel_run_test_n (the init needs drawn topology, which the state-machine setup cannot draw)."
+
+[[test]]
+file = "test_hip04_helpers.c"
+targets = ["hip04_set_snoop_filter", "hip04_cluster_is_down", "hip04_cpu_kill"]
+property = "snoop_filter sets/clears exactly the cluster bit; cluster_is_down iff all four slots are 0; kill of a never-booted CPU that never reaches WFI returns 0 after exactly TIMEOUT_MSEC/POLL_MSEC polls with no reset write, no snoop change and the lock released"
+kind = "contract"
+bug_classes = ["bit-manipulation", "timeout-path", "lock-imbalance"]
+shims = ["msleep (counted)", "cpu_relax (spin limit)"]
+build_confidence = "medium"
+expected = "green"
+notes = "Three runs in one binary."
+
+[[suspect]]
+where = "arch/arm/mach-hisi/platmcpm.c:265-344 (hip04_smp_init)"
+why = "np, np_sctl and np_fab come from of_find_compatible_node (refcount raised) and are never of_node_put on any path, success or error: device-node reference leak (early init, so impact is small)."
+test = "test_hip04_init_of_node_refs.c"
+
+[[suspect]]
+where = "arch/arm/mach-hisi/platmcpm.c:335-344 (hip04_smp_init error labels)"
+why = "On the err_table/err_fabric paths the static sysctrl and fabric pointers are left pointing at unmapped memory (not reset to NULL). Unreachable afterwards because smp ops are not installed then; noted, not tested."
+test = "test_hip04_init_unwind.c"
+
+[[skipped]]
+what = "arch/arm/mach-hisi/hotplug.c, platsmp.c, hisilicon.c"
+why = "pure register write sequences (set_cpu_hi3620/hix5hd2/hip01, jump-address writes) and DT lookups with no logic beyond the sequence itself; no property to state beyond restating the writes"
+
+[[skipped]]
+what = "hip04_cpu_die BUG() for slot > 1 after decrement, hip04_cpu_kill BUG_ON for out-of-range mpidr"
+why = "intended assertions, unreachable when the generic hotplug protocol is followed (boot_secondary rejects out-of-range CPUs)"

@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/net/ethernet/nxp"
+slug = "drivers__net__ethernet__nxp"
+agent = "H27"
+claimed_at = "2026-11-09T20:55"
+draw = ["drivers/net/ethernet/nxp", "drivers/accel/rocket", "drivers/gpio", "tools/objtool", "drivers/clk/imgtec"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "lpc_eth: the NXP LPC32xx on-chip Ethernet MAC driver. Of its register logic, the self-contained pieces are the station-address pack/unpack (__lpc_set_mac / __lpc_get_mac, MAC <-> three 16-bit SA registers) and the RX multicast filter (lpc_eth_set_multicast_list, which sets the filter-control register from the interface flags and builds the 64-bit multicast hash filter from ether_crc of each mc address)."
+include_strategy = "include-the-.c is impractical: lpc_eth.c embeds netdevice / phy / mdio / dma / clk / platform. Per brief rule 6 the self-contained register helpers plus their register and RX-filter macros are reproduced verbatim in lpc_repro.c (GPL-2.0-only SPDX + SPDX-FileCopyrightText + modification notice; bodies unchanged). lpc_shim.h (MIT) supplies memory-backed MMIO (writel/readl into a byte buffer, so the test reads back exactly what was programmed), a minimal net_device / netdata_local / mc-address list, and a replaceable ether_crc (the test sets the CRC each address hashes to, exercising the driver's bit extraction and 32-bit hi/lo split independently of the CRC polynomial)."
+
+[[file]]
+path = "drivers/net/ethernet/nxp/lpc_eth.c"
+functions = ["__lpc_set_mac", "__lpc_get_mac", "lpc_eth_set_multicast_list"]
+loc = 1522
+
+[[test]]
+file = "test_lpc_mac.c"
+targets = ["__lpc_set_mac", "__lpc_get_mac"]
+property = "For a random MAC: round-trip get(set(mac)) == mac, and the station-address registers hold the chip's documented packing (SA2=b0|b1<<8, SA1=b2|b3<<8, SA0=b4|b5<<8, upper 16 bits zero) — a differential against the register map that catches a self-consistent but wrong set/get pair."
+kind = "roundtrip"
+bug_classes = ["byte-order", "wrong-result"]
+shims = ["writel/readl (memory MMIO)"]
+build_confidence = "high"
+expected = "green"
+notes = "Pure register packing; the smallest, most reliable test here."
+
+[[test]]
+file = "test_lpc_mcast.c"
+targets = ["lpc_eth_set_multicast_list", "__lpc_set_mac"]
+property = "With ether_crc replaced by a drawn per-address value: station-address registers hold dev_addr; RX filter control = ACCEPTUBROADCAST|ACCEPTPERFECT plus the promisc/allmulti/mc-count bits per the datasheet; the 64-bit hash filter has exactly the bits h=(crc>>23)&0x3F over all mc addresses, split HASHFILTERL (h<32) / HASHFILTERH (h>=32); and every programmed mc address has its hash bit set (a spec-level acceptance check: a dropped multicast or wrong hi/lo split goes red)."
+kind = "differential"
+bug_classes = ["off-by-one", "wrong-result", "dropped-multicast"]
+shims = ["writel/readl (memory MMIO)", "ether_crc (controllable)", "netdev_hw_addr list"]
+build_confidence = "high"
+expected = "green"
+notes = "The hash model mirrors the driver's hi/lo split, so the independent signal is the acceptance check and the RX-ctrl flag rules; the MMIO readback is exact."
+
+[[skipped]]
+what = "lpc_eth_hard_start_xmit / rx poll / __lpc_eth_init / __lpc_params_setup / probe / PHY / NAPI"
+why = "They need the netdevice/NAPI/PHY/DMA/clock object model and real ring descriptors in DMA memory; not reachable without compiling the whole translation unit, which embeds that stack."
+notes = "lpc_eth_hard_start_xmit has a readable WARN-on-no-buffers path and a ring-index wrap worth a future stateful test if a vb2-free ring model is built."

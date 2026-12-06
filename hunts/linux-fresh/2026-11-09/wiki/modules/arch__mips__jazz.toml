@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "arch/mips/jazz"
+slug = "arch__mips__jazz"
+agent = "H22"
+claimed_at = "2026-11-09T20:04"
+draw = ["Documentation/usb", "arch/mips/jazz", "drivers/bus", "tools/testing/selftests/kcmp", "arch/parisc/math-emu"]
+draw_rank = 2
+kernel = "v7.4-rc2"
+summary = "MIPS Jazz (R4030) platform code. jazzdma.c is the testable part: a 4096-entry VDMA translation-table allocator (first-fit vdma_alloc/vdma_free, log2phys/phys2log), the jazz_dma_ops dma_map_ops built on it, and channel register helpers."
+include_strategy = "include-the-.c + shim: jazz_harness.h #includes arch/mips/jazz/jazzdma.c; shim/linux/*.h and shim/asm/*.h all forward to shim/jazz_shim.h (types, DMA API, fake R4030 register file, malloc-backed __get_free_pages); shim/asm/jazzdma.h includes the real arch/mips/include/asm/jazzdma.h via -I$(KERNEL). tools/include is not used. No shim for linux/errno.h on purpose: glibc's <errno.h> includes <linux/errno.h>, so the system uapi one must win."
+
+[[file]]
+path = "arch/mips/jazz/jazzdma.c"
+functions = ["vdma_init", "vdma_pgtbl_init", "vdma_alloc", "vdma_free", "vdma_phys2log", "vdma_log2phys", "vdma_enable", "vdma_disable", "vdma_set_mode", "vdma_set_addr", "vdma_set_count", "vdma_get_residue", "vdma_get_enable", "jazz_dma_map_phys", "jazz_dma_unmap_phys", "jazz_dma_map_sg", "jazz_dma_unmap_sg", "jazz_dma_sync_single_for_cpu", "jazz_dma_sync_single_for_device"]
+loc = 629
+
+[[test]]
+file = "test_vdma_model.c"
+targets = ["vdma_alloc", "vdma_free", "vdma_log2phys", "vdma_phys2log"]
+property = "stateful: vdma_alloc is first-fit with its own page count, fails iff no run fits, rejects invalid args without touching the table; log2phys(laddr+k) == paddr+k; phys2log round-trips; vdma_free frees exactly one mapping and returns -1 for a non-mapping; no owned entry outside a live mapping"
+kind = "model"
+bug_classes = ["off-by-one", "allocator-corruption", "translation-error"]
+shims = ["fake R4030 registers", "spinlock no-op", "printk counter", "padded page table"]
+build_confidence = "medium"
+expected = "green"
+notes = "padded table (8 spare entries marked owned) so the one-past-the-end reads don't mask the logic"
+
+[[test]]
+file = "test_vdma_table_end_oob.c"
+targets = ["vdma_alloc", "vdma_init"]
+property = "vdma_alloc never reads pgtbl[] outside its 4096 entries (exact 32 KB table from vdma_init), and results match first-fit; the generator can fill the free tail exactly"
+kind = "robustness"
+bug_classes = ["oob-read"]
+shims = ["__get_free_pages = malloc(PAGE_SIZE << order)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "ASan heap-buffer-overflow read of pgtbl[4096] expected"
+
+[[test]]
+file = "test_vdma_pages_tight.c"
+targets = ["vdma_alloc"]
+property = "an allocation owns exactly the pages [paddr, paddr+size) touches; four aligned 4 MB chunks (exactly 4096 pages, split k ways) all fit in an empty table"
+kind = "contract"
+bug_classes = ["off-by-one", "capacity-loss"]
+shims = ["padded page table"]
+build_confidence = "medium"
+expected = "red?"
+notes = "two runs in one binary (hegel_run_test_result_n); both trip on the same over-count"
+
+[[test]]
+file = "test_vdma_map_sg.c"
+targets = ["jazz_dma_map_sg", "jazz_dma_unmap_sg"]
+property = "on success every sg entry maps back through vdma_log2phys and unmap_sg empties the table; on failure (an entry > 4 MB, or table full) nothing stays mapped, as dma_direct_map_sg guarantees by unmapping the first i entries"
+kind = "contract"
+bug_classes = ["resource-leak", "error-path"]
+shims = ["struct scatterlist {phys,length,dma_address,dma_length}", "for_each_sg over an array"]
+build_confidence = "medium"
+expected = "red?"
+
+[[test]]
+file = "test_vdma_map_phys.c"
+targets = ["jazz_dma_map_phys", "jazz_dma_unmap_phys", "jazz_dma_sync_single_for_cpu", "jazz_dma_sync_single_for_device"]
+property = "map_phys returns the first-fit handle (error only when full or DMA_ATTR_MMIO, table untouched then); device/cpu syncs see exactly phys; unmap_phys in any order frees only its own entries and leaves an empty table at the end"
+kind = "roundtrip"
+bug_classes = ["translation-error", "allocator-corruption"]
+shims = ["arch_sync_dma_* recorders"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_vdma_channel_regs.c"
+targets = ["vdma_enable", "vdma_disable", "vdma_set_mode", "vdma_set_addr", "vdma_set_count", "vdma_get_residue", "vdma_get_enable"]
+property = "against a model of the 8 channels' MODE/ENABLE/COUNT/ADDR registers: each helper changes exactly the documented bits of its own channel and nothing else; no access outside the R4030 block"
+kind = "model"
+bug_classes = ["wrong-register", "bit-mask"]
+shims = ["fake R4030 register file", "JAZZ_DUMMY_DEVICE = &dummy"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_vdma_free_bounds.c"
+targets = ["vdma_free"]
+property = "vdma_free of an address whose page index is outside the table (DMA_MAPPING_ERROR, 0xffffffff, >= 4096<<12) returns -1 and changes nothing, without reading outside pgtbl"
+kind = "robustness"
+bug_classes = ["oob-read", "missing-bounds-check"]
+shims = ["exact 32 KB table"]
+build_confidence = "medium"
+expected = "red?"
+notes = "on x86-64 ~0UL >> 12 truncates to int -1 (pgtbl[-1], ASan underflow); 0xffffffff gives index 0xfffff, 8 MB past the table: may be a SEGV or slip past ASan"
+
+[[suspect]]
+where = "arch/mips/jazz/jazzdma.c:121 (vdma_alloc, first scan)"
+why = "while (pgtbl[first].owner != VDMA_PAGE_EMPTY && first < VDMA_PGTBL_ENTRIES) reads pgtbl[4096] before the bound check when the scan passes an owned last entry: one-entry read past the 32 KB table"
+test = "test_vdma_table_end_oob.c"
+
+[[suspect]]
+where = "arch/mips/jazz/jazzdma.c:129 (vdma_alloc, run scan)"
+why = "while (pgtbl[last].owner == VDMA_PAGE_EMPTY && last - first < pages) reads pgtbl[first + pages] before checking the length; out of bounds when the candidate run ends at the table end (also last = first + 1 with first = 4095)"
+test = "test_vdma_table_end_oob.c"
+
+[[suspect]]
+where = "arch/mips/jazz/jazzdma.c:118 (vdma_alloc page count)"
+why = "pages = VDMA_PAGE(paddr + size) - VDMA_PAGE(paddr) + 1 counts the exclusive end; a page-aligned end takes one extra entry, so a 4 MB aligned mapping takes 1025 entries and an exactly fitting request fails"
+test = "test_vdma_pages_tight.c"
+
+[[suspect]]
+where = "arch/mips/jazz/jazzdma.c:561 (jazz_dma_map_sg)"
+why = "on a failing entry returns -EIO without vdma_free of the entries already mapped; the DMA core does not call unmap_sg after a failed map_sg, so those page-table entries leak (dma_direct_map_sg unwinds with dma_direct_unmap_sg)"
+test = "test_vdma_map_sg.c"
+
+[[suspect]]
+where = "arch/mips/jazz/jazzdma.c:188 (vdma_free)"
+why = "indexes pgtbl[laddr >> 12] without checking it against VDMA_PGTBL_ENTRIES; a bogus or DMA_MAPPING_ERROR handle reads outside the table (vdma_log2phys has the same unchecked index but no error convention)"
+test = "test_vdma_free_bounds.c"
+
+[[skipped]]
+what = "arch/mips/jazz/jazzdma.c: jazz_dma_alloc, jazz_dma_free, vdma_stats, sync_sg_*"
+why = "alloc/free need real page allocation with 32-bit physical addresses; vdma_stats only prints; sg syncs just loop arch_sync over entries"
+
+[[skipped]]
+what = "arch/mips/jazz/irq.c, setup.c, reset.c"
+why = "register / irqchip / platform-device glue (wired TLB entries, i8259 init, keyboard-controller reset) with no logic beyond single register writes"

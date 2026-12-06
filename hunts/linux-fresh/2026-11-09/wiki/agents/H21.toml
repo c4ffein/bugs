@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H21"
+parent = "lead"
+started = "2026-11-09T20:02"
+finished = "2026-11-09T20:29"
+notes = "Rule slip: one shell command, written to edit a file, began with `python3 - 2>/dev/null;` with no input (empty stdin, output discarded); it ran nothing and the sed that followed did the edit. No other program ran besides pick.py and read-only navigation."
+
+[[pick]]
+draw = ["drivers/gpu/drm/amd/display/dc/opp/dcn20", "arch/arm/mach-sti", "drivers/gpu/drm/nouveau/nvkm/subdev/instmem", "drivers/infiniband/hw/mlx4", "drivers/media/platform/rockchip/rga"]
+chosen = "drivers/gpu/drm/amd/display/dc/opp/dcn20"
+skipped = []
+
+[[pick]]
+draw = ["drivers/clk/spear", "arch/powerpc/platforms/book3s", "drivers/staging/greybus/Documentation/firmware", "drivers/gpu/drm/xe/display", "fs/xfs/scrub"]
+chosen = "drivers/clk/spear"
+skipped = []
+
+[[pick]]
+draw = ["tools/counter", "arch/x86/platform/efi", "drivers/gpu/drm/amd/display/dc/irq/dcn31", "drivers/mmc/core", "drivers/block"]
+chosen = "tools/counter"
+skipped = []

@@ -1,0 +1,16 @@
+# Filed here directly (2026-12-06). `fixes` names bugs by id.
+id = "libhegel-float-signed-zero-bounds-fix"
+project = "libhegel"
+title = "Reject float bounds [0.0, -0.0] as an invalid argument"
+kind = "patch"
+fixes = ["libhegel-float-simplest-nonzero"]
+state = "merged"
+since = "2026-12-01"
+commit = "a75576e53ab0"
+notes = "hegeldev/hegel#124, fixing our issue hegeldev/hegel#68 (2026-11-08): the bounds check uses the engine's sign_aware_lte, plus a regression test and a release note. Merged as 849376c474c5, released in libhegel 0.53.3. The patch as sent is the pull request; no copy is kept here."
+
+[[versions]]
+v = 1
+sent = "2026-11-28"
+patches = 1
+to = "https://github.com/hegeldev/hegel/pull/124"

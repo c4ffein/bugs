@@ -1,0 +1,261 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/phy/renesas"
+slug = "drivers__phy__renesas"
+agent = "H29"
+claimed_at = "2026-11-09T20:28"
+draw = ["drivers/phy/renesas", "tools/verification/rvgen/rvgen/templates/container", "arch/riscv/kernel/probes", "arch/csky/kernel", "tools/testing/selftests/tc-testing"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Generic-PHY drivers for Renesas R-Car / RZ SoCs: USB2 (gen2, gen3 with OTG role switching and VBUS regulator), USB3 (gen3, RZ/G3E), PCIe (gen3) and the R8A779F0 Ethernet SERDES. Mostly register sequences, plus channel ownership, OTG state, probe-time DT parsing, refcounted resources and PM paths."
+include_strategy = "include-the-.c + shim: each test #includes one driver .c from the checkout (-I$(KSRC)); every <linux/...> header resolves to a one-line wrapper of shim/kshim.h, which simulates MMIO (plain or banked, bounds-checked, logged), polls (condition or test-scripted outcome), DT nodes, platform device, PHY core objects, clk/regulator/reset/runtime-PM counters, extcon, work, wait queues, spinlock held-counter. tools/include is not used."
+
+[[file]]
+path = "drivers/phy/renesas/phy-rcar-gen2.c"
+functions = ["rcar_gen2_phy_probe", "rcar_gen2_phy_xlate", "rcar_gen2_phy_init", "rcar_gen2_phy_exit", "rcar_gen2_phy_power_on", "rcar_gen2_phy_power_off", "rz_g1c_phy_power_on", "rz_g1c_phy_power_off"]
+loc = 438
+
+[[test]]
+file = "test_gen2_probe.c"
+targets = ["rcar_gen2_phy_probe"]
+property = "probe returns 0 only with a provider registered, drvdata set and every channel reg valid; (2nd run) every accepted channel has a non-zero select mask"
+kind = "contract"
+bug_classes = ["wrong-return-code", "missing-validation"]
+shims = ["of_property_read_u32", "for_each_child_of_node_scoped", "devm_phy_create", "devm_of_phy_provider_register", "devm_clk_get", "MMIO"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Run 1 expected red: a child with reg >= num_channels (property present) makes probe return `error` == 0. Run 2 expected red on reg=1 for R-Car Gen2 data (table rows [0] and [2] only); weaker finding, the DT binding only allows 0 and 2."
+
+[[test]]
+file = "test_gen2_ops.c"
+targets = ["rcar_gen2_phy_init", "rcar_gen2_phy_exit", "rcar_gen2_phy_power_on", "rcar_gen2_phy_power_off", "rz_g1c_phy_power_on", "rz_g1c_phy_power_off"]
+property = "per-channel exclusivity (init -EBUSY iff the sibling PHY holds the channel), UGCTRL2 field = select value with other bits preserved, clock enable count = held channels, power on/off register effects, spinlock released"
+kind = "model"
+bug_classes = ["state-machine", "refcount", "register-rmw"]
+shims = ["MMIO", "clk", "spinlock", "cmpxchg"]
+build_confidence = "medium"
+expected = "green"
+notes = "Test plays the PHY core (init only when not initialized, etc.)."
+
+[[test]]
+file = "test_gen2_xlate.c"
+targets = ["rcar_gen2_phy_xlate"]
+property = "xlate: -EINVAL before drvdata, the right PHY for (own node, args[0] < 2), -ENODEV otherwise, never NULL"
+kind = "contract"
+bug_classes = ["oob-read", "wrong-return-code"]
+shims = ["of", "phy core"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[file]]
+path = "drivers/phy/renesas/phy-rcar-gen3-usb2.c"
+functions = ["rcar_gen3_phy_usb2_probe", "rcar_gen3_phy_usb2_init", "rcar_gen3_phy_usb2_exit", "rcar_gen3_phy_usb2_power_on", "rcar_gen3_phy_usb2_power_off", "role_store", "role_show", "rcar_gen3_phy_usb2_irq", "rcar_gen3_check_id", "rcar_gen3_get_dr_mode", "rcar_gen3_phy_usb2_xlate", "rcar_gen3_phy_usb2_vbus_regulator_register", "rcar_gen3_phy_usb2_remove"]
+loc = 1349
+
+[[file]]
+path = "drivers/phy/renesas/phy-rcar-gen3-usb3.c"
+functions = ["rcar_gen3_phy_usb3_probe", "rcar_gen3_phy_usb3_init", "rcar_gen3_phy_usb3_select_usb_extal", "rcar_gen3_phy_usb3_enable_ssc"]
+loc = 219
+
+[[file]]
+path = "drivers/phy/renesas/phy-rcar-gen3-pcie.c"
+functions = ["rcar_gen3_phy_pcie_probe", "r8a77980_phy_pcie_power_on", "r8a77980_phy_pcie_power_off"]
+loc = 146
+
+[[file]]
+path = "drivers/phy/renesas/phy-rzg3e-usb3.c"
+functions = ["rzg3e_phy_usb3_probe", "rzg3e_phy_usb3_init", "rzg3e_phy_usb3_suspend", "rzg3e_phy_usb3_resume"]
+loc = 257
+
+[[file]]
+path = "drivers/phy/renesas/r8a779f0-ether-serdes.c"
+functions = ["r8a779f0_eth_serdes_probe", "r8a779f0_eth_serdes_init", "r8a779f0_eth_serdes_exit", "r8a779f0_eth_serdes_power_on", "r8a779f0_eth_serdes_set_mode", "r8a779f0_eth_serdes_set_speed", "r8a779f0_eth_serdes_xlate", "r8a779f0_eth_serdes_monitor_linkup"]
+loc = 489
+
+[[test]]
+file = "test_usb2_ops.c"
+targets = ["rcar_gen3_phy_usb2_init", "rcar_gen3_phy_usb2_exit", "rcar_gen3_phy_usb2_power_on", "rcar_gen3_phy_usb2_power_off", "role_show"]
+property = "over op sequences on all 6 SoC variants: ops return 0; INT_ENABLE = UCOM iff any initialized + exactly the initialized PHYs' bits; PLL_RST clear iff any powered; external VBUS enabled once per powered PHY; lock released; role_show -EIO iff no OTG PHY initialized; OTG bring-up host mode iff ID says A-device"
+kind = "model"
+bug_classes = ["refcount", "state-machine", "register-rmw"]
+shims = ["MMIO", "regulator", "extcon", "work", "wait_event_timeout", "spinlock", "runtime PM"]
+build_confidence = "medium"
+expected = "green"
+notes = "Consumers follow one DT style (legacy PHY 0 + 3, or 1/2/3); mixing PHY 0 with 1/2 would make exit of one clear INTA/INTB still needed by the other (not exercised: no real DT mixes them). Runs with an IRQ always present (see test_usb2_otg_work.c)."
+
+[[test]]
+file = "test_usb2_otg_work.c"
+targets = ["rcar_gen3_phy_usb2_probe", "rcar_gen3_phy_usb2_init", "rcar_gen3_init_for_host", "rcar_gen3_init_for_peri", "role_store"]
+property = "initializing an OTG channel's PHY / changing role never schedules a work item that probe did not INIT_WORK"
+kind = "robustness"
+bug_classes = ["uninitialized-object", "null-deref"]
+shims = ["schedule_work (fails on func == NULL)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "INIT_WORK is done only when platform_get_irq_optional() > 0; dr_mode comes from the controllers' DT and `interrupts` is optional in the binding."
+
+[[test]]
+file = "test_usb2_role.c"
+targets = ["role_store", "role_show", "rcar_gen3_check_id"]
+property = "role attr: -EIO when unusable; invalid string or current mode -> -EINVAL with COMMCTRL unchanged; other mode -> count, and role_show then reports it (round trip), with ID pins changing between writes"
+kind = "roundtrip"
+bug_classes = ["state-machine", "parsing"]
+shims = ["sysfs_streq", "MMIO"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_usb2_irq.c"
+targets = ["rcar_gen3_phy_usb2_irq", "rcar_gen3_device_recognition", "rcar_gen3_configure_vblvl_ctrl"]
+property = "IRQ_HANDLED iff not suspended and status has an OTG bit; ack value per variant; host iff ID says A-device; vblvl VBLVL field 0 iff VBSTA default; runtime-PM usage and lock balanced; irqs may arrive before PHY init (shared line)"
+kind = "model"
+bug_classes = ["state-machine", "refcount"]
+shims = ["runtime PM", "MMIO", "work"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_usb2_xlate_drmode.c"
+targets = ["rcar_gen3_get_dr_mode", "rcar_gen3_phy_usb2_xlate"]
+property = "get_dr_mode = the agreed known mode, UNKNOWN on conflict or none (and is_otg_channel / role attr follow it); xlate: count 0 -> PHY 0, count > 1 or args[0] >= 4 -> -ENODEV, else PHY args[0]"
+kind = "differential"
+bug_classes = ["logic", "oob-read"]
+shims = ["of_usb_get_dr_mode_by_phy"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_usb2_probe.c"
+targets = ["rcar_gen3_phy_usb2_probe", "rcar_gen3_phy_usb2_vbus_regulator_register", "rcar_gen3_phy_usb2_vbus_regulator_get_exclusive_enable", "rcar_gen3_phy_usb2_remove"]
+property = "successful probe: vbus NULL or valid, drvdata, provider, role attr iff OTG; -EPROBE_DEFER propagated; after devres release: reset asserted as often as deasserted, VBUS supply holds no enable"
+kind = "contract"
+bug_classes = ["refcount", "resource-leak", "error-path"]
+shims = ["regulator (exclusive get takes over a boot-on supply with use count 1, as the regulator core does)", "reset", "devres actions"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Expected red with the internal vbus-regulator node and the supply already on at boot: exclusive get sets enable_count 1, the driver enables again (2), only one devm disable is registered -> 1 left, which regulator_put() WARNs about."
+
+[[test]]
+file = "test_usb3_probe_init.c"
+targets = ["rcar_gen3_phy_usb3_probe", "rcar_gen3_phy_usb3_init"]
+property = "probe ok iff a clock has a rate; clocks left disabled; runtime-PM depth 0 after success, 1 after failure; init register values incl. SSC range table"
+kind = "contract"
+bug_classes = ["unbalanced-pm", "error-path"]
+shims = ["clk", "runtime PM", "of_property_read_u32", "MMIO (16-bit)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Expected red: with neither clock usable probe does `goto error` -> pm_runtime_disable() before any pm_runtime_enable() (depth 1 -> 2)."
+
+[[test]]
+file = "test_pcie_power.c"
+targets = ["rcar_gen3_phy_pcie_probe", "r8a77980_phy_pcie_power_on", "r8a77980_phy_pcie_power_off"]
+property = "probe success iff create + provider succeed, runtime-PM balanced; power_on clears PHY_PWDN, power_off sets it, other bits preserved"
+kind = "contract"
+bug_classes = ["register-rmw", "unbalanced-pm"]
+shims = ["MMIO", "runtime PM"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_rzg3e_init.c"
+targets = ["rzg3e_phy_usb3_init", "rzg3e_phy_usb2test_phy_init", "rzg3e_phy_usb3test_phy_init"]
+property = "ret 0 iff SRAM_INIT_DONE; RMW fields set with other bits preserved; TEST_RESET write sequence; fixed register values; skip_reinit -> no writes"
+kind = "contract"
+bug_classes = ["register-rmw"]
+shims = ["MMIO", "readl_poll_timeout_atomic (condition on stored value)", "FIELD_MODIFY"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_rzg3e_pm.c"
+targets = ["rzg3e_phy_usb3_suspend", "rzg3e_phy_usb3_resume"]
+property = "system sleep cycles (PM core prepare get / complete put modelled): run 1 no faults -> usage count and shared reset level restored, skip_reinit semantics; run 2 with resume faults -> never a runtime-PM usage underflow or shared-reset assert underflow"
+kind = "model"
+bug_classes = ["refcount", "error-path", "unbalanced-pm"]
+shims = ["runtime PM usage counter", "shared reset deassert counter"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Run 2 expected red: suspend drops a runtime-PM reference it only owns after a successful resume; when resume fails, device_complete's put underflows, and the next suspend asserts the shared reset again."
+
+[[test]]
+file = "test_serdes_mode.c"
+targets = ["r8a779f0_eth_serdes_set_mode", "r8a779f0_eth_serdes_xlate", "r8a779f0_eth_serdes_power_on"]
+property = "run 1: set_mode/xlate contracts; run 2: a submode set_mode accepts can be powered on when the hardware answers"
+kind = "contract"
+bug_classes = ["inconsistent-validation"]
+shims = ["banked MMIO", "poll hook"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Run 2 expected red for PHY_INTERFACE_MODE_GMII: accepted by set_mode, -EOPNOTSUPP in chan_setting/chan_speed."
+
+[[test]]
+file = "test_serdes_shared_init.c"
+targets = ["r8a779f0_eth_serdes_init", "r8a779f0_eth_serdes_exit", "r8a779f0_eth_serdes_hw_init"]
+property = "the shared SERDES block is reset only when no other channel is initialized"
+kind = "model"
+bug_classes = ["shared-state", "refcount"]
+shims = ["reset_control_reset counter", "banked MMIO"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Expected red: exit of any channel clears the shared dd->initialized, so the next init of any channel re-resets all three lanes."
+
+[[test]]
+file = "test_serdes_faults.c"
+targets = ["r8a779f0_eth_serdes_init", "r8a779f0_eth_serdes_power_on", "r8a779f0_eth_serdes_monitor_linkup", "r8a779f0_eth_serdes_reg_wait"]
+property = "init fails iff a poll fails, initialized iff success, retried init resets again; power_on ok iff no other poll failed and last of <= 3 link-up attempts ok; MMIO always in range"
+kind = "robustness"
+bug_classes = ["error-path", "oob-mmio"]
+shims = ["banked MMIO", "poll hook drawing outcomes"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[suspect]]
+where = "drivers/phy/renesas/phy-rcar-gen3-usb2.c:rcar_gen3_phy_usb2_probe (INIT_WORK only under `irq > 0`) vs rcar_gen3_init_for_host/_for_peri (schedule_work)"
+why = "An OTG channel (dr_mode from DT) whose PHY node has no interrupt (optional in the binding) schedules channel->work without INIT_WORK: the worker would call a NULL func."
+test = "test_usb2_otg_work.c"
+
+[[suspect]]
+where = "drivers/phy/renesas/phy-rcar-gen3-usb2.c:rcar_gen3_phy_usb2_vbus_regulator_get_exclusive_enable"
+why = "With the internal vbus-regulator and VBOUT already on, the exclusive get already holds one enable; regulator_enable adds a second; only one disable action is registered, so on unbind regulator_put() sees enable_count 1 (WARN_ON) and VBUS stays requested."
+test = "test_usb2_probe.c"
+
+[[suspect]]
+where = "drivers/phy/renesas/phy-rcar-gen3-usb3.c:rcar_gen3_phy_usb3_probe (`goto error` when no clock is usable)"
+why = "The error label runs pm_runtime_disable() although pm_runtime_enable() has not been called yet: disable depth ends at 2, so a later successful probe's single enable leaves runtime PM disabled."
+test = "test_usb3_probe_init.c"
+
+[[suspect]]
+where = "drivers/phy/renesas/phy-rzg3e-usb3.c:rzg3e_phy_usb3_suspend / rzg3e_phy_usb3_resume"
+why = "suspend unconditionally pm_runtime_put()s and asserts the shared reset; resume's error paths undo their own get/deassert, so after a failed resume the PM core's complete put underflows the usage count and the next suspend asserts the shared reset without a deassert (reset core WARN)."
+test = "test_rzg3e_pm.c"
+
+[[suspect]]
+where = "drivers/phy/renesas/r8a779f0-ether-serdes.c:r8a779f0_eth_serdes_exit"
+why = "Clears dd->initialized (shared by the 3 channels) on any channel's exit; the next init of any channel runs reset_control_reset + common bring-up under sibling channels that are still up."
+test = "test_serdes_shared_init.c"
+
+[[suspect]]
+where = "drivers/phy/renesas/r8a779f0-ether-serdes.c:r8a779f0_eth_serdes_set_mode"
+why = "Accepts PHY_INTERFACE_MODE_GMII, but chan_setting/chan_speed only handle SGMII/USXGMII and return -EOPNOTSUPP, so power_on always fails for an accepted mode (either set_mode should reject GMII or power_on should handle it)."
+test = "test_serdes_mode.c"
+
+[[skipped]]
+what = "phy-rcar-gen3-usb2.c: rcar_gen3_phy_usb2_regulator_* ops, suspend/resume, init_bus"
+why = "thin register wrappers; init_bus covered indirectly by probe on rz_g3s"
+
+[[skipped]]
+what = "multi-threaded otg_initializing waits (role_store / init / exit / power_* retry loops)"
+why = "need real concurrency; single-threaded shim makes wait_event_timeout return its condition"
+
+[[suspect]]
+where = "drivers/phy/renesas/phy-rcar-gen2.c:rcar_gen2_phy_probe (the 'Invalid \"reg\" property' branch)"
+why = "`if (error || channel_num >= data->num_channels) return error;` returns 0 when the reg property was read but is out of range: probe reports success without registering a PHY provider or setting drvdata. Should return -EINVAL in that case."
+test = "test_gen2_probe.c"

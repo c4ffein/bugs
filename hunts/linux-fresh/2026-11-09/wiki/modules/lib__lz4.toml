@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "lib/lz4"
+slug = "lib__lz4"
+agent = "H07"
+claimed_at = "2026-11-09T19:44"
+draw = ["lib/lz4", "drivers/gpu/drm/amd/display/dc/core2", "drivers/gpu/drm/amd/display/dc/mmhubbub/dcn35", "drivers/gpib/cb7210", "drivers/net/phy/qcom"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "The kernel's LZ4 block codec (fast and HC compressors, safe/fast/partial/dict/streaming decoders), used by zram, erofs, squashfs, pstore and the crypto API. The decoders are documented as safe on malicious input."
+include_strategy = "shim + objects: the Makefile compiles lib/lz4/{lz4_compress,lz4_decompress,lz4hc_compress}.c straight from the checkout into k_*.o, with shim/linux/{types,string,unaligned,bitops,kernel,module,init}.h first on the path and the real include/linux/lz4.h (shim/linux/lz4.h forwards to it via -I$(KERNEL)). -DCONFIG_64BIT. shim/linux/kernel.h defines assert() so lz4_decompress.c's internal asserts are recorded (lz4_shim_assert_hits), not compiled out; -DLZ4_SHIM_NO_ASSERT restores the kernel's no-op."
+
+[[file]]
+path = "lib/lz4/lz4_compress.c"
+functions = ["LZ4_compress_default", "LZ4_compress_fast", "LZ4_compress_destSize", "LZ4_resetStream", "LZ4_loadDict", "LZ4_saveDict", "LZ4_compress_fast_continue"]
+loc = 939
+
+[[file]]
+path = "lib/lz4/lz4_decompress.c"
+functions = ["LZ4_decompress_safe", "LZ4_decompress_safe_partial", "LZ4_decompress_fast", "LZ4_setStreamDecode", "LZ4_decompress_safe_continue", "LZ4_decompress_safe_usingDict"]
+loc = 719
+
+[[file]]
+path = "lib/lz4/lz4hc_compress.c"
+functions = ["LZ4_compress_HC", "LZ4_resetStreamHC", "LZ4_loadDictHC", "LZ4_compress_HC_continue", "LZ4_saveDictHC"]
+loc = 768
+
+[[test]]
+file = "test_lz4_roundtrip.c"
+targets = ["LZ4_compress_default", "LZ4_compress_fast", "LZ4_decompress_safe"]
+property = "for 0..70 KB inputs and any acceleration in [-5, INT_MAX], compressing into compressBound succeeds (<= bound), decompress_safe into exactly n gives the input, into n-1 fails"
+kind = "roundtrip"
+bug_classes = ["oob", "integer-overflow", "window"]
+shims = ["unaligned", "bitops"]
+build_confidence = "high"
+expected = "green"
+notes = "The kernel has no LZ4_ACCELERATION_MAX clamp, so huge accelerations are drawn on purpose."
+
+[[test]]
+file = "test_lz4_hc_roundtrip.c"
+targets = ["LZ4_compress_HC", "LZ4_decompress_safe", "LZ4_decompress_fast"]
+property = "HC at level -3..20 round-trips; decompress_fast with the original size reports consuming exactly the compressed size and gives the same output"
+kind = "roundtrip"
+bug_classes = ["oob", "level-clamp"]
+shims = ["unaligned", "bitops"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_lz4_small_dst.c"
+targets = ["LZ4_compress_default", "LZ4_compress_fast", "LZ4_compress_HC"]
+property = "with capacity < bound (exact malloc), the compressors return 0 or c <= cap, never writing past cap, and a c > 0 output decompresses to the input"
+kind = "boundary"
+bug_classes = ["oob-write", "limited-output"]
+shims = ["unaligned"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_lz4_destsize.c"
+targets = ["LZ4_compress_destSize"]
+property = "writes <= targetDestSize, consumed <= n (== n when target >= bound), and the output decompresses to exactly the consumed prefix"
+kind = "contract"
+bug_classes = ["oob-write", "off-by-one"]
+shims = ["unaligned"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_lz4_decompress_robust.c"
+targets = ["LZ4_decompress_safe", "LZ4_decompress_safe_partial", "LZ4_decompress_safe_usingDict"]
+property = "on arbitrary or mutated/truncated/extended blocks with exact-size buffers (and dictionaries before dest or elsewhere, up to 70 KB): no OOB, result <= capacity, no internal decoder assert violated"
+kind = "robustness"
+bug_classes = ["oob-read", "oob-write", "integer-overflow"]
+shims = ["assert (recorded)"]
+build_confidence = "high"
+expected = "green"
+notes = "If only the assert check fails, compare against -DLZ4_SHIM_NO_ASSERT: upstream treats these asserts as debug-only invariants."
+
+[[test]]
+file = "test_lz4_partial.c"
+targets = ["LZ4_decompress_safe_partial"]
+property = "on valid blocks, min(t,n) <= result <= min(cap,n) and the output is the input's prefix"
+kind = "contract"
+bug_classes = ["partial-decode", "off-by-one"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_lz4_stream.c"
+targets = ["LZ4_compress_fast_continue", "LZ4_loadDict", "LZ4_saveDict", "LZ4_setStreamDecode", "LZ4_decompress_safe_continue", "LZ4_decompress_safe_usingDict"]
+property = "streaming round-trip in prefix, separate-buffer, loaded-dictionary and saveDict modes, with blocks copying earlier history across the 64 KB window; saveDict saves min(size, 64 KB, history) bytes equal to the history tail"
+kind = "roundtrip"
+bug_classes = ["dictionary", "window", "stale-pointer"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_lz4_hc_stream.c"
+targets = ["LZ4_compress_HC_continue", "LZ4_loadDictHC", "LZ4_saveDictHC", "LZ4_resetStreamHC", "LZ4_decompress_safe_continue", "LZ4_decompress_safe_usingDict"]
+property = "same four modes with the HC streaming API (saveDictHC saves 0 when fewer than 4 bytes are asked for)"
+kind = "roundtrip"
+bug_classes = ["dictionary", "window", "stale-pointer"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "Generated from the same template as test_lz4_stream.c."
+
+[[test]]
+file = "test_lz4_inplace.c"
+targets = ["LZ4_decompress_safe"]
+property = "in-place decoding (compressed data at the end of an n + LZ4_DECOMPRESS_INPLACE_MARGIN(c) buffer, which erofs relies on) yields the input for fast and HC blocks"
+kind = "contract"
+bug_classes = ["overlap", "in-place"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "ASan also reports any overlapping memcpy (not memmove) in the decoder."
+
+[[skipped]]
+what = "LZ4_decompress_fast / _fast_continue / _fast_usingDict on untrusted input"
+why = "documented as unsafe on malicious data; decompress_fast is only checked on valid HC blocks"
+
+[[skipped]]
+what = "inputs > 70 KB (LZ4_64Klimit vs byU32 table paths at the 2 GB / LZ4_MAX_INPUT_SIZE edge)"
+why = "too slow and too much memory for the night run; streaming covers histories up to ~144 KB"

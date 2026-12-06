@@ -1,0 +1,361 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+#
+# The lead's index of the 2026-11-09 fresh hunt: every top-level agent, when
+# it started and ended, and what it reported.  Per-module detail is in
+# modules/<slug>.toml, per-agent detail (draws, skips, sub-agents) in
+# agents/<id>.toml.
+
+hunt = "fresh-hunt-2026-11-09"
+kernel = "v7.4-rc2"
+kernel_commit = "7475ea8b5"
+pool = "candidates.txt (3459 directories holding a .c file)"
+lead_started = "2026-11-09T19:18"
+rules = "BRIEF.md: no code run but pick.py; random picks; fresh start; nothing copied from the kernel"
+
+[[agent]]
+id = "H01"
+started = "2026-11-09T19:22"
+status = "running"
+
+[[agent]]
+id = "H02"
+started = "2026-11-09T19:22"
+status = "running"
+
+[[agent]]
+id = "H03"
+started = "2026-11-09T19:22"
+status = "running"
+
+[[agent]]
+id = "H04"
+started = "2026-11-09T19:22"
+status = "running"
+
+[[agent]]
+id = "H05"
+started = "2026-11-09T19:22"
+status = "running"
+
+[[agent]]
+id = "H06"
+started = "2026-11-09T19:22"
+status = "running"
+
+[[agent]]
+id = "H07"
+started = "2026-11-09T19:22"
+status = "running"
+
+[[agent]]
+id = "H08"
+started = "2026-11-09T19:22"
+status = "running"
+
+[[agent]]
+id = "H09"
+started = "2026-11-09T19:22"
+status = "running"
+
+[[agent]]
+id = "H10"
+started = "2026-11-09T19:22"
+status = "running"
+
+[[agent]]
+id = "H11"
+started = "2026-11-09T19:22"
+status = "running"
+
+[[agent]]
+id = "H12"
+started = "2026-11-09T19:22"
+status = "running"
+
+[[event]]
+at = "2026-11-09T19:26"
+agent = "H09"
+what = "stopped after a safety-classifier cut-off while planning; wrote nothing; its claim on drivers/net/ethernet/dec/tulip was released by the lead"
+
+[[agent]]
+id = "H13"
+started = "2026-11-09T19:26"
+status = "running"
+replaces = "H09"
+
+[[event]]
+at = "2026-11-09T19:31"
+agent = "H03"
+what = "stopped after a safety-classifier cut-off; left the visl shim layer and six suspects (in its report); H14 continues visl from those shims"
+
+[[agent]]
+id = "H14"
+started = "2026-11-09T19:31"
+status = "running"
+continues = "H03 (drivers/media/test-drivers/visl), then two fresh picks"
+
+[[event]]
+at = "2026-11-09T19:43"
+agent = "H01"
+what = "finished: drivers/platform/mips (7 tests), drivers/usb/usbip (9 tests, usbip_common.c + usbip_event.c only; stub/vhci/vudc untested). Sub-agents H01.a/H01.b stopped early, H01.c never started (concurrent-agent cap). 4 suspects."
+
+[[agent]]
+id = "H15"
+started = "2026-11-09T19:43"
+status = "running"
+replaces = "H01"
+
+[[event]]
+at = "2026-11-09T19:45"
+agent = "H12"
+what = "finished rust/helpers (8 tests); stopped by a safety classifier on drivers/misc/altera-stapl (no tests; lead released the claim). 1 suspect (refcount _acquire limited forms vs kernel-doc). Ran python3 - once with an empty script (no-op)."
+
+[[agent]]
+id = "H16"
+started = "2026-11-09T19:45"
+status = "running"
+replaces = "H12"
+
+[[event]]
+at = "2026-11-09T19:45"
+agent = "H13"
+what = "stopped after a safety-filter cut-off; finished part of sound/pci/mixart (7 tests on mixart_core.c only; hwdep/mixer/mixart.c untested). 4 suspects. Ran an empty python3 - heredoc once (no-op)."
+
+[[agent]]
+id = "H17"
+started = "2026-11-09T19:45"
+status = "running"
+replaces = "H13"
+
+[[event]]
+at = "2026-11-09T19:51"
+agent = "H07"
+what = "finished 3 modules, 32 tests: arch/riscv/errata/andes (5), drivers/crypto/hisilicon/hpre (10 + 8 by H07.a), lib/lz4 (9). 7 suspects (crypto/dh_helper.c length checks, hpre RSA/ECDH, hisi_acc_qm.h vfs_num_set base). Three no-op python3 slips (H07 x2, H07.a x1). One file lost to a classifier cut-off."
+
+[[agent]]
+id = "H18"
+started = "2026-11-09T19:51"
+status = "running"
+replaces = "H07"
+
+[[event]]
+at = "2026-11-09T19:57"
+agent = "H06"
+what = "finished 3 modules, 19 tests: drivers/crypto/intel/iaa (9), rtlwifi/rtl8188ee (6), drivers/media/i2c/cvs (4; cvs_repro.h reproduces 5 GPL helpers with SPDX + notice). Suspects: iaa double del_iaa_device, rebind -EEXIST, removed-wq UAF, WARN on hetero max_wqs."
+
+[[agent]]
+id = "H19"
+started = "2026-11-09T19:57"
+status = "running"
+replaces = "H06"
+
+[[event]]
+at = "2026-11-09T20:00"
+agent = "H10"
+what = "finished 3 modules, 72 tests: arch/mips/txx9/rbtx4927 (7), drivers/comedi/drivers (53: 13 own + H10.a 10, H10.b 18, H10.c 12), drivers/clk/imx (12). Suspects: clk-pfdv2 determine_rate, clk-pfd div-by-zero, pll14xx, comedi_8254 wrap near UINT_MAX, several comedi driver slips (19 from sub-agents). No-op python3 heredoc slips by H10 and each sub-agent. Resumed afterwards to handle a late message."
+
+[[agent]]
+id = "H20"
+started = "2026-11-09T20:01"
+status = "running"
+replaces = "H10"
+
+[[event]]
+at = "2026-11-09T20:01"
+agent = "H02"
+what = "finished 3 modules, 30 tests: selftests/arm64/pauth (5), hns3/hns3vf (10), net/can/flexcan (3 + 12 by H02.a). Suspects: pac.c:81 vals[4] OOB with nkeys=4; hns3vf async queue looks empty at exactly 1024, unchecked reset type; flexcan bit-timing truncation, TDC wrap, lost state on alloc failure. Slips: empty python3 - (H02), python3 --version (H02.a)."
+
+[[agent]]
+id = "H21"
+started = "2026-11-09T20:01"
+status = "running"
+replaces = "H02"
+
+[[event]]
+at = "2026-11-09T20:02"
+agent = "H08"
+what = "stopped after a cut-off; finished rtlwifi/rtl8192ee (32 tests: 11 own, H08.a 8 phy, H08.b 13 hw/fw). Claimed tools/testing/selftests/arm64/gcs without tests (lead released the claim; H08 noted a possible 1-byte line-buffer overflow in gcs-stress.c, untested)."
+
+[[agent]]
+id = "H22"
+started = "2026-11-09T20:02"
+status = "running"
+replaces = "H08"
+
+[[event]]
+at = "2026-11-09T20:03"
+agent = "H04"
+what = "finished 3 modules, 50 tests: iio/common/scmi_sensors (21), arch/x86/tools (19, 9 by H04.a; H04.b blocked by the agent cap), amd/display/modules/freesync (10). Suspects: scmi do_div with 64-bit divisors, div by zero on freq 0, unpadded fraction; relocs/vdso2c/insn_decoder_test robustness; freesync rate byte mod 256, off-by-one flip interval. Slips: empty python3 - (H04), one awk (H04.a)."
+
+[[agent]]
+id = "H23"
+started = "2026-11-09T20:03"
+status = "running"
+replaces = "H04"
+
+[[event]]
+at = "2026-11-09T20:04"
+agent = "H11"
+what = "finished 3 modules, 33 tests: sound/spi (12), drivers/pinctrl core (10; sub-agents blocked by the agent cap), amd/display/dc/dml/dcn10 (6). Suspects: at73c213 suspend clock underflow, probe clock leak, set_bitrate div-by-zero; pinmux_disable_setting shared pin stuck use count + UAF, create_pinctrl error overwrite, generic group selector collision, function leak, unchecked bitmap_zalloc, 24-bit config truncation. Slips: empty python3 heredoc, perl -pi used as an editor."
+
+[[agent]]
+id = "H24"
+started = "2026-11-09T20:04"
+status = "running"
+replaces = "H11"
+
+[[event]]
+at = "2026-11-09T20:05"
+agent = "H14"
+what = "finished visl (17 tests, on H03 shims) and drivers/clk (31: 6 own, H14.a 13 dividers, H14.b 12 si5xx/cs2000). drivers/scsi/mpi3mr released (sub-agent stopped; H17 took it). Skipped xilinx from its draw as too shim-heavy (a judgment skip, not strictly random). Many clk suspects (divider div-by-zero, fractional m-- wrap, si5xx field overflow, fixed-factor predict != actual). Slip: empty python3 heredoc (H14.b)."
+
+[[agent]]
+id = "H25"
+started = "2026-11-09T20:05"
+status = "running"
+replaces = "H14"
+
+[[event]]
+at = "2026-11-09T20:06"
+agent = "H17"
+what = "stopped early: arch/mips/sgi-ip22 (8 tests), arch/sparc/video (1). mpi3mr claim released, no tests. Suspect: ip22-gio.c:258 u8 tmp16 truncates a 16-bit read, so cards with a non-zero revision byte read as empty slots. Slip: empty python3 -."
+
+[[agent]]
+id = "H26"
+started = "2026-11-09T20:06"
+status = "running"
+replaces = "H17"
+
+[[event]]
+at = "2026-11-09T20:08"
+agent = "H18"
+what = "stopped after a classifier interruption: renesas/rcar-isp (5 tests; Makefile extracts v4l_bound_align_image from v4l2-common.c at build time, never committed). Suspects: risp_conf_dma_prepare ignores the 8-byte header (writes 8 bytes past the buffer on the 2048th pair); job_prepare limits pairs as 16 bytes, stalling the queue."
+
+[[agent]]
+id = "H27"
+started = "2026-11-09T20:08"
+status = "running"
+replaces = "H18"
+
+[[event]]
+at = "2026-11-09T20:23"
+agent = "H15"
+what = "finished 3 modules, 27 tests: drivers/clk/cix (10), net/xfrm (10; sub-agent H15.a wrote none, its shims with copied xfrm_user tables deleted), drivers/target/iscsi (7). Suspects: cix shared gate bits; xfrm replay (seq-1) % w with non-power-of-two windows and ESN 2^32 boundary, offload ESN overflow reuses a sequence number; iscsi numeric values stored in int with no trailing-char check. Slips: empty python3 -, sed -i/perl -pi edits."
+
+[[agent]]
+id = "H28"
+started = "2026-11-09T20:23"
+status = "running"
+replaces = "H15"
+
+[[event]]
+at = "2026-11-09T20:27"
+agent = "H25"
+what = "finished 3 modules, 18 tests: tools/wmi (8), selftests/riscv/abi (6), tools/perf/ui/browsers (4; perf_repro.h reproduces helpers verbatim with GPL SPDX + notice). Suspects: dell-smbios-example 1-byte path buffer overflow, query_token returns 1 for not-found; riscv pointer_masking TAP plan mismatch, sysctl not restored; perf list_scripts unbounded sprintf into script_name[256]."
+
+[[agent]]
+id = "H29"
+started = "2026-11-09T20:27"
+status = "running"
+replaces = "H25"
+
+[[event]]
+at = "2026-11-09T20:28"
+agent = "H16"
+what = "finished 3 modules, 28 tests: fbdev/riva (10), tools/accounting (11), sound/soc/amd/vangogh (7). Suspects: nv10CalcArbitration infinite loop near rate parity, arbitration outputs unset on invalid result; getdelays/procacct -w writes 4 bytes too many per record, delaytop -M toggle; vangogh set_tdm_slot unchecked, dma_pointer > vs >=, HS page tables at ACP5x_REG_END. Slips: python3 -, python3 -c 1."
+
+[[agent]]
+id = "H30"
+started = "2026-11-09T20:28"
+status = "running"
+replaces = "H16"
+
+[[event]]
+at = "2026-11-09T20:29"
+agent = "H21"
+what = "finished 3 modules, 19 tests: amd/display/dc/opp/dcn20 (8), drivers/clk/spear (8), tools/counter (3). Suspects: clk-vco-pll set_rate passes NULL prate so every pll rate change programs entry 0; spear1310/1340 tables unsorted by vco rate; spear6xx pll3 parent never registered; dcn20 opp2_dpg_is_blanked ignores the pattern mode, reads registers absent from the lists; counter_watch_events strtoul into u8 with no range check. Slip: python3 - with no input in an edit command."
+
+[[agent]]
+id = "H31"
+started = "2026-11-09T20:29"
+status = "running"
+replaces = "H21"
+
+[[event]]
+at = "2026-11-09T20:33"
+agent = "H19"
+what = "finished 3 modules, 17 tests: arch/arm/mach-hisi (5), selftests/mount (6), mlx5/core/esw (6; a partial 7th removed after a classifier cut-off). Suspects: mlx5 qos bw_share u32 overflow, min-rate divider div-by-zero; selftest read_mnt_flags misses ST_NOSYMFOLLOW, creat() mode bug, readlink no NUL room; hip04_smp_init leaks of_node refs. Slip: python3 - hung on stdin and was stopped."
+
+[[agent]]
+id = "H32"
+started = "2026-11-09T20:33"
+status = "running"
+replaces = "H19"
+
+[[event]]
+at = "2026-11-09T20:34"
+agent = "H22"
+what = "finished 3 modules, 18 tests: arch/mips/jazz (7), drivers/reset core + reset-simple (8, build confidence low), qualcomm qca_7k_common (3). Suspects: jazzdma pgtbl[4096] read before bound check, page count one too many, map_sg leak on -EIO, vdma_free unchecked index; reset shared deassert_count not given back on failure, bulk acquire releases caller handles, put_internal leak; qcafrm length >= 0x7FF4 aliases header states. Slip: python3 - (empty stdin)."
+
+[[agent]]
+id = "H33"
+started = "2026-11-09T20:34"
+status = "running"
+replaces = "H22"
+
+[[event]]
+at = "2026-11-09T20:40"
+agent = "H20"
+what = "stopped early after an interruption: drivers/iio core (21 tests: gts helper, event codes, core sysfs/fixpoint, inkern; compiles lib/kstrtox.c). net/phonet claim released by H20. Suspects: gts scales[-1] with an empty time table, u64 quotient truncated to int; events.h (u16)chan2 << 16 sign-extends; fixpoint parser wraps and accepts no digits; -EFBIG never fires; enum all-NULL writes buf[-1]; inkern strcmp on NULL consumer_channel. Slips: python3 -, one pick.py from the wrong directory."
+
+[[agent]]
+id = "H34"
+started = "2026-11-09T20:40"
+status = "running"
+replaces = "H20"
+
+[[event]]
+at = "2026-11-09T20:41"
+agent = "H24"
+what = "finished 3 modules, 40 tests: tools/lib/api (20), drivers/fwctl (8), drivers/perf/amlogic (12). Suspects: io__get_char signed char reads bytes >= 0x80 as EOF; fdarray__add overflow with nr_autogrow 0; cgroupfs_find_mountpoint first-substring match, cached failure returns success; fwctl INFO with length 0; amlogic channel > chann_nr overwrites CTRL0, undefined shifts, shared counter, stop clears filters."
+
+[[agent]]
+id = "H35"
+started = "2026-11-09T20:41"
+status = "running"
+replaces = "H24"
+
+[[event]]
+at = "2026-11-09T20:42"
+agent = "H26"
+what = "finished 3 modules (one draw, ranks 1-3), 19 tests: arch/loongarch/mm (8), drivers/media/platform/atmel (6), drivers/firmware/efi/stmm (5). Suspects: loongarch L2/L3 dcache gets the icache priv/incl flags, valid_mmap_phys_addr_range off by one at the top page; atmel try_fmt not re-clamped, PSIZE 10-bit fields vs 2048, DMA started before start_streaming; stmm 40 vs 48-byte header band, BUFFER_TOO_SMALL with no growth."
+
+[[agent]]
+id = "H36"
+started = "2026-11-09T20:42"
+status = "running"
+replaces = "H26"
+
+[[event]]
+at = "2026-11-09T20:49"
+agent = "H27"
+what = "finished 3 modules, 10 tests: fs/kernfs (6), media/platform/nuvoton (2), net/ethernet/nxp (2). nuvoton and nxp reproduce static helpers in GPL-2.0 files (SPDX + notice). Suspects: kernfs_path_from_node returns a short positive length on truncation (callers test -E2BIG), buf[0] written with buflen 0; npcm-video NULL member access before the guard."
+
+[[agent]]
+id = "H37"
+started = "2026-11-09T20:49"
+status = "running"
+replaces = "H27"
+
+[[event]]
+at = "2026-11-09T20:49"
+agent = "H36"
+what = "stopped after a classifier cut-off with no tests; drivers/fwctl/pds claim released, partial shim/ left (no Makefile, so the night run skips it). Unconfirmed suspects: caps built from enum values OR-ed as masks, num_entries unchecked against the 4 KiB buffer, vcalloc(0) on zero endpoints. Slip: heredoc loop to create headers."
+
+[[agent]]
+id = "H38"
+started = "2026-11-09T20:49"
+status = "running"
+replaces = "H36"

@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/platform/mips"
+slug = "drivers__platform__mips"
+agent = "H01"
+claimed_at = "2026-11-09T19:21"
+draw = ["drivers/gpu/drm/amd/display/dc/dccg/dcn42", "samples/rust", "drivers/platform/mips", "arch/arm/lib", "arch/mips/lantiq"]
+draw_rank = 3
+kernel = "v7.4-rc2"
+summary = "Loongson MIPS platform drivers: the Loongson-3 CPU temperature hwmon driver with its thermal-shutdown watchdog, the RS780E south-bridge ACPI register setup, and the Loongson-2K1000 reset/poweroff hooks. Small, hardware-facing code; tested against fake CSR/chip-temperature registers, a fake x86 port space with the SB700 PM index pairs, and a fake MMIO window."
+include_strategy = "include-the-.c: each test #includes one kernel .c from $(KERNEL)/drivers/platform/mips (on -I); every kernel header it names is a one-line file in shim/ forwarding to shim/kshim.h, which holds the types, macros and the fake hardware. tools/include is left off the path."
+
+[[file]]
+path = "drivers/platform/mips/cpu_hwmon.c"
+functions = ["loongson3_cpu_temp", "cpu_temp_label", "get_cpu_temp", "cpu_hwmon_is_visible", "do_thermal_timer", "loongson_hwmon_init", "loongson_hwmon_exit"]
+loc = 173
+
+[[file]]
+path = "drivers/platform/mips/rs780e-acpi.c"
+functions = ["pmio_write_index", "pmio_read_index", "pm_iowrite", "pm_ioread", "pm2_iowrite", "pm2_ioread", "acpi_hw_clear_status", "acpi_registers_setup", "rs780e_acpi_probe"]
+loc = 165
+
+[[file]]
+path = "drivers/platform/mips/ls2k-reset.c"
+functions = ["ls2k_restart", "ls2k_poweroff", "ls2k_reset_init"]
+loc = 53
+
+[[test]]
+file = "test_cpu_temp.c"
+targets = ["loongson3_cpu_temp"]
+property = "result depends only on PRId & PRID_REV_MASK; whole degrees inside each formula's physical range (R1 0..255 C); monotone in the sensor field the revision reads and blind to other bits; CSR mode = (CSR & 0xff)*1000 without touching the chip register"
+kind = "contract"
+bug_classes = ["wrong-result", "sign/unsigned wrap", "wrong-mask"]
+shims = ["read_c0_prid", "csr_readl", "cpu_has_csr", "LOONGSON_CHIPTEMP"]
+build_confidence = "high"
+expected = "green"
+notes = "four properties, each its own run (hegel_run_test_result_n), exit status ORed"
+
+[[test]]
+file = "test_hwmon_attrs.c"
+targets = ["loongson_hwmon_init", "cpu_hwmon_is_visible", "cpu_temp_label", "get_cpu_temp"]
+property = "init succeeds iff a sensor exists; attribute i is visible iff its own sensor index-1 < nr_packages (position-based id agrees with the show() index); visible attrs are 0444, named temp<id+1>_{input,label}, read 'CPU <id> Temperature' / loongson3_cpu_temp(id); work armed once at 20 s"
+kind = "contract"
+bug_classes = ["off-by-one", "oob-read", "wrong-result"]
+shims = ["hwmon_device_register_with_groups", "schedule_delayed_work", "SENSOR_DEVICE_ATTR", "sysfs __ATTR"]
+build_confidence = "high"
+expected = "green"
+notes = "platform drawn by platform_gen.h, a model of arch/mips/loongson64/env.c (cores per package per cputype, chip temp registers for 3A/3B only, nr_cpus fallback to NR_CPUS drawn among 4/8/16/32/64)"
+
+[[test]]
+file = "test_thermal_tick.c"
+targets = ["do_thermal_timer", "loongson3_cpu_temp", "loongson_hwmon_init"]
+property = "one watchdog tick reads only existing chip temperature registers (package < MAX_PACKAGES, ASan on the 4-entry loongson_chiptemp[]), requests one orderly poweroff per package above 90 C and none otherwise, and re-arms once at 5 s"
+kind = "robustness"
+bug_classes = ["oob-read", "wild-pointer-deref"]
+shims = ["orderly_poweroff", "schedule_delayed_work", "loongson_chiptemp"]
+build_confidence = "high"
+expected = "red?"
+notes = "two runs: test_tick_consistent (firmware nr_cpus fits MAX_PACKAGES packages; expected green) and test_tick_fallback (firmware nr_cpus 0 or > NR_CPUS, env.c substitutes NR_CPUS; expected red when NR_CPUS/cores_per_package > 4 without CSR temperature, e.g. 3A + NR_CPUS=64 -> 16 packages). The failure is an ASan global-buffer-overflow on loongson_chiptemp[4] or the explicit 'walked N packages' assert."
+
+[[test]]
+file = "test_init_exit.c"
+targets = ["loongson_hwmon_init", "loongson_hwmon_exit"]
+property = "registration failing with -E makes init return -E with no work armed; init+exit cancels the work once and unregisters the registered device; init reads only the CSR feature word and only on CPUs with CSRs"
+kind = "contract"
+bug_classes = ["error-path", "resource-leak"]
+shims = ["hwmon_device_register_with_groups", "hwmon_device_unregister", "cancel_delayed_work_sync"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_rs780e_setup.c"
+targets = ["rs780e_acpi_probe", "acpi_registers_setup", "acpi_hw_clear_status", "pm_iowrite", "pm_ioread", "pm2_iowrite", "pm2_ioread"]
+property = "model of the register programming from drawn initial contents: PM 0x20..0x2f hold the 16-bit bases (+0, +4, +0x10, +0x80), RMW steps change exactly their bits, no other PM/PM2 register changes, PM1_CNT = SCI_EN, GPE0+4 gains bits 14/22, status words written back, no port outside the four blocks changes; decode enable (PM 0x0e) written after all base bytes and before SCI generation (PM 0x10)"
+kind = "model"
+bug_classes = ["wrong-register", "lost-bits", "ordering"]
+shims = ["outb/inb/outw/inw/outl/inl with emulated 0xCD6/0xCD7 and 0xCD0/0xCD1 index pairs"]
+build_confidence = "high"
+expected = "green"
+notes = "PM 0x0e is written whole (1<<3), not read-modify-write; the model follows the code there. The fake's port store is plain memory, so write-1-to-clear shows as the written value."
+
+[[test]]
+file = "test_rs780e_probe.c"
+targets = ["rs780e_acpi_probe"]
+property = "no IO resource -> -ENODEV with no request and no port access; busy region -> -EBUSY with no port access and acpi_iobase untouched; success requests exactly (start, resource_size), sets acpi_iobase = start, writes no port outside the region (index pairs excepted)"
+kind = "contract"
+bug_classes = ["error-path", "oob-io"]
+shims = ["platform_get_resource", "request_region"]
+build_confidence = "high"
+expected = "green"
+notes = "the requested region is never released on later failure; probe has no later failure, so nothing to check there"
+
+[[test]]
+file = "test_ls2k_reset.c"
+targets = ["ls2k_reset_init", "ls2k_restart", "ls2k_poweroff"]
+property = "no PM node -> -ENODEV, iomap failure -> -ENOMEM, hooks untouched, node gets == puts; success installs both hooks; restart writes RST_CNT = 1 only; poweroff writes back PM1_STS as read and PM1_CNT = SLP_EN | SLP_TYP 7, nothing else"
+kind = "contract"
+bug_classes = ["refcount-leak", "error-path", "wrong-register"]
+shims = ["of_find_compatible_node", "of_node_put", "of_iomap", "readl/writel"]
+build_confidence = "high"
+expected = "green"
+notes = "the MMIO window is malloc'd 0x34 bytes (RST_CNT + 4) so ASan flags any access past the last register the driver uses"
+
+[[suspect]]
+where = "drivers/platform/mips/cpu_hwmon.c:145 (nr_packages = nr_cpus / cores_per_package) and :123 (do_thermal_timer loop)"
+why = "nr_packages is never clamped to MAX_PACKAGES (4). When the firmware reports nr_cpus = 0 (or > NR_CPUS), arch/mips/loongson64/env.c:263 sets nr_cpus = NR_CPUS (MACH_LOONGSON64 defaults NR_CPUS to 64); on a 3A (4 cores/package) without CSR temperature that gives 16 packages, and do_thermal_timer -> loongson3_cpu_temp(i) reads loongson_chiptemp[4..15] past the array and dereferences what it finds as a register address. Requires a firmware that reports nr_cpus = 0 or a bogus large count; the sysfs side is safe (only 8 attributes exist)."
+test = "test_thermal_tick.c"
+
+[[skipped]]
+what = "drivers/platform/mips/cpu_hwmon.c: module_init/module_exit registration"
+why = "macros only; the init/exit functions are called directly"

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H10"
+parent = "lead"
+started = "2026-11-09T19:22"
+finished = "2026-11-09T20:00"
+notes = "Rule-1 slip: one stray `python3 -` with an empty here-document (no script, no effect) while editing a test. The only real program run was pick.py, three times. Sub-agents H10.a and H10.b each report a similar empty python3 slip in their own agent files."
+
+[[pick]]
+draw = ["arch/mips/txx9/rbtx4927", "arch/microblaze/pci", "net/mctp/test", "drivers/video/fbdev", "tools/testing/selftests/memfd"]
+chosen = "arch/mips/txx9/rbtx4927"
+skipped = []
+
+[[pick]]
+draw = ["drivers/comedi/drivers", "kernel/events", "drivers/media/platform/rockchip/rkisp1", "drivers/nvdimm", "drivers/phy/microchip"]
+chosen = "drivers/comedi/drivers"
+skipped = []
+
+[[pick]]
+draw = ["drivers/clk/imx", "fs/nfs/blocklayout", "drivers/staging/media/atomisp/pci/isp/kernels/ref/ref_1.0", "lib/raid/raid6/tests", "drivers/media/usb/ttusb-dec"]
+chosen = "drivers/clk/imx"
+skipped = []
+
+[[spawned]]
+id = "H10.a"
+brief = "ni_routes.c, ni_routes.h and ni_routing/ tables: test_niroutes_*.c, shim_a/, flags_a.mk"
+modules = ["drivers/comedi/drivers"]
+
+[[spawned]]
+id = "H10.b"
+brief = "ni_tio.c, ni_tiocmd.c, mite.c (+ pure helpers of ni_mio_common.c): test_nitio_*/test_mite_*/test_nimio_*.c, shim_b/, flags_b.mk"
+modules = ["drivers/comedi/drivers"]
+
+[[spawned]]
+id = "H10.c"
+brief = "board-driver helpers (amplc_pci230/224, dt282x, das1800, cb_pcidas64, adl_pci9118, ni_labpc_common, jr3_pci, ...): test_drv_*.c, shim_c/, flags_c.mk"
+modules = ["drivers/comedi/drivers"]

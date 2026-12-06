@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H13"
+parent = "lead"
+started = "2026-11-09T19:27"
+finished = "2026-11-09T19:44"
+stopped_early = true
+why_stopped = "A safety filter stopped one of my turns partway through, while I was writing the miXart tests. I ended the hunt there instead of continuing that work. One module is partly done (mixart_core.c only); modules 2 and 3 were never drawn, so no other claims exist."
+rule_note = "I broke hard rule 1 once: I ran an empty `python3 -` heredoc while editing (by mistake, meant as a no-op). It ran no code and changed nothing, but it was a program other than pick.py."
+
+[[pick]]
+draw = ["sound/pci/mixart", "drivers/gpu/drm/amd/display/dc/resource/dce80", "drivers/media/cec/core", "sound/synth", "arch/powerpc/platforms/pasemi"]
+chosen = "sound/pci/mixart"
+skipped = []

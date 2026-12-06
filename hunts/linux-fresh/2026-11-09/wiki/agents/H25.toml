@@ -1,0 +1,63 @@
+id = "H25"
+parent = "lead"
+started = "2026-11-09T20:05"
+finished = "2026-11-09T20:55"
+kernel = "v7.4-rc2"
+
+[[pick]]
+draw = ["tools/wmi", "tools/testing/selftests/riscv/abi", "tools/perf/ui/browsers", "arch/mips/sgi-ip32", "drivers/video/console"]
+chosen = "tools/wmi"
+rank = 1
+skipped = []
+
+[[pick]]
+# same draw (picker run once, candidates taken in printed order)
+draw = ["tools/wmi", "tools/testing/selftests/riscv/abi", "tools/perf/ui/browsers", "arch/mips/sgi-ip32", "drivers/video/console"]
+chosen = "tools/testing/selftests/riscv/abi"
+rank = 2
+skipped = []
+
+[[pick]]
+draw = ["tools/wmi", "tools/testing/selftests/riscv/abi", "tools/perf/ui/browsers", "arch/mips/sgi-ip32", "drivers/video/console"]
+chosen = "tools/perf/ui/browsers"
+rank = 3
+skipped = []
+
+notes = """
+Three modules claimed and tested, 15 test files total.
+
+tools/wmi (dell-smbios-example): a userspace SMBIOS-over-WMI sample; all logic
+#included after shim/wmi_fake.h redirects fopen/open/ioctl/close/printf/sprintf
+to an in-memory sysfs + char-device fake. 7 tests. Several suspects:
+one-byte stack overflow in find_token's path buffers (char[57]/[60]);
+unterminated fread+strtol parse; query_token returns 1 for 'not found' = the
+'active' value (main then tries to enable UEFI capsules on machines lacking
+the token); activate_token writes input[1]=1 instead of the token value the
+kernel writes; query_buffer_size ignores short reads; main's free(buffer) on
+an uninitialised pointer and wrong exit status; no size sanity on malloc.
+
+tools/testing/selftests/riscv/abi (pointer_masking): the RISC-V pointer-masking
+selftest, #included after shim/pm_fake.h models arch/riscv/kernel/process.c's
+tagged-address prctls (+ mutations and fault injection) and fakes the sysctl
+file; the real kselftest.h counters are the oracle. 6 tests. Suspects: fails
+(ksft_exit_fail_msg) instead of skipping where the feature is absent; maps
+every PR_SET failure to 'skip' (counted as success), so a kernel wrongly
+rejecting a satisfiable PMLEN passes; test_fork_exec setup-failure emits 1 of
+2 planned results (TAP plan mismatch); the sysctl phase writes '1' then '0'
+without restoring the admin's tagged_addr_disabled. Pointer-dereference phases
+are compiled but not run (non-canonical addresses on an x86-64 host).
+
+tools/perf/ui/browsers: TUI browsers tightly coupled to the perf build; the
+.c files reach the whole tree via quoted relative #includes and can't be
+compiled in isolation, so shim/perf_repro.h reproduces the self-contained
+helpers verbatim (GPL-2.0 kept + modification notice). 4 tests, mostly green
+robustness (attr_to_script bound, header argv split invariants, argv_write
+offset), plus one suspect: list_scripts' custom-perf sprintf(script_name[256],
+"%s script %s", perf, args) is unbounded and overflows when the perf path
+(perf_exe/pbuf[256], up to 255) plus the args (<=49) exceed 256.
+
+All modules build_confidence medium-high. The wmi and riscv modules rely on
+GCC extensions used portably (__builtin_object_size, -ftrivial-auto-var-init
+for one wmi target, variadic macro redirection); the perf module is plain C.
+No code was compiled or run (per the brief).
+"""

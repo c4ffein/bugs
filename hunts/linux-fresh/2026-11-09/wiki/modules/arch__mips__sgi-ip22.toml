@@ -1,0 +1,139 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "arch/mips/sgi-ip22"
+slug = "arch__mips__sgi-ip22"
+agent = "H17"
+claimed_at = "2026-11-09T19:47"
+draw = ["arch/mips/sgi-ip22", "block/partitions", "drivers/net/ethernet/spacemit", "drivers/dma/ppc4xx", "drivers/clk/sunxi"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Platform support for SGI Indy/Indigo2 (IP22/IP28): GIO bus probing and driver glue, memory-controller init and RAM bank discovery, NVRAM/serial-EEPROM access, EISA bring-up, interrupts, timers and bus-error handlers. The testable logic is register decoding and bus protocols, simulated here behind shimmed MMIO/port/get_dbe accessors."
+include_strategy = "mixed: each test #includes one kernel .c via -iquote $(KERNEL); all linux/*.h and generic asm/*.h are shims forwarding to shim/kshim.h (device model recording, printk captured into a log, get_dbe/__raw_readl/inb hooks); the SGI register headers (asm/sgi/*.h, asm/gio_device.h) are the kernel's own via -idirafter $(KERNEL)/arch/mips/include, so system <asm/errno.h> still wins"
+
+[[file]]
+path = "arch/mips/sgi-ip22/ip22-gio.c"
+functions = ["ip22_gio_id", "ip22_is_gr2", "ip22_check_gio", "ip22_gio_init", "gio_match_device", "gio_bus_match", "gio_device_probe", "gio_device_remove", "gio_device_shutdown", "gio_register_driver", "gio_device_register", "gio_device_unregister", "gio_dev_get", "gio_dev_put", "gio_release_dev", "gio_set_master", "ip22_gio_set_64bit", "modalias_show", "id_show", "name_show", "gio_device_uevent"]
+loc = 420
+
+[[file]]
+path = "arch/mips/sgi-ip22/ip22-mc.c"
+functions = ["sgimc_init", "probe_memory", "get_bank_config", "get_bank_addr", "get_bank_size"]
+loc = 203
+
+[[file]]
+path = "arch/mips/sgi-ip22/ip22-nvram.c"
+functions = ["ip22_eeprom_read", "eeprom_cmd", "ip22_nvram_read"]
+loc = 122
+
+[[file]]
+path = "arch/mips/sgi-ip22/ip22-eisa.c"
+functions = ["decode_eisa_sig", "ip22_eisa_init", "ip22_eisa_intr"]
+loc = 139
+
+[[test]]
+file = "test_gio_id.c"
+targets = ["ip22_gio_id"]
+property = "a card answering 8/16/32-bit reads consistently (BE sub-words of its id word) is detected with its full id word; in general ip22_gio_id agrees with the presence rule its comment states (no DBE on 32-bit; 8-bit DBE => present; else 8/16/32-bit low bytes must agree)"
+kind = "contract"
+bug_classes = ["integer-truncation", "wrong-type"]
+shims = ["get_dbe (bus simulator)", "CKSEG1ADDR identity"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Two runs in one binary (hegel_run_test_result_n). The first (consistent card) is the pointed one: expected to fail for any id word with a non-zero revision byte (bits 8..15)."
+
+[[test]]
+file = "test_gio_check_slot.c"
+targets = ["ip22_check_gio", "ip22_is_gr2", "ip22_gio_id", "ip22_gio_set_64bit", "gio_device_register", "gio_release_dev"]
+property = "a slot is registered iff GR2 mystery reg reads 0xdeadbeef (id 0x7f), or an id word is found at the base, or Newport ustatus is readable (0x7e); id = GIO_ID(word), first name-table match, slot/irq/resource/name correct; giopar gains only the slot's 64-bit bit iff 32BIT_ID && 64BIT_IFACE; failed device_register releases the device exactly once"
+kind = "model"
+bug_classes = ["logic", "refcount", "double-free", "leak"]
+shims = ["get_dbe", "device_register (forced failure)", "put_device refcount"]
+build_confidence = "medium"
+expected = "green"
+notes = "Card words whose byte reads succeed get a zero revision byte, so the test_gio_id suspect does not mask this test."
+
+[[test]]
+file = "test_gio_match_probe.c"
+targets = ["gio_match_device", "gio_bus_match", "gio_device_probe", "gio_device_remove", "gio_device_shutdown", "gio_register_driver", "gio_dev_get", "gio_dev_put", "modalias_show", "id_show", "name_show", "gio_device_uevent"]
+property = "match iff the 0xff-terminated table holds the id; probe gets the FIRST matching entry and its rc is returned, -ENODEV without probe or match; remove/shutdown callbacks called iff set; sysfs strings and MODALIAS uevent agree; driver.name defaulting; get/put refcount balanced, last put frees"
+kind = "model"
+bug_classes = ["logic", "refcount", "use-after-free"]
+shims = ["device model", "sysfs_emit", "add_uevent_var"]
+build_confidence = "medium"
+expected = "green"
+notes = "Unbound shutdown not exercised: the shim's container_of on a NULL driver would be a UBSan report (kernel-legal)."
+
+[[test]]
+file = "test_gio_set_master.c"
+targets = ["gio_set_master", "ip22_gio_set_64bit"]
+property = "slots 0..2 set exactly their MASTER/64-bit giopar bit, others unchanged; other slot numbers change nothing; idempotent"
+kind = "contract"
+bug_classes = ["wrong-bit"]
+shims = []
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_gio_init.c"
+targets = ["ip22_gio_init", "ip22_check_gio"]
+property = "root/bus registration errors are returned (bus failure unregisters the root once); on success exactly the present cards of the scanned slots are registered with the right slot/base/IRQ (Indigo2: slots 0,1 on SGI_GIO_1_IRQ; Indy: slot 0 only when the second HPC3's pbdma read faults, slots 1,2 on GIOEXP0/1), parent = gio root, resource requested once"
+kind = "model"
+bug_classes = ["logic", "error-path"]
+shims = ["root_device_register", "bus_register", "request_resource", "get_dbe"]
+build_confidence = "medium"
+expected = "green"
+notes = "The Indy slot-0 rule (probe GFX only when hpc3c1 pbdma faults) is modelled as the code reads; it looks intentional (a second HPC3 occupies the GFX slot)."
+
+[[test]]
+file = "test_mc_init.c"
+targets = ["sgimc_init", "probe_memory", "get_bank_config", "get_bank_addr", "get_bank_size"]
+property = "cpuctrl0/1, cstat/gstat, divider and giopar end exactly as the comments describe for any initial values; memblock_add is called, in bank order, for exactly the valid banks at or above SEG1_BADDR with base/size decoded by MC revision"
+kind = "contract"
+bug_classes = ["wrong-bit", "decode"]
+shims = ["ioremap -> static regs", "memblock_add recorder"]
+build_confidence = "medium"
+expected = "green"
+notes = "Bank half order (bank 0 = high half of mconfig0) is taken from the code; no independent source found in tree."
+
+[[test]]
+file = "test_nvram_eeprom.c"
+targets = ["ip22_eeprom_read", "eeprom_cmd", "ip22_nvram_read"]
+property = "against a simulated 93CS56 Microwire EEPROM: ip22_eeprom_read(reg) returns word[reg & 0x7f] for reg 0..255, issues only READ with PRE low, preserves non-EEPROM control bits and leaves CS low; ip22_nvram_read on Indy returns the BE pair of masked bbram bytes, on Indigo2 the EEPROM word"
+kind = "model"
+bug_classes = ["protocol", "bit-order", "off-by-one"]
+shims = ["__raw_readl/__raw_writel -> EEPROM simulator"]
+build_confidence = "medium"
+expected = "green"
+notes = "The kernel's delay() busy-loops 100000 iterations per clock phase (~2 ms per read); 300 cases per run keeps it short. reg >= 256 would spill into the opcode bits (reg << 5 into a 16-bit command), but no caller passes that (max 127), so it is not tested."
+
+[[test]]
+file = "test_eisa.c"
+targets = ["decode_eisa_sig", "ip22_eisa_init", "ip22_eisa_intr"]
+property = "decode_eisa_sig: NULL iff byte0 bit 7 (after one read), else 3 letters re-encoding the 15-bit vendor code + 4 hex digits parsing to the revision; ip22_eisa_init: rc 1 and no I/O without EPRESENT, else rc 0, EISA_bus set, slot IDs and card count logged, i8259 init once, cascade IRQ requested; ip22_eisa_intr: vector < 16 dispatched (IRQ_HANDLED, no writes), else IRQ_NONE + EOI to both 8259s"
+kind = "roundtrip"
+bug_classes = ["decode", "buffer-overflow", "logic"]
+shims = ["inb/outb/outl hooks", "printk log", "request_irq/do_IRQ recorders"]
+build_confidence = "medium"
+expected = "green"
+
+[[suspect]]
+where = "arch/mips/sgi-ip22/ip22-gio.c:258 (ip22_gio_id: `u8 tmp16;`)"
+why = "The 16-bit probe read (get_dbe(tmp16, ptr16) with u16 *ptr16) is stored into a u8, so the halfword is truncated and `tmp16 == (tmp32 & 0xffff)` holds only when the id word's revision byte (bits 8..15, GIO_REV) is zero. On a bus/card where byte reads do not fault, a real card with a non-zero revision is reported as an empty slot (then possibly misdetected as Newport via the ustatus offset). The declaration should be u16."
+test = "test_gio_id.c"
+
+[[skipped]]
+what = "arch/mips/sgi-ip22/ip22-int.c"
+why = "interrupt dispatch through CP0 cause registers and irq_chip glue; little logic without a full IRQ core"
+
+[[skipped]]
+what = "arch/mips/sgi-ip22/ip22-berr.c, ip28-berr.c"
+why = "bus-error handlers reading CP0/MC error registers and printing; ip28-berr has address-decoding helpers but they are tied to cache-tag CP0 ops (inline asm); left for a later pass"
+
+[[skipped]]
+what = "arch/mips/sgi-ip22/ip22-time.c"
+why = "8254 calibration against the CP0 count register; testable only with a timing simulator of two counters, lower yield than the rest"
+
+[[skipped]]
+what = "arch/mips/sgi-ip22/ip22-reset.c, ip22-setup.c, ip22-hpc.c, ip22-platform.c"
+why = "power/reset timers and platform-device registration glue; ip22-platform's MAC read is a thin caller of ip22_nvram_read (covered)"

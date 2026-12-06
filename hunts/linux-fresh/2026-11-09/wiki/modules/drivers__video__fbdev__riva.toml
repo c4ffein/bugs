@@ -1,0 +1,165 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/video/fbdev/riva"
+slug = "drivers__video__fbdev__riva"
+agent = "H16"
+claimed_at = "2026-11-09T19:45"
+draw = ["drivers/video/fbdev/riva", "drivers/gpib/lpvo_usb_gpib", "arch/arm/mach-tegra", "drivers/net/ethernet/nxp", "tools/perf/pmu-events"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "rivafb, the fbdev driver for NVIDIA RIVA 128 / TNT / GeForce..FX. riva_hw.c is the OS-agnostic mode-set core (PLL search, FIFO arbitration models, register state load/save, strap decoding); nv_driver.c does head selection and memory sizing."
+include_strategy = "mixed: include-the-.c (riva_harness.h #includes riva_hw.c and nv_driver.c from the checkout via -I$(RIVA)) + shim/ for linux/kernel.h, pci.h, delay.h, fb.h, i2c*.h, video/vga.h, asm/io.h; linux/pci_ids.h forwards to the kernel's own header (RIVA_KERNEL_PCI_IDS). tools/include is NOT on the path. The fake card is a calloc'd 16 MB BAR0 (plus NV3's separate 32 KB PRAMIN) with pointers set as rivafb_probe + riva_common_setup do; asm/io.h emulates the VGA CRTC index/data pair per head so CR writes read back."
+
+[[file]]
+path = "drivers/video/fbdev/riva/riva_hw.c"
+functions = ["CalcVClock", "nv3CalcArbitration", "nv3UpdateArbitrationSettings", "nv4CalcArbitration", "nv4UpdateArbitrationSettings", "nv10CalcArbitration", "nv10UpdateArbitrationSettings", "nForceUpdateArbitrationSettings", "CalcStateExt", "LoadStateExt", "UnloadStateExt", "UpdateFifoState", "SetStartAddress", "SetStartAddress3", "ShowHideCursor", "RivaGetConfig", "nv3GetConfig", "nv4GetConfig", "nv10GetConfig"]
+loc = 2237
+
+[[file]]
+path = "drivers/video/fbdev/riva/nv_driver.c"
+functions = ["riva_common_setup", "riva_is_second", "riva_is_connected", "riva_override_CRTC", "riva_get_memlen", "riva_get_maxdclk"]
+loc = 423
+
+[[test]]
+file = "test_calc_vclock.c"
+targets = ["CalcVClock"]
+property = "success iff an exact-arithmetic search of the same M/N/P space finds a setting; outputs in range, clockOut is the PLL output, the VCO (clockIn << P, exact) is in [128000, MaxVClock], and the error is the minimum of that space"
+kind = "differential"
+bug_classes = ["integer-overflow (32-bit shift wrap of VClk << P)", "off-by-one"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "the wrap needs clockIn >= 2^28; via rivafb (1e9 / pixclock) it is unreachable, mode 2 tests the bare int contract"
+
+[[test]]
+file = "test_arb_nv3.c"
+targets = ["nv3UpdateArbitrationSettings", "nv3CalcArbitration", "nv3_get_param", "nv3_arb", "nv3_iterate"]
+property = "A: wrapper always assigns burst (<= 7) and lwm (<= 255) for plausible PLLs; B: calculator terminates, valid => searched burst sizes, video_lwm <= 128, graphics_lwm >> 3 fits CR20"
+kind = "contract"
+bug_classes = ["div-by-zero", "hang", "register overflow"]
+shims = ["asm/io.h"]
+build_confidence = "high"
+expected = "green"
+notes = "two runs in one binary (hegel_run_test_result_n); alarm(5) turns a hang into SIGALRM"
+
+[[test]]
+file = "test_arb_nv4.c"
+targets = ["nv4CalcArbitration"]
+property = "terminates; valid => graphics lwm in [384, 519], burst 128, video lwm/burst in range; valid (no video) => the exact-arithmetic lower bound of the watermark is <= 519"
+kind = "contract"
+bug_classes = ["integer-overflow", "hang"]
+shims = []
+build_confidence = "high"
+expected = "red?"
+notes = "the lower bound recomputes the timing model's terms in 64-bit; red means us_crt * crtc_drain_rate wrapped (needs slow MCLK ~50-70 MHz with a ~350 MHz pixel clock at 32 bpp)"
+
+[[test]]
+file = "test_arb_nv10.c"
+targets = ["nv10CalcArbitration"]
+property = "terminates (alarm 5 s); valid => burst power of two in [32, 512], lwm in [1024 - burst + 8, 1023]; valid => exact model watermark <= 1031"
+kind = "contract"
+bug_classes = ["hang (infinite loop)", "integer-overflow"]
+shims = []
+build_confidence = "high"
+expected = "red?"
+notes = "half the cases sit the drain/fill ratio in 90..110% to reach the width == 1 heuristic; a SIGALRM crash there is the suspected infinite loop"
+
+[[test]]
+file = "test_calc_state_ext.c"
+targets = ["CalcStateExt", "CalcVClock", "nv3UpdateArbitrationSettings", "nv4UpdateArbitrationSettings", "nv10UpdateArbitrationSettings", "nForceUpdateArbitrationSettings"]
+property = "rc == 0 iff CalcVClock succeeds; on success arbitration0/1 were assigned (sentinel), fit their registers, vpll packs the chosen M/N/P, pitch/pixel/bpp/width/height as documented"
+kind = "contract"
+bug_classes = ["uninitialized output", "hang"]
+shims = ["asm/io.h", "linux/pci.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "end-to-end on the fake card with any straps; nForce chipsets read MCLK post-divider from fake PCI 0:0.3"
+
+[[test]]
+file = "test_state_roundtrip.c"
+targets = ["LoadStateExt", "UnloadStateExt", "UpdateFifoState"]
+property = "UnloadStateExt after LoadStateExt gives back every field both handle at the same register (riva_save_state / riva_load_state restore the console with this pair); run 2: NV20/NV30 offsets and pitches; ASan: every fixed-table write stays inside BAR0 / NV3 PRAMIN"
+kind = "roundtrip"
+bug_classes = ["save/restore asymmetry", "oob-write"]
+shims = ["asm/io.h (VGA CRTC emulation)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "run 2 is expected red: Load programs NV20+/NV30 offset/pitch at PGRAPH 0x820/0x850, Unload saves 0x640/0x670. Whether real NV20 hardware aliases them is unknown: confirm against nouveau/xf86-video-nv before reporting"
+
+[[test]]
+file = "test_getconfig.c"
+targets = ["RivaGetConfig", "nv3GetConfig", "nv4GetConfig", "nv10GetConfig", "riva_get_memlen", "riva_get_maxdclk"]
+property = "riva_get_memlen == RamAmountKBytes and riva_get_maxdclk == RamBandwidthKBytesPerSec for every chipset and strap value; crystal/MaxVClock/CursorStart invariants"
+kind = "differential"
+bug_classes = ["copy divergence"]
+shims = ["linux/pci.h"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_common_setup.c"
+targets = ["riva_common_setup", "riva_is_second", "riva_is_connected", "riva_override_CRTC"]
+property = "SecondCRTC boolean and only on two-head chips; forceCRTC wins; all per-head windows switch together; FlatPanel resolved; IO from MISC; sense registers restored (run 2 adds head 0's 0x608)"
+kind = "model"
+bug_classes = ["state not restored", "wrong head"]
+shims = ["asm/io.h", "linux/delay.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "run 2 likely red: riva_is_connected(par, 1) writes PRAMDAC0 0x608 (head 0) and only restores head 1's; low confidence it matters on hardware"
+
+[[test]]
+file = "test_start_cursor.c"
+targets = ["SetStartAddress3", "SetStartAddress", "ShowHideCursor"]
+property = "NV3 CRTC start registers decode back to start >> 2 with foreign CR19/CR2D bits kept and pixel pan (start & 3) << 1; NV4+ PCRTC 0x800 == start; ShowHideCursor returns the old bit and updates CR31/cursor1 only in bit 0"
+kind = "roundtrip"
+bug_classes = ["bit-field packing"]
+shims = ["asm/io.h (VGA CRTC emulation)"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_pll_regs.c"
+targets = ["nv3UpdateArbitrationSettings", "nv4UpdateArbitrationSettings", "nv10UpdateArbitrationSettings"]
+property = "any 32-bit PLL register: no division by zero, no hang; outputs, when assigned, fit their registers"
+kind = "robustness"
+bug_classes = ["div-by-zero", "uninitialized read"]
+shims = []
+build_confidence = "high"
+expected = "red"
+notes = "M = 0 in a PLL register divides by zero at once (UBSan abort / SIGFPE): hardware-trusted input, low severity; report only together with a real finding"
+
+[[suspect]]
+where = "drivers/video/fbdev/riva/riva_hw.c:nv10CalcArbitration (width == 1 heuristic, 'clwm = 1024; cbs = 512;')"
+why = "on 64-bit memory without video, when the CRTC drain rate is 98..102% of nvclk*8, every iteration resets cbs to 512, so the overfill branch's 'cbs = cbs/2' never reaches 32 and found stays 0: infinite loop at mode set (e.g. 32 bpp, pclk ~ 2 * nvclk)"
+test = "test_arb_nv10.c"
+
+[[suspect]]
+where = "drivers/video/fbdev/riva/riva_hw.c:nv4UpdateArbitrationSettings / nv10UpdateArbitrationSettings / nForceUpdateArbitrationSettings"
+why = "when the arbitration model reports !valid they leave *burst / *lwm untouched (nv3 falls back to 0x2 / 0x24); CalcStateExt still returns 0, so riva_load_video_mode programs the template's arbitration values (0 / 0) for high pixel clock modes instead of rejecting the mode or using a safe default"
+test = "test_calc_state_ext.c"
+
+[[suspect]]
+where = "drivers/video/fbdev/riva/riva_hw.c:LoadStateExt vs UnloadStateExt (NV_ARCH_20 / NV_ARCH_30)"
+why = "Load writes offset0..3/pitch0..3 to PGRAPH 0x820..0x85C on NV20+, Unload saves them from 0x640..0x67C: the saved console state restored at release may program the wrong surface offsets/pitches"
+test = "test_state_roundtrip.c"
+
+[[suspect]]
+where = "drivers/video/fbdev/riva/riva_hw.c:nv4CalcArbitration / nv10CalcArbitration ('clwm = us_crt * crtc_drain_rate/(1000*1000)')"
+why = "32-bit int product can exceed INT_MAX for slow memory clocks and high pixel clocks; the wrapped (negative) watermark is clamped up and the result reported valid"
+test = "test_arb_nv4.c"
+
+[[suspect]]
+where = "drivers/video/fbdev/riva/riva_hw.c:nv3_arb ('if (!state->mclk_khz) return (0);')"
+why = "returns before ainfo->converged is set; nv3CalcArbitration then copies the uninitialized converged into valid and may use uninitialized burst/lwm (MCLK decodes to 0 only for a zeroed/unprogrammed PLL)"
+test = "test_pll_regs.c"
+
+[[skipped]]
+what = "drivers/video/fbdev/riva/fbdev.c"
+why = "fb_info / fb_ops glue over struct fb_info, backlight, modedb; would need a large shim of linux/fb.h. Its pure helpers (riva_get_cmap_len, convert_bgcolor_16, reverse_order) are trivial"
+
+[[skipped]]
+what = "drivers/video/fbdev/riva/rivafb-i2c.c"
+why = "i2c-algo-bit DDC glue: register bit-banging with no logic of its own"

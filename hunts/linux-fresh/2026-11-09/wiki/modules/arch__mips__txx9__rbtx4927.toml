@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "arch/mips/txx9/rbtx4927"
+slug = "arch__mips__txx9__rbtx4927"
+agent = "H10"
+claimed_at = "2026-11-09T19:22"
+draw = ["arch/mips/txx9/rbtx4927", "arch/microblaze/pci", "net/mctp/test", "drivers/video/fbdev", "tools/testing/selftests/memfd"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Board support for the Toshiba RBTX4927/4937 MIPS boards: the IOC interrupt cascade (irq chip, status decode, CP0 dispatch priority) and board setup (CPU clock from PCIDIVMODE straps, restart through the soft-reset registers, platform devices). Mostly register glue, with a few decoding/priority functions and error paths worth checking."
+include_strategy = "mixed: #include the kernel irq.c / setup.c from the checkout; shim/ first on the path replaces every linux/ header, asm/io.h (fake MMIO register file keyed by address, with write sequence numbers and read delays), asm/mipsregs.h, mach <irq.h> and the PCIC header; the real TXx9 headers come from arch/mips/include via -idirafter (after the system headers). CONFIG_PCI off, CONFIG_IRQ_MIPS_CPU on."
+
+[[file]]
+path = "arch/mips/txx9/rbtx4927/irq.c"
+functions = ["toshiba_rbtx4927_irq_nested", "toshiba_rbtx4927_irq_ioc_enable", "toshiba_rbtx4927_irq_ioc_disable", "toshiba_rbtx4927_irq_ioc_init", "rbtx4927_irq_dispatch", "rbtx4927_irq_setup"]
+loc = 198
+
+[[file]]
+path = "arch/mips/txx9/rbtx4927/setup.c"
+functions = ["rbtx4927_gpio_init", "rbtx4927_arch_init", "rbtx4937_arch_init", "toshiba_rbtx4927_restart", "rbtx4927_mem_setup", "rbtx4927_clock_init", "rbtx4937_clock_init", "rbtx4927_time_init", "toshiba_rbtx4927_rtc_init", "rbtx4927_ne_init", "rbtx4927_mtd_init", "rbtx4927_gpioled_init", "rbtx4927_device_init"]
+loc = 403
+
+[[file]]
+path = "arch/mips/txx9/rbtx4927/prom.c"
+functions = ["rbtx4927_prom_init"]
+loc = 42
+
+[[test]]
+file = "test_irq_nested.c"
+targets = ["toshiba_rbtx4927_irq_nested", "__fls8"]
+property = "for every IMSTAT byte: -1 iff (v & 0x1f) == 0, else RBTX4927_IRQ_IOC + highest set bit (differential vs __builtin_clz); result inside the IOC irq range; one read, no writes"
+kind = "differential"
+bug_classes = ["off-by-one", "wrong-result"]
+shims = ["readb/writeb (fake MMIO)", "irq core"]
+build_confidence = "medium"
+expected = "green"
+notes = "the decoder masks 5 bits (0x1f) while the IOC has RBTX4927_NR_IRQ_IOC = 8 irqs; the range check passes either way"
+
+[[test]]
+file = "test_fls8.c"
+targets = ["__fls8"]
+property = "__fls8(x) == 31 - clz(x) and 1<<r <= x < 2<<r for x in 1..255"
+kind = "differential"
+bug_classes = ["wrong-result"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = "__fls8 lives in asm/txx9/generic.h; reached through irq.c"
+
+[[test]]
+file = "test_irq_setup_mask.c"
+targets = ["rbtx4927_irq_setup", "toshiba_rbtx4927_irq_ioc_init", "toshiba_rbtx4927_irq_ioc_enable", "toshiba_rbtx4927_irq_ioc_disable"]
+property = "setup installs the dispatcher, masks all IOC irqs and clears SoftInt from any initial register state, registers a level chip on exactly the 8 IOC irqs, chains the cascade, sets the RTL8019 irq level-high; then a drawn mask/unmask sequence through the registered chip keeps IMASK equal to a byte model"
+kind = "model"
+bug_classes = ["wrong-result", "off-by-one"]
+shims = ["fake MMIO", "irq_set_chip_and_handler / chained / type recorders", "tx4927_irq_init"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_irq_dispatch.c"
+targets = ["rbtx4927_irq_dispatch", "toshiba_rbtx4927_irq_nested"]
+property = "priority model IP7 > IP2 (PIC, cascade resolved through IMSTAT) > IP0 > IP1 > -1; PIC asked only when IP7 clear and IP2 set, IMSTAT read only on the cascade; result never the cascade line"
+kind = "model"
+bug_classes = ["wrong-result"]
+shims = ["fake MMIO", "txx9_irq returns a drawn value"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_setup_clock.c"
+targets = ["rbtx4927_mem_setup", "rbtx4927_clock_init", "rbtx4937_clock_init"]
+property = "one SoC setup per product code; restart hook installed; io port base KSEG1; CPU clock equals the strap table in the comments (written independently); for listed straps cpu/div is 33 or 66 MHz"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = ["fake MMIO for CCFG/CRIR", "tx4927_setup / tx4938_setup counters"]
+build_confidence = "medium"
+expected = "green"
+notes = "PCIDIVMODE 110/111 on TX4937 (5.5 / 11) are outside the comment's table; the code gives 333 MHz there, the physics check is skipped"
+
+[[test]]
+file = "test_setup_restart.c"
+targets = ["toshiba_rbtx4927_restart"]
+property = "writes 1 to SOFTRESETLOCK, polls it exactly k+1 times when the bit shows after k polls, then writes 1 to SOFTRESET once, then halts once"
+kind = "contract"
+bug_classes = ["hang", "ordering"]
+shims = ["fake MMIO with read delay", "_machine_halt recorder"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_setup_devices.c"
+targets = ["rbtx4927_device_init", "rbtx4927_arch_init", "rbtx4937_arch_init", "rbtx4927_gpio_init", "rbtx4927_gpioled_init", "toshiba_rbtx4927_rtc_init", "rbtx4927_ne_init", "rbtx4927_mtd_init"]
+property = "rtc/ne resources well-formed and placed in CE2 (ne IO port relative to the io port base, no wraparound); SoC-specific dmac/aclc by product code; leds-gpio error paths: alloc fail -> nothing, add fail -> put once and no lookup table, success -> table once with dev_id = device name; gpiod get/put balanced; PIO init with the SoC's base and count"
+kind = "contract"
+bug_classes = ["leak", "error-path", "wrong-result"]
+shims = ["platform_device_* recorders with drawn failures", "gpiod_get with drawn failure", "SoC init stubs"]
+build_confidence = "medium"
+expected = "green"
+notes = "the leds-gpio platform device is never put on success (registered for good) — expected"
+
+[[skipped]]
+what = "arch/mips/txx9/rbtx4927/prom.c"
+why = "one line of glue: memblock_add(0, tx4927_get_mem_size()) and an early-printk init; nothing to state beyond the call"
+
+[[skipped]]
+what = "setup.c tx4927_pci_setup / tx4937_pci_setup"
+why = "CONFIG_PCI paths drive the PCIC through tx4927pcic.c (outside this module); tested with CONFIG_PCI off"

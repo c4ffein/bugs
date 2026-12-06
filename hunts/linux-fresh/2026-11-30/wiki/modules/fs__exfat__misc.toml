@@ -1,0 +1,207 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+module = "fs/exfat/misc.c"
+slug = "fs__exfat__misc"
+agent = "W2-04"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:28"
+kernel = "v7.4-rc2"
+summary = "exFAT helpers: conversion between on-disk timestamps (date, time, 10 ms count, UTC offset byte) and timespec64, the 2-second truncation of access times, the 16-bit and 32-bit rotate-and-add checksums (entry sets, name hashes, boot region, up-case table), buffer-head update wrappers, the errors= policy of exfat_fs_error, and two exfat_chain setters. No allocation, no locking, no CONFIG variants."
+contract_sources = [
+  "fs/exfat/misc.c comments (18-25 errors= modes, 67, 78, 86 read side, 92, 106, 111-115 write side, 118-122 atime)",
+  "fs/exfat/exfat_raw.h (struct exfat_dentry, struct boot_sector, EXFAT_TZ_VALID, EXFAT_MIN/MAX_TIMESTAMP_SECS, CS_*)",
+  "exFAT specification: Timestamp / 10msIncrement / UtcOffset fields, SetChecksum, NameHash, BootChecksum, TableChecksum",
+  "callers: fs/exfat/namei.c:679-693 (read times), fs/exfat/inode.c:58-74 (write times back on every inode update), fs/exfat/inode.c:411-414, fs/exfat/dir.c:440-454, fs/exfat/dir.c:563-573 and 581-588, fs/exfat/super.c:568-587 and 697-699, fs/exfat/nls.c:528, 621, 690, fs/exfat/file.c:386, 463, fs/exfat/fatent.c:28, 39, 116-137",
+  "the VFS's own clamp: timestamp_truncate(), fs/inode.c:2857-2876; the FAT driver's clamp: fs/fat/misc.c:253-268",
+  "kernel/time/time.c:433-479 (mktime64 kernel-doc), kernel/time/timeconv.c (time64_to_tm), kernel/time/time.c:192 (sys_tz range)",
+]
+include_strategy = "Each test includes common.h, which includes hegel_c.h, shim/kshim.h, then three pieces of kernel code compiled in the test's own translation unit: kernel/time/timeconv.c (whole file, via -I$(KERNEL)/kernel/time), gen/mktime64.inc (mktime64() cut out of kernel/time/time.c by a sed rule in the Makefile at build time, gitignored) and fs/exfat/misc.c (via -I$(KERNEL)/fs/exfat; it finds the real exfat_raw.h and exfat_fs.h next to itself). <linux/types.h> comes from tools/include; every other <linux/...> and <uapi/linux/exfat.h> that misc.c, exfat_fs.h and timeconv.c include is a one-line forwarder in shim/ to shim/kshim.h (test doubles, MIT) and shim/kdecl.h (kernel declarations reproduced, GPL-2.0 with a modification notice)."
+config = "no CONFIG_* variant in misc.c; 64-bit little-endian (kdecl.h #errors otherwise); kernel dialect -std=gnu11 -fwrapv -fno-strict-aliasing"
+build_risks = [
+  "gen/mktime64.inc: the Makefile cuts mktime64() out of kernel/time/time.c with sed -n '/^time64_t mktime64(/,/^}/p' and greps the result; the pattern rule for tests lists it as a prerequisite. This is the one departure from the template Makefile.",
+  "fs/exfat/exfat_fs.h is the real header: its static inlines need struct super_block (s_flags, s_blocksize, s_blocksize_bits, s_fs_info, s_id), struct inode (i_mode, i_ino, i_blocks, i_sb), atomic64_read/set/try_cmpxchg, test_bit, brelse, min, container_of, kuid_t/kgid_t, sector_t, struct mutex, spinlock_t, struct ratelimit_state, struct rcu_head: all in shim/kshim.h and shim/kdecl.h, enumerated by reading the header, not by compiling it. One missed name breaks every test.",
+  "loff_t, mode_t, blkcnt_t and S_ISDIR/S_IFDIR/S_IFREG come from glibc (<sys/types.h>, <sys/stat.h>), u8..u64, __le16, atomic_t, list_head, hlist_* from tools/include/linux/types.h (which needs the system's <asm/types.h>).",
+  "struct tm: the kernel's layout (long tm_year) is declared as struct kshim_tm and the identifier `tm` is #defined to kshim_tm after the libc headers, so that misc.c's `struct tm tm;` and timeconv.c use it; no test may use libc's struct tm.",
+  "shim/linux/{kernel,atomic,slab,module}.h shadow the tools/include headers of the same name on purpose (shim/ is first on the path).",
+  "HEGEL_ASSERT_EQ is used with u8/u16/u32/long/long long operands and ternary second operands; hegel_fail_with_origin is assumed not to return.",
+]
+
+[[file]]
+path = "fs/exfat/misc.c"
+functions = ["__exfat_fs_error", "exfat_adjust_tz", "exfat_tz_offset", "exfat_get_entry_time", "exfat_set_entry_time", "exfat_truncate_atime", "exfat_truncate_inode_atime", "exfat_calc_chksum16", "exfat_calc_chksum32", "exfat_update_bh", "exfat_update_bhs", "exfat_chain_set", "exfat_chain_dup"]
+loc = 207
+
+[[file]]
+path = "kernel/time/timeconv.c"
+functions = ["time64_to_tm"]
+loc = 143
+
+[[file]]
+path = "kernel/time/time.c"
+functions = ["mktime64"]
+loc = 19
+
+[[test]]
+file = "test_time_writeback_valid.c"
+targets = ["exfat_get_entry_time", "exfat_set_entry_time", "exfat_adjust_tz", "exfat_tz_offset"]
+property = "a valid on-disk timestamp (real date 1980..2107, any UTC offset byte or mount offset) read into the inode, written back unchanged and read again is the same instant; if the instant is outside 1980-01-01..2107-12-31 UTC it comes back unchanged or as the nearest end of that range within 2 s"
+kind = "roundtrip"
+contract = "fs/exfat/inode.c:58-74 (unconditional write-back of what namei.c:679-693 read); fs/exfat/super.c:698-699; fs/inode.c:2862; fs/fat/misc.c:253-268"
+would_catch = "the year field wrapping modulo 128 in exfat_set_entry_time when the UTC instant is before 1980 or after 2107"
+build_confidence = "high"
+expected = "red?"
+notes = "Hand-traced: date=0x0021 time=0 cs=0 tz=0x84 (1980-01-01 00:00 at UTC+01:00) reads as 315529200 (1979-12-31 23:00 UTC); set writes date=0xff9f, i.e. 2107-12-31; re-read is 128 years later. Expected shrunk counterexample: first day, time 0, tz=0x81. The assert that fires is in common.h check_writeback()."
+
+[[test]]
+file = "test_time_writeback_raw.c"
+targets = ["exfat_get_entry_time", "exfat_set_entry_time"]
+property = "the same write-back property with any 16 bits in the date and time fields, cs 0..255, any offset byte: the instant the kernel derived survives write-back (exactly, or clamped to the nearest end of the range when it lies outside it), and the conversions stay in bounds"
+kind = "robustness"
+contract = "fs/exfat/namei.c:679-693 passes the medium's fields unvalidated; fs/exfat/inode.c:58-74; fs/exfat/super.c:698-699"
+would_catch = "an all-zero date (read as 1979-11-30) rewritten as 2107-11-30; an out-of-bounds index or endless loop in the conversions on malformed fields"
+build_confidence = "high"
+expected = "red?"
+notes = "Same root cause as test_time_writeback_valid.c, reached through unset or damaged fields; expected shrunk counterexample: every field 0. Green here only if the valid-input test is green too."
+
+[[test]]
+file = "test_time_get_model.c"
+targets = ["exfat_get_entry_time", "exfat_adjust_tz", "exfat_tz_offset", "mktime64"]
+property = "for valid fields the timespec equals an independent loop-based calendar's second count plus the 10 ms field, minus the UTC offset (entry's 7-bit two's-complement quarter hours if valid, else sys_tz or time_offset)"
+kind = "differential"
+contract = "fs/exfat/misc.c:67, 78, 86; exFAT specification timestamp fields"
+would_catch = "a wrong shift or mask, a leap-year slip, the offset sign bit treated as magnitude, the mount offset applied on top of a valid entry offset, a lost odd second"
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_time_roundtrip.c"
+targets = ["exfat_set_entry_time", "exfat_get_entry_time", "time64_to_tm", "mktime64"]
+property = "for tv_sec in [EXFAT_MIN_TIMESTAMP_SECS, EXFAT_MAX_TIMESTAMP_SECS] and any tv_nsec, set then get returns the same instant floored to 10 ms, the written fields are a well-formed timestamp and the offset byte is exactly 0x80, whatever the mount's zone options"
+kind = "roundtrip"
+contract = "fs/exfat/super.c:697-699 (granularity and range the VFS enforces); fs/exfat/misc.c:92, 106, 111-115"
+would_catch = "an odd second lost between the 2-second and 10 ms fields, a year off by one at either end of the 7-bit field, time64_to_tm and mktime64 disagreeing on a leap day, a missing valid bit in the offset byte"
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_atime_truncate.c"
+targets = ["exfat_truncate_atime", "exfat_truncate_inode_atime", "exfat_set_entry_time", "exfat_get_entry_time"]
+property = "exfat_truncate_atime rounds down to an even second, clears nanoseconds and is idempotent, and its result is exactly what the access-time fields (no 10 ms field) read back as after being written, truncated first or not"
+kind = "contract"
+contract = "fs/exfat/misc.c:118-122; callers fs/exfat/file.c:386, 463, fs/exfat/namei.c:589, 816, 821; fs/exfat/inode.c:70-74 with fs/exfat/namei.c:689-693"
+would_catch = "rounding up or to nearest; an odd second kept in memory or in stat that vanishes at remount"
+build_confidence = "high"
+expected = "green"
+notes = "struct inode and its atime accessors are the shim's."
+
+[[test]]
+file = "test_chksum16_model.c"
+targets = ["exfat_calc_chksum16"]
+property = "equals the specification's rotate-right-and-add sum written with a conditional high bit, over exactly len bytes from the given seed, leaving out the entry's own checksum field (offsetof from struct exfat_dentry) under CS_DIR_ENTRY only"
+kind = "differential"
+contract = "exFAT specification SetChecksum / NameHash; fs/exfat/dir.c:568, fs/exfat/nls.c:528, 621"
+would_catch = "wrong rotation, the skip applied under CS_DEFAULT or at the wrong offsets, a read past len (exact-size malloc under ASan)"
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_chksum32_model.c"
+targets = ["exfat_calc_chksum32"]
+property = "equals the specification's 32-bit rotate-right-and-add sum over exactly len bytes from the given seed, leaving out VolumeFlags and PercentInUse (offsets from struct boot_sector) under CS_BOOT_SECTOR only"
+kind = "differential"
+contract = "exFAT specification BootChecksum / TableChecksum; fs/exfat/super.c:585, fs/exfat/nls.c:690"
+would_catch = "a wrong skip offset (106, 107, 112 against the struct layout), bytes skipped under CS_DEFAULT, truncation of the running sum, a read past len"
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_chksum_chain.c"
+targets = ["exfat_calc_chksum16", "exfat_calc_chksum32"]
+property = "one call over a buffer equals three chained calls over any split of it, each seeded with the previous result and typed CS_DEFAULT after the first"
+kind = "contract"
+contract = "fs/exfat/dir.c:563-573, fs/exfat/super.c:568-587, fs/exfat/nls.c:690 (every multi-buffer caller chains)"
+would_catch = "state kept outside the returned value, a position-keyed skip leaking into CS_DEFAULT pieces, a dropped or doubled boundary byte"
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_chksum_coverage.c"
+targets = ["exfat_calc_chksum16", "exfat_calc_chksum32"]
+property = "changing one byte changes the checksum if and only if the byte is not one the type leaves out (SetChecksum field; VolumeFlags and PercentInUse)"
+kind = "contract"
+contract = "fs/exfat/dir.c:568-572 (the sum is stored into the entry it covers); fs/exfat/super.c:585 (boot checksum must not depend on fields rewritten at run time)"
+would_catch = "a left-out byte off by one, an inverted type test, a covered byte that does not reach the sum"
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_update_bhs.c"
+targets = ["exfat_update_bhs", "exfat_update_bh"]
+property = "every buffer of the array (and none beyond nr_bhs) is marked uptodate and dirty once; with sync each is submitted once with REQ_SYNC and waited on once, also after a failed one, and the result is -EIO iff any write failed; without sync no I/O and result 0; exfat_update_bh returns sync_dirty_buffer's result only with sync"
+kind = "model"
+contract = "fs/exfat/dir.c:581-588 (buffers released right after, result trusted); fs/exfat/fatent.c:28, 39; fs/exfat/balloc.c:193, 215"
+would_catch = "the wait loop stopping at the first error, an early error overwritten by a later success, an off-by-one in either loop"
+build_confidence = "high"
+expected = "green"
+notes = "Buffer heads are recording test doubles (shim/kshim.h); this checks the control flow of the two wrappers, not the block layer."
+
+[[test]]
+file = "test_fs_error.c"
+targets = ["__exfat_fs_error"]
+property = "errors=continue leaves s_flags alone, errors=panic panics once, errors=remount-ro sets only SB_RDONLY and logs it once unless already read-only; the error is logged iff report is set"
+kind = "contract"
+contract = "fs/exfat/misc.c:18-25; fs/exfat/exfat_fs.h:741-745"
+would_catch = "other s_flags bits lost when going read-only, a remount-ro under errors=continue, a rate-limited error still printed"
+build_confidence = "high"
+expected = "green"
+notes = "printk and panic are counters in shim/kshim.h; panic() returns here."
+
+[[suspect]]
+where = "fs/exfat/misc.c:99-101 (exfat_set_entry_time), reached from fs/exfat/inode.c:58-74"
+why = "No range check before packing: d = ((tm.tm_year - 80) << 9) | ... is stored in 16 bits, so a time before 1980-01-01 UTC or after 2107-12-31 UTC wraps by 128 years instead of being clamped. Such times are not exotic: exfat_get_entry_time (misc.c:85-89) subtracts the entry's UTC offset (or the mount's sys_tz / time_offset), so a valid entry stamped 1980-01-01 00:00 at UTC+01:00 is 1979-12-31 23:00 UTC in the inode, and __exfat_write_inode writes crtime, mtime and atime back on every inode update whether or not they changed. The file's time becomes 2107-12-31 23:00 UTC. Property broken: an unmodified timestamp is unchanged by inode write-back (or at worst clamped to s_time_min/s_time_max, fs/exfat/super.c:698-699, as timestamp_truncate does for VFS-set times and fs/fat/misc.c:253-268 does for FAT). Found by reading; not run."
+test = "test_time_writeback_valid.c"
+confidence = "high"
+
+[[suspect]]
+where = "fs/exfat/misc.c:74-75 (exfat_get_entry_time), then misc.c:99-101"
+why = "Date and time fields from the medium go to mktime64() unvalidated; month 0 and day 0 are accepted, so an entry whose date field is 0 is read as 1979-11-30, outside the range exFAT can store. Harmless on its own (mktime64 is plain arithmetic), but the next inode write-back hits the wrap above and stores 2107-11-30. Same root cause as the first suspect, reached through unset or damaged fields; whether the read side should clamp or the write side is the maintainers' call. Found by reading; not run."
+test = "test_time_writeback_raw.c"
+confidence = "medium"
+
+[[skipped]]
+what = "exfat_chain_set, exfat_chain_dup"
+why = "three field assignments and a call to them; a test could only restate the assignments"
+
+[[skipped]]
+what = "exfat_get_entry_time on invalid fields, as a value property"
+why = "nothing specifies which instant month 13..15, day 0, hour 24..31 or cs 200..255 should denote; test_time_writeback_raw.c covers them for memory safety and for stability across write-back only"
+
+[[skipped]]
+what = "negative or pre-1980 tv_sec into exfat_truncate_atime and exfat_set_entry_time as direct inputs"
+why = "the VFS clamps every time it sets to [s_time_min, s_time_max]; out-of-range values only arise from on-disk fields, which the two write-back tests generate the way the kernel does"
+
+[review]
+agent = "R2-04"
+started = "2026-11-30T18:27"
+finished = "2026-11-30T18:36"
+build_fixes = []
+property_fixes = ["common.h check_writeback(): an instant outside 1980..2107 UTC that comes back exactly as it was read is now accepted next to the 2-second clamp, so a fix that keeps the time by storing a non-zero UTC offset would not be reported; on v7.4-rc2 the two write-back tests are red either way (the instant moves by 128 years)"]
+removed = []
+added = []
+build_confidence = "high"
+open_risks = [
+  "Nothing was compiled. Read as the compiler: every #include of misc.c, exfat_fs.h, exfat_raw.h and timeconv.c resolves (shim forwarders, tools/include/linux/types.h, then the system asm/ headers, whose <asm-generic/bitsperlong.h> is the tools/include one); every name the static inlines of exfat_fs.h use is in shim/kshim.h or shim/kdecl.h; macros that are never expanded (EXFAT_BLK_RA_SIZE, exfat_fs_error_ratelimit) are the only users of min_t, PAGE_SHIFT, s_bdi and __ratelimit.",
+  "shim/kdecl.h defines `tm` and function-like `min` as macros after the libc headers: mktime64()'s parameter `min` is never followed by '(' so it is not expanded, and no test or hegel_c.h macro uses either name; a later test that includes a libc header after common.h, or names a variable min and calls it, would break.",
+  "The sed range in the Makefile was read against kernel/time/time.c:461-479: it yields mktime64() whole (19 lines) and nothing else.",
+  "test_time_writeback_valid.c and test_time_writeback_raw.c are expected red from the same root cause (fs/exfat/misc.c:101, no range check; write-back at fs/exfat/inode.c:58-74 is unconditional and nothing clamps what namei.c:679-693 read). If GCC's UBSan did check the base of the left shift under -fwrapv, the report would be a UBSan abort at that line on the same input instead of the assert.",
+  "test_update_bhs.c and test_fs_error.c check control flow against recording doubles (buffer heads, printk, panic): green says nothing about the block layer.",
+]

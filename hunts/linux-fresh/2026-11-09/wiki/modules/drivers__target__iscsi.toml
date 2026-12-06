@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/target/iscsi"
+slug = "drivers__target__iscsi"
+agent = "H15"
+claimed_at = "2026-11-09T20:09"
+draw = ["drivers/target/iscsi", "drivers/input/gameport", "drivers/staging/media/atomisp/pci/isp/kernels/bnr/bnr_1.0", "sound/soc/img", "drivers/net/can/dev"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "The LIO iSCSI target (~19.5k lines): login/negotiation, CHAP, command and data PDU handling, error recovery, configfs. Tested here: the Login text-key negotiation engine (iscsi_target_parameters.c: decode/encode of key=value records, value checks, RFC 7143 result functions, integrity rules, parameter-list copy/change) and the CHAP helpers in iscsi_target_auth.c (base64 decoding, algorithm choice, the server's first reply)."
+include_strategy = "include-the-.c: iscsi_params_harness.h includes drivers/target/iscsi/iscsi_target_parameters.c and iscsi_auth_harness.h includes iscsi_target_auth.c by path (-I$(KERNEL)); their local headers are the kernel's own; <target/iscsi/iscsi_target_core.h> and <scsi/iscsi_proto.h> are our minimal shims (kernel field names/constants), <linux/*.h> and <crypto/*.h> empty shims over shim/ishim.h, which reimplements simple_strtoul / kstrto* / hex2bin with the kernel's semantics (lib/vsprintf.c, lib/kstrtox.c, lib/hexdump.c: no whitespace skipping, base 0 octal/hex, saturation) and injects allocation failures. Digests are a deterministic stand-in (CHAP text handling is under test, not MD5/SHA). System <linux/types.h>; no tools/include, no -D__KERNEL__."
+
+[[file]]
+path = "drivers/target/iscsi/iscsi_target_parameters.c"
+functions = ["iscsi_create_default_params", "iscsi_set_keys_to_negotiate", "iscsi_copy_param_list", "iscsi_release_param_list", "iscsi_find_param_from_key", "iscsi_extract_key_value", "iscsi_update_param_value", "iscsi_add_notunderstood_response", "iscsi_check_for_auth_key", "iscsi_check_proposer_for_optional_reply", "iscsi_check_boolean_value", "iscsi_check_numerical_value", "iscsi_check_string_or_list_value", "iscsi_check_valuelist_for_support", "iscsi_check_acceptor_state", "iscsi_check_proposer_state", "iscsi_check_value", "iscsi_check_key", "__iscsi_check_key", "iscsi_enforce_integrity_rules", "iscsi_decode_text_input", "iscsi_encode_text_record", "iscsi_encode_text_output", "iscsi_change_param_value"]
+loc = 1703
+
+[[file]]
+path = "drivers/target/iscsi/iscsi_target_auth.c"
+functions = ["chap_check_algorithm", "chap_server_open", "chap_gen_challenge", "chap_close", "chap_base64_decode", "chap_main_loop"]
+loc = 574
+
+[[test]]
+file = "test_params_negotiate.c"
+targets = ["iscsi_decode_text_input", "iscsi_check_acceptor_state", "iscsi_check_valuelist_for_support", "iscsi_enforce_integrity_rules", "iscsi_encode_text_output", "iscsi_change_param_value"]
+property = "after drawn target configuration and a drawn valid initiator proposal, every negotiated operational key equals the RFC 7143 result function (OR/AND/min/max/first common list value; none -> failure); the response is well-formed records answering each key at most once with the negotiated value; FirstBurstLength <= MaxBurstLength and MaxOutstandingR2T = 1 when DataSequenceInOrder=Yes and ERL > 0"
+kind = "model"
+bug_classes = ["wrong-result", "protocol-violation"]
+shims = ["rx_data/tx_data stubs"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_params_numeric.c"
+targets = ["iscsi_check_numerical_value", "iscsi_check_value", "iscsi_check_acceptor_state"]
+property = "a numerical key value is accepted exactly when it is a well-formed decimal/0x-hex number in the key's RFC range, and the negotiated value left behind is itself such a number"
+kind = "contract"
+bug_classes = ["integer-truncation", "lax-parsing", "range-check-bypass"]
+shims = ["simple_strtoul (kernel semantics)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "suspected red on values >= 2^32 that truncate into range and on numbers followed by junk"
+
+[[test]]
+file = "test_params_decode_robust.c"
+targets = ["iscsi_decode_text_input", "iscsi_extract_key_value", "iscsi_add_notunderstood_response", "iscsi_encode_text_output", "iscsi_encode_text_record"]
+property = "arbitrary payloads (key/value fragments, '=', ',', NULs, raw and long runs) in the security or operational phase: no access outside the exact-size PDU or the response buffer (ASan), decode returns -1/0/1 (1 only in security phase), encode returns 0/-1 and on success writes well-formed records within the buffer from a drawn start offset, NotUnderstood keys stay below KEY_MAXLEN, extra responses are released; allocation failures injected"
+kind = "robustness"
+bug_classes = ["oob-read", "oob-write", "null-deref", "leak"]
+shims = ["kmalloc/kzalloc fault injection"]
+build_confidence = "medium"
+expected = "green"
+notes = "encode is skipped when decode failed, as nego.c drops the login then (a failed kstrdup leaves param->value NULL, which only an encode after a failure would touch)"
+
+[[test]]
+file = "test_params_valuelist.c"
+targets = ["iscsi_check_valuelist_for_support"]
+property = "returns the first proposer token present in the acceptor list (pointer into the proposer buffer, NUL-terminated), NULL if none; the acceptor list is restored exactly; the proposer list is restored except the NUL after the returned token"
+kind = "model"
+bug_classes = ["in-place-tokenizer", "oob-read"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_params_copy_change.c"
+targets = ["iscsi_change_param_value", "iscsi_copy_param_list", "iscsi_release_param_list"]
+property = "a configfs-style change succeeds exactly when the key exists and the value passes its type check, stores it verbatim, and a refused change keeps the old value; a list copy keeps exactly the right parameters in order with equal names/values/attributes, zero state and its own strings, and both lists free cleanly; an injected allocation failure yields -ENOMEM"
+kind = "contract"
+bug_classes = ["double-free", "use-after-free", "wrong-result"]
+shims = ["kmalloc fault injection"]
+build_confidence = "medium"
+expected = "green"
+notes = "the change model mirrors the kernel's own lax numeric parsing (that is test_params_numeric.c's subject)"
+
+[[test]]
+file = "test_auth_base64.c"
+targets = ["chap_base64_decode", "chap_server_compute_hash (length guard)"]
+property = "standard base64 (padded or not) of drawn bytes decodes back to them; on arbitrary strings the decoder writes at most floor(6n/8) bytes for the n characters before the first '=' (exact-size buffer, ASan), and never more than digest_size bytes when the CHAP_R length guard passes"
+kind = "roundtrip"
+bug_classes = ["oob-write", "wrong-result"]
+shims = ["digest stand-ins"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_auth_server_open.c"
+targets = ["chap_main_loop", "chap_server_open", "chap_check_algorithm", "chap_gen_challenge"]
+property = "the chosen CHAP digest is the first CHAP_A token that parses as a supported id (MD5 skipped under FIPS), failures leave no CHAP state, missing credentials fail, and the reply is exactly CHAP_A / CHAP_I (the TPG identifier, which advances) / CHAP_C=0x<hex of digest_size random bytes> with the right length"
+kind = "contract"
+bug_classes = ["wrong-result", "format", "state-leak"]
+shims = ["get_random_bytes_wait (drawn)", "extract_param/convert_null_to_semi (not reached)"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[suspect]]
+where = "drivers/target/iscsi/iscsi_target_parameters.c:761-766 (iscsi_check_numerical_value)"
+why = "int value = simple_strtoul(...) truncates: \"4294967808\" (2^32 + 512) is checked as 512 and accepted for MaxBurstLength/FirstBurstLength/MaxRecvDataSegmentLength (512..2^24-1); tmpptr is never checked, so \"8192junk\" or \"8192 \" pass too. iscsi_check_acceptor_state then stores the raw string as the negotiated value (when the truncated number is not above the target's), and the target answers with it while using the truncated number internally"
+test = "test_params_numeric.c"
+
+[[skipped]]
+what = "iscsi_target.c, iscsi_target_login.c, iscsi_target_nego.c, iscsi_target_erl*.c, iscsi_target_tmr.c, iscsi_target_util.c, iscsi_target_tpg.c, iscsi_target_configfs.c, iscsi_target_stat.c"
+why = "socket/thread/target-core heavy; iscsi_target_nego.c's extract_param and iscsi_target_seq_pdu_list.c / iscsi_target_datain_values.c (sequence and DataIN offset arithmetic) are the best next targets"
+
+[[skipped]]
+what = "chap_server_compute_hash beyond its length guard"
+why = "needs extract_param from iscsi_target_nego.c (stubbed here) and real digests"
+
+[[skipped]]
+what = "drivers/target/iscsi/cxgbit/"
+why = "Chelsio offload driver glue, hardware-bound"

@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+id = "H06"
+parent = "lead"
+started = "2026-11-09T19:22"
+finished = "2026-11-09T20:05"
+modules = ["drivers/crypto/intel/iaa", "drivers/net/wireless/realtek/rtlwifi/rtl8188ee", "drivers/media/i2c/cvs"]
+tests_written = 19
+
+[[pick]]
+draw = ["drivers/crypto/intel/iaa", "tools/testing/selftests/uevent", "drivers/crypto/marvell/cesa", "drivers/i3c/master", "tools/testing/selftests/net/tcp_ao"]
+chosen = "drivers/crypto/intel/iaa"
+rank = 1
+skipped = []
+note = "First candidate free and testable: wq/device bookkeeping, a per-cpu wq table, a compression-mode registry, sysfs attrs and fixed Huffman tables - all reachable by #including the two .c files over a shimmed idxd core."
+
+[[pick]]
+draw = ["drivers/net/wireless/realtek/rtlwifi/rtl8188ee", "drivers/pcmcia", "tools/testing/selftests/sched_ext", "arch/alpha/boot/compressed", "drivers/media/test-drivers/vidtv"]
+chosen = "drivers/net/wireless/realtek/rtlwifi/rtl8188ee"
+rank = 1
+skipped = []
+note = "First candidate free and testable. The driver .c files pull in mac80211 (too heavy to shim), but trx.h - the real TX/RX descriptor bit-field accessors - is self-contained and #include-able directly."
+
+[[pick]]
+draw = ["drivers/media/i2c/cvs", "drivers/usb/cdns3", "tools/testing/selftests/net/af_unix", "drivers/accel/habanalabs/common/mmu", "drivers/gpu/drm/nouveau/nvkm/subdev/top"]
+chosen = "drivers/media/i2c/cvs"
+rank = 1
+skipped = []
+note = "First candidate free and testable: a small framed I2C protocol (checksum, MIPI packet builder, prefix-stripping read, quirk lookup). core.c's icvs.h pulls the v4l2 stack, so the four self-contained static helpers were reproduced verbatim (GPL SPDX + modification notice), as the brief allows."
+
+# No sub-agents spawned: each module was tractable solo (one shimmed TU or a
+# small reproduced helper set), so the overhead of briefing sub-agents was
+# not worth it.

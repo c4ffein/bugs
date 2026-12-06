@@ -1,0 +1,142 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "crypto/tea.c"
+slug = "crypto__tea"
+agent = "W3-05"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:25"
+kernel = "v7.4-rc2"
+summary = "Three single-block ciphers for the crypto API: TEA, XTEA and XETA (XTEA with its update line evaluated in the wrong order, kept for compatibility), each 8-byte blocks, 16-byte keys, 32 cycles. Eight static functions (two setkeys, three encrypt/decrypt pairs) reached only through the tea_algs[3] table the module registers."
+contract_sources = [
+  "include/linux/crypto.h:205-257 kernel-doc of struct cipher_alg (setkey may be called repeatedly; encrypt/decrypt shall not modify the context; decrypt is the reverse counterpart; buffers of at least cra_blocksize)",
+  "include/linux/crypto.h:276-286 (cra_ctxsize, cra_alignmask)",
+  "crypto/tea.c:5-12 and crypto/Kconfig:548-564 (what each of the three names is)",
+  "callers: crypto/cipher.c:42-55 and :58-77 (key length check, pass-through of dst/src when alignmask is 0), crypto/ecb.c:16-32, crypto/testmgr.c:2734-2788 (both directions, in place, re-keying one transform), crypto/cmac.c:110, crypto/ccm.c:800, crypto/essiv.c:147 (in place), crypto/api.c:415-420 (how a transform is allocated)",
+  "published algorithm: Wheeler & Needham 1994 (TEA), Needham & Wheeler 1997 (XTEA), Kelsey/Schneier/Wagner CRYPTO '96 (TEA's equivalent keys)",
+]
+include_strategy = "tools/include (linux/kernel.h, linux/types.h, linux/init.h, linux/unaligned.h) + shim/crypto/algapi.h, shim/linux/module.h, shim/linux/mm.h; each test includes common.h, which includes the kernel .c through -DTEA_KERNEL_C. The tests reach the static cipher functions through the crypto_alg array the module hands to crypto_register_algs (defined in common.h), looked up by cra_name."
+config = "no CONFIG_* variants in the file; 64-bit little-endian; cra_alignmask 0 as tea.c declares, so no alignment bounce path"
+build_risks = [
+  "nothing was compiled: the include chain was traced by reading. shim/crypto/algapi.h includes tools/include/linux/kernel.h first, which must bring linux/compiler.h before linux/compiler_types.h, and linux/types.h needs <asm/types.h> and <asm/posix_types.h> from the system's linux-libc-dev (present under /usr/include/x86_64-linux-gnu/asm)",
+  "tools/include/linux/unaligned.h relies on le32_to_cpu()/cpu_to_le32() and __always_unused being defined before it is included: they come from tools/include/linux/kernel.h and linux/compiler.h through the algapi.h shim, which tea.c includes first",
+  "shim/linux/mm.h is empty on purpose: tools/include/linux/mm.h includes linux/mmzone.h, which tools/include lacks",
+  "shim/crypto/algapi.h: struct crypto_alg and struct crypto_tfm reduced from include/linux/crypto.h:332-359 and :411-424 (members a cipher uses, upstream order); CRYPTO_MINALIGN taken as __alignof__(unsigned long long), the x86-64 value",
+  "module_init/module_exit expand to static const function pointers (hegel_shim_initcall / hegel_shim_exitcall) that common.h calls; MODULE_* and MODULE_ALIAS_CRYPTO expand to a forward struct declaration so the trailing ';' is legal",
+  "the Makefile passes the kernel file as -DTEA_KERNEL_C='\"<path>\"' (a quoted string through the shell) for `#include TEA_KERNEL_C`",
+  "shim/crypto/algapi.h carries GPL-2.0-or-later (upstream's SPDX line); LICENSES/ has no GPL-2.0-or-later text, which matters to `make check-reuse`, not to the build",
+  "tea.c under -Wall prints -Wparentheses warnings for lines like `z << 4 ^ z >> 5` and `sum>>11 &3`: warnings only, no -Werror",
+]
+
+[[file]]
+path = "crypto/tea.c"
+functions = ["tea_setkey", "tea_encrypt", "tea_decrypt", "xtea_setkey", "xtea_encrypt", "xtea_decrypt", "xeta_encrypt", "xeta_decrypt", "tea_mod_init", "tea_mod_fini"]
+loc = 262
+
+[[test]]
+file = "test_tea_model.c"
+targets = ["tea_encrypt", "tea_decrypt", "xtea_encrypt", "xtea_decrypt", "xeta_encrypt", "xeta_decrypt", "tea_setkey", "xtea_setkey"]
+property = "for tea, xtea and xeta, both directions, every key and block: kernel output == an independent model of the published algorithm; main() first checks kernel and model against the published all-zero vectors of TEA and XTEA"
+kind = "differential"
+contract = "crypto/tea.c:5-12, crypto/Kconfig:553-564"
+would_catch = "a wrong cycle count, stop condition, delta or starting sum; a key word used in the wrong half-round or with the wrong index expression; a byte-order slip; a tea_algs[] entry wired to another cipher's function"
+build_confidence = "high"
+expected = "green"
+notes = "The model (common.h) uses a cycle counter and recomputed sums instead of tea.c's running sum and sentinel, 64-bit arithmetic, byte-at-a-time I/O and one mixing function for both directions. Exit 3 from main() means the MODEL fails a published vector (test defect). XETA has no published vector: its model is only the description at tea.c:10-12, so an XETA-only red needs a look at tt_model_mix first."
+
+[[test]]
+file = "test_tea_roundtrip.c"
+targets = ["tea_encrypt", "tea_decrypt", "xtea_encrypt", "xtea_decrypt", "xeta_encrypt", "xeta_decrypt"]
+property = "D_k(E_k(b)) == b and E_k(D_k(b)) == b for every key and block, with encrypt and decrypt done by two separately keyed transforms"
+kind = "roundtrip"
+contract = "include/linux/crypto.h:246-247"
+would_catch = "a decrypt loop whose starting sum, stop condition or key-word index does not mirror the encrypt loop"
+build_confidence = "high"
+expected = "green"
+notes = "Needs no oracle; a consistent but wrong (E, D) pair passes here and is test_tea_model.c's job."
+
+[[test]]
+file = "test_tea_equiv_keys.c"
+targets = ["tea_setkey", "tea_encrypt", "tea_decrypt"]
+property = "TEA's equivalent keys: flipping the top bit of key words K0 and K1 together and/or of K2 and K3 together (bit 7 of key bytes 3, 7 / 11, 15) leaves encryption and decryption of every block unchanged"
+kind = "contract"
+contract = "the published TEA algorithm (crypto/tea.c:5-8); crypto/Kconfig:559-561 names the weakness XTEA addresses"
+would_catch = "key words paired with the wrong half-round or term; a key loaded in another byte order; a key word combined by anything other than 32-bit addition inside the XOR"
+build_confidence = "high"
+expected = "green"
+notes = "An exact algebraic identity, checked kernel against kernel: independent of the model in common.h. The converse for XTEA/XETA is not asserted (true for almost every block, not every block)."
+
+[[test]]
+file = "test_tea_setkey.c"
+targets = ["tea_setkey", "xtea_setkey"]
+property = "min and max key size are both 16, the bytes setkey reads without checking key_len; setkey returns 0, reads only the 16 key bytes and does not write them; a transform keyed k1 then k2 behaves exactly like a fresh one keyed k2; the caller's key buffer can be wiped and freed after setkey"
+kind = "contract"
+contract = "include/linux/crypto.h:218-225; crypto/cipher.c:36-37 and :48"
+would_catch = "a table entry admitting keys shorter than setkey reads; a setkey that merges into old state or leaves a stale key word; a context keeping the caller's key pointer; a context write past cra_ctxsize"
+build_confidence = "high"
+expected = "green"
+notes = "Key buffers are exact-size heap blocks at a drawn byte offset; the transform is calloc'ed at exactly sizeof(tfm) + cra_ctxsize."
+
+[[test]]
+file = "test_tea_buffers.c"
+targets = ["tea_encrypt", "tea_decrypt", "xtea_encrypt", "xtea_decrypt", "xeta_encrypt", "xeta_decrypt", "tea_setkey", "xtea_setkey"]
+property = "the 8 output bytes depend only on key and block bytes: the same for key/src/dst at any byte offset in exact-size heap blocks, the same in place (dst == src); src is not written, nothing is written before dst"
+kind = "boundary"
+contract = "include/linux/crypto.h:226-234, :256-257, :279-286; crypto/cipher.c:66-76; in-place callers crypto/testmgr.c:2774-2778, crypto/cmac.c:110"
+would_catch = "an output word stored before the second input word is loaded (wrong only in place); a load or store wider than the block or the key (ASan); a store through src"
+build_confidence = "high"
+expected = "green"
+notes = "Alignment alone cannot fail on x86 with the alignment sanitizer off; the teeth are the ASan-guarded buffer ends and the in-place comparison."
+
+[[test]]
+file = "test_tea_sequence.c"
+targets = ["tea_setkey", "tea_encrypt", "tea_decrypt", "xtea_setkey", "xtea_encrypt", "xtea_decrypt", "xeta_encrypt", "xeta_decrypt"]
+property = "over 1..40 interleaved setkey/encrypt/decrypt calls on three live transforms: a block operation leaves every context byte-identical, a setkey changes only its own transform's context, and every output equals the model under the key last set on that transform"
+kind = "model"
+contract = "include/linux/crypto.h:243-245 (shall not modify the transformation context), :218-224"
+would_catch = "working state parked in the context by a block function; module-level state shared between transforms; xeta and xtea (same setkey, same ctx struct) disturbing one another; output depending on earlier blocks or an earlier key"
+build_confidence = "high"
+expected = "green"
+notes = "A plain drawn loop with a span per operation, not the hegel state-machine API. The output check shares the model with test_tea_model.c; the context checks need no oracle."
+
+[[skipped]]
+what = "tea_mod_init, tea_mod_fini as properties of their own"
+why = "two one-line calls into the crypto core; every test runs them through the module_init/module_exit shim (main() exits non-zero if exit does not unregister what init registered), and tt_alg_checked verifies the registered entries' shape"
+
+[[skipped]]
+what = "the kernel's own vectors (crypto/testmgr.h tea_tv_template, xtea_tv_template, xeta_tv_template)"
+why = "not copied into this repo; only the published all-zero TEA and XTEA vectors are used, as an anchor for the model"
+
+[[skipped]]
+what = "XTEA / XETA keys that differ in the top bits must not be equivalent"
+why = "the converse of TEA's equivalent-key identity holds for almost every block, not for every block: asserting it per block would be a probabilistic test"
+
+[[skipped]]
+what = "ecb(tea) and the other templates over these ciphers, key lengths other than 16, a non-zero alignmask"
+why = "crypto/ecb.c and crypto/cipher.c own that code; crypto_cipher_setkey rejects every other key length before tea.c is reached, and tea.c declares alignmask 0"
+
+[review]
+agent = "R3-05"
+started = "2026-11-30T18:24"
+finished = "2026-11-30T18:30"
+build_fixes = []
+property_fixes = []
+removed = []
+added = []
+build_confidence = "high"        # the module as a whole; nothing needed fixing
+checked = [
+  "include chain, in order: common.h (libc, hegel_c.h) -> tea.c -> shim/crypto/algapi.h -> tools/include linux/kernel.h (build_bug.h, compiler.h -> compiler_types.h -> compiler-context-analysis.h + compiler-gcc.h, then types.h -> system asm/types.h and asm/posix_types.h -> tools asm-generic/bitsperlong.h -> uapi/asm-generic/bitsperlong.h; math.h, panic.h, container_of.h) -> tools linux/init.h -> shim linux/module.h, linux/mm.h (both ahead of the tools versions on -I) -> tools linux/unaligned.h -> vdso/unaligned.h: every file exists and every guard is satisfied in that order",
+  "every identifier tea.c uses is declared before use: u8/u32/__le32 (types.h), get_unaligned_le32/put_unaligned_le32 with le32_to_cpu/cpu_to_le32, __always_unused, NULL and __unqual_scalar_typeof already defined, ARRAY_SIZE with __must_be_array, __init/__exit, THIS_MODULE, module_init/module_exit, MODULE_*, MODULE_ALIAS_CRYPTO, CRYPTO_ALG_TYPE_CIPHER, struct crypto_alg/cipher_alg/crypto_tfm, crypto_tfm_ctx; no name is defined by both a shim and a tools header",
+  "the test sources use none of the short macros the kernel headers leave in force (min, max, clamp, likely, noinline, fallthrough, barrier, roundup, panic), and hegel_c.h's assert macros expand to none of them",
+  "hegel-c calls against hegel_c.h: hegel_run_test_n, hegel_draw_int/_bool/_u64, hegel_note, hegel_label, hegel_start_span/hegel_stop_span, hegel_alloc, hegel_health_fail, HEGEL_ASSERT_EQ and HEGEL_ASSERT_BYTES_EQ with their optional messages (format arguments counted)",
+  "linking: crypto_register_algs / crypto_unregister_algs defined once per test in common.h; scnprintf and the __compiletime_assert_* externs are declared and never called",
+  "the model in common.h against tea.c line by line, both directions, all three ciphers (which sum and which key word each half-round takes); the two zero vectors in test_tea_model.c against the published values (they are also the first tea and xtea entries of crypto/testmgr.h)",
+  "shim fidelity: crypto_tfm_ctx as upstream, the transform allocated as crypto/api.c:415 does for alignmask 0 (sizeof (tfm) + cra_ctxsize), key length fixed at 16 as crypto/cipher.c:48 enforces, kernel-doc quotes at include/linux/crypto.h:218-247 read",
+]
+open_risks = [
+  "the XETA model has no anchor outside tea.c (no published vector, and the kernel's own vectors are not copied): an XETA-only red in test_tea_model.c or test_tea_sequence.c is first a question about tt_model_mix",
+  "the TEA and XTEA anchors are the all-zero vectors, which do not tell key words or byte order apart; for non-zero keys the model is checked by reading only (test_tea_equiv_keys.c pins TEA's key-word pairing and byte order without the model)",
+  "tea.c prints -Wparentheses warnings (z << 4 ^ z >> 5, sum>>11 &3): expected in the build log, no -Werror",
+  "nothing was compiled: the system headers (linux-libc-dev asm/types.h, glibc) were followed by reading and by listing the files",
+]

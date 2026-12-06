@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H07.a"
+parent = "H07"
+started = "2026-11-09T19:29"
+finished = "2026-11-09T19:46"
+modules = ["drivers/crypto/hisilicon/hpre (hpre_main.c only)"]
+brief = "property tests for hpre_main.c: debugfs ctrl read/write, module params, cap tables, cluster/clock/RAS register models, dfx counters"
+files_written = [
+  "tests/drivers__crypto__hisilicon__hpre/main_harness.h",
+  "tests/drivers__crypto__hisilicon__hpre/main_values.h",
+  "tests/drivers__crypto__hisilicon__hpre/shim_main/hpre_main_kshim.h",
+  "tests/drivers__crypto__hisilicon__hpre/shim_main/linux/*.h (one-line wrappers; hisi_acc_qm.h wraps the real kernel header)",
+  "tests/drivers__crypto__hisilicon__hpre/test_main_ctrl_write_clr.c",
+  "tests/drivers__crypto__hisilicon__hpre/test_main_ctrl_write_cluster.c",
+  "tests/drivers__crypto__hisilicon__hpre/test_main_ctrl_read.c",
+  "tests/drivers__crypto__hisilicon__hpre/test_main_params.c",
+  "tests/drivers__crypto__hisilicon__hpre/test_main_cap_tables.c",
+  "tests/drivers__crypto__hisilicon__hpre/test_main_cluster_regs.c",
+  "tests/drivers__crypto__hisilicon__hpre/test_main_err_regs.c",
+  "tests/drivers__crypto__hisilicon__hpre/test_main_dfx_atomic.c",
+]
+include_strategy = "mixed: shim_main/ stand-ins for every linux/*.h, the REAL include/linux/hisi_acc_qm.h (via a wrapper) and hpre.h, hpre_main.c #included from the checkout; qm.c and hpre_crypto.c stubbed in main_harness.h (hisi_qm_get_hw_info / _get_cap_value reproduce qm.c)"
+notes = "No code was run (brief rule 1). One slip: an empty `python3 -` heredoc was invoked while locating lines to edit; it executed nothing."
+
+[[suspect]]
+where = "drivers/crypto/hisilicon/hpre/hpre_main.c:950-965"
+why = "kstrtoul parses into unsigned long, then hpre_clear_enable_write(file, u32 val) / hpre_cluster_inqry_write(file, u32 val) truncate: writing 4294967296 or 4294967297 to rdclr_en passes the 0/1 check; cluster_ctrl writes the low 32 bits of any 64-bit value"
+test = "test_main_ctrl_write_clr.c, test_main_ctrl_write_cluster.c"
+
+[[suspect]]
+where = "include/linux/hisi_acc_qm.h:508-524 (vfs_num_set, used by hpre_main.c:459)"
+why = "validates kstrtou32(val, 10) <= 63, then stores with param_set_int (base 0): \"010\" is validated as 10 and stored as 8; \"08\" validates and then fails"
+test = "test_main_params.c"
+
+[[suspect]]
+where = "drivers/crypto/hisilicon/hpre/hpre_main.c:206 vs :234"
+why = "same register 0x3128: hpre_basic_info[HPRE_QM_RESET_MASK_CAP] defaults 0xC37/0x6C37 (used as qm_err.reset_mask) but hpre_cap_query_info[QM_RAS_NFE_RESET] 0xC77/0x6C77 (stored in dev_cap_table, shown in cap_regs); sec2 uses 0xC77 for both. Bit 6 is not in the QM NFE mask, so likely cosmetic"
+test = "test_main_cap_tables.c"

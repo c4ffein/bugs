@@ -1,0 +1,147 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "sound/soc/amd/vangogh"
+slug = "sound__soc__amd__vangogh"
+agent = "H16"
+claimed_at = "2026-11-09T20:15"
+draw = ["sound/soc/amd/vangogh", "drivers/media/usb/ttusb-budget", "tools/testing/selftests/pidfd", "lib/vdso", "arch/sh/boards/mach-se/7206"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "ASoC drivers for the AMD Van Gogh (Steam Deck) ACP 5.x audio block: the I2S/TDM CPU DAI (acp5x-i2s.c), the DMA platform component with its page tables, position counter and interrupt (acp5x-pcm-dma.c), the PCI parent that powers the ACP and creates the platform devices (pci-acp5x.c), and the machine driver (acp5x-mach.c)."
+include_strategy = "mixed: include-the-.c (acp5x-i2s.c or acp5x-pcm-dma.c per test binary, -I$(VG)) + shim/ (every kernel / ALSA / ASoC header they include forwards to shim/acp5x_shim.h) on top of the system uapi <sound/asound.h> (formats, hw_params masks / intervals). MMIO is a calloc'd window of exactly res[0]'s size (ACP5x_REG_START..END inclusive) with read / write hooks; no __KERNEL__."
+
+[[file]]
+path = "sound/soc/amd/vangogh/acp5x-i2s.c"
+functions = ["acp5x_i2s_set_fmt", "acp5x_i2s_set_tdm_slot", "acp5x_i2s_hwparams", "acp5x_i2s_trigger"]
+loc = 422
+
+[[file]]
+path = "sound/soc/amd/vangogh/acp5x-pcm-dma.c"
+functions = ["i2s_irq_handler", "config_acp5x_dma", "acp5x_dma_open", "acp5x_dma_hw_params", "acp5x_dma_pointer", "acp5x_dma_close"]
+loc = 519
+
+[[file]]
+path = "sound/soc/amd/vangogh/acp5x.h"
+functions = ["acp_get_byte_count", "acp5x_set_i2s_clk", "acp_readl", "acp_writel"]
+loc = 224
+
+[[test]]
+file = "test_tdm_slot.c"
+targets = ["acp5x_i2s_set_tdm_slot"]
+property = "differential against acp/acp-i2s.c's encoding of the same 3-bit field: accepts exactly slots 1..8 with width 8/16/24/32; slots field = slots (8 -> 0), slot-length field uncorrupted; rejected calls leave tdm_fmt"
+kind = "differential"
+bug_classes = ["bit-field overflow", "missing range check"]
+shims = []
+build_confidence = "medium"
+expected = "red"
+notes = "8 slots sets bit 18, adding 1 to the slot length; slots < 0 or >= 2^17 shift into the length or are UB (UBSan abort also counts as the failure)"
+
+[[test]]
+file = "test_i2s_hwparams.c"
+targets = ["acp5x_i2s_hwparams", "acp5x_i2s_set_fmt"]
+property = "run 1: register effects (SAMP_LEN, TDM bit and FRMT, other block untouched) for every format; run 2: every format/rate acp5x_i2s_dai advertises is accepted in clock-provider mode; run 3: rate * lrclk_div * bclk_div == 196.608 MHz; run 4: set_fmt accepts only the clockings it handles"
+kind = "contract"
+bug_classes = ["advertised-but-rejected", "approximate clock", "silent accept"]
+shims = ["readl/writel", "snd_pcm_hw_params accessors"]
+build_confidence = "medium"
+expected = "red?"
+notes = "run 2 expected red: S8/U8 and 11025/22050/64000 Hz are advertised but return -EINVAL as clock provider (after registers were written). run 3 expected red for 44.1/88.2 kHz (share 48/96 kHz dividers: plays ~8.8% fast) -- may be a known hardware limit. run 4 red? for CBC_CFP / CBP_CFC returning 0 with master_mode unchanged. The Steam Deck machine uses 48 kHz, CBC_CFC, so it does not hit these"
+
+[[test]]
+file = "test_i2s_trigger.c"
+targets = ["acp5x_i2s_trigger", "acp5x_set_i2s_clk", "acp_get_byte_count"]
+property = "run 1: register model over any command sequence on the 4 streams (watermark, ring size, enable bits, IER cleared iff block idle, MSTRCLKGEN fields, bytescount snapshot, -EINVAL commands write nothing); run 2: MSTRCLKGEN reserved bits 22-31 written as 0"
+kind = "model"
+bug_classes = ["uninitialized bits to hardware", "IER bookkeeping"]
+shims = ["readl/writel"]
+build_confidence = "medium"
+expected = "red?"
+notes = "run 2: acp5x_set_i2s_clk fills a stack union field by field and writes u32_all, so the unnamed 10-bit field is stack garbage (stack painted 0xA5 first)"
+
+[[test]]
+file = "test_dma_pointer.c"
+targets = ["acp5x_dma_pointer", "acp_get_byte_count"]
+property = "pointer == ((counter - start snapshot) % buffer bytes) in frames, < buffer_size; 0 right after start and on whole buffers"
+kind = "contract"
+bug_classes = ["off-by-one comparison"]
+shims = ["readl"]
+build_confidence = "medium"
+expected = "red"
+notes = "'if (bytescount > rtd->bytescount)' should be >=: with counter == snapshot the snapshot is not subtracted and the pointer is snapshot % buffer"
+
+[[test]]
+file = "test_byte_count_torn.c"
+targets = ["acp_get_byte_count"]
+property = "with the counter advancing between the two 32-bit reads, the value returned is one the counter held during the call"
+kind = "robustness"
+bug_classes = ["torn 64-bit read"]
+shims = ["readl hook"]
+build_confidence = "medium"
+expected = "red"
+notes = "HIGH then LOW, no re-read: a LOW wrap in between gives a value 2^32 too small (pointer jumps); hardware-timing dependent, so a real-world hit is rare"
+
+[[test]]
+file = "test_config_dma.c"
+targets = ["acp5x_dma_open", "acp5x_dma_hw_params", "config_acp5x_dma", "acp5x_dma_close"]
+property = "page table entries = dma_addr + i*4K (bit 31 in high), num_pages = ceil(bytes/4K), entries inside the stream's 0x100 window and inside the mapped resource (ASan), ATU / DMA / FIFO / ring / interrupt-control registers as documented; run 1 SP, run 2 HS"
+kind = "contract"
+bug_classes = ["oob MMIO write (resource too small)", "page table overlap"]
+shims = ["readl/writel", "devm_ioremap"]
+build_confidence = "medium"
+expected = "red"
+notes = "run 2 expected red (ASan heap-buffer-overflow): HS page tables at ACP_SCRATCH_REG_0 + 0x200 = 0x1250200 = ACP5x_REG_END, so the 0x10201-byte resource pci-acp5x.c gives the DMA device does not cover them; ioremap's page rounding hides it on hardware"
+
+[[test]]
+file = "test_irq_lifecycle.c"
+targets = ["i2s_irq_handler", "acp5x_dma_open", "acp5x_dma_hw_params", "acp5x_dma_close"]
+property = "run 1: irq handler signals exactly the streams whose threshold bit is set, clears exactly those bits, returns HANDLED iff any; run 2: any interleaving of open/hw_params/close on the Steam Deck card's 3 streams (link startups write the shared acp5x_platform_info as acp5x-mach.c does): each prepared stream uses its own link's instance and keeps its adata slot, no slot dangles"
+kind = "model"
+bug_classes = ["shared mutable state across links", "wrong slot cleared on close"]
+shims = ["readl/writel hooks"]
+build_confidence = "medium"
+expected = "red?"
+notes = "run 2 suspected red: hw_params reads the card-wide pinfo written by the last link startup (open A, open B, hw_params A gives A the B instance); close of a stream that never ran hw_params has i2s_instance 0 and clears the SP slot of another stream"
+
+[[suspect]]
+where = "sound/soc/amd/vangogh/acp5x-i2s.c:acp5x_i2s_set_tdm_slot"
+why = "no range check and no 8 -> 0 mapping for the 3-bit slot field (acp/acp-i2s.c has both for the same layout): 8 slots corrupts the slot length, invalid counts are accepted"
+test = "test_tdm_slot.c"
+
+[[suspect]]
+where = "sound/soc/amd/vangogh/acp5x-pcm-dma.c:acp5x_dma_pointer ('if (bytescount > rtd->bytescount)')"
+why = "strict comparison: when no byte has moved since trigger the start snapshot is not subtracted, so the reported position is snapshot % buffer_size instead of 0"
+test = "test_dma_pointer.c"
+
+[[suspect]]
+where = "sound/soc/amd/vangogh/pci-acp5x.c:snd_acp5x_probe (res[0].end = addr + (ACP5x_REG_END - ACP5x_REG_START)) with acp5x.h ACP_SRAM_HS_PB_PTE_OFFSET / ACP_SRAM_HS_CP_PTE_OFFSET"
+why = "the DMA device's MMIO resource ends at ACP5x_REG_END = 0x1250200, but config_acp5x_dma writes the HS page tables at 0x1250200..0x125037F: accesses beyond the requested resource"
+test = "test_config_dma.c"
+
+[[suspect]]
+where = "sound/soc/amd/vangogh/acp5x-i2s.c:acp5x_i2s_hwparams vs acp5x_i2s_dai / acp5x_pcm_hardware_*"
+why = "advertises S8/U8 and 11025/22050/64000 Hz, but clock-provider hw_params returns -EINVAL for them (and only after writing ITER/IRER); 44.1/88.2 kHz reuse the 48/96 kHz dividers"
+test = "test_i2s_hwparams.c"
+
+[[suspect]]
+where = "sound/soc/amd/vangogh/acp5x-pcm-dma.c:acp5x_dma_hw_params + acp5x-i2s.c:acp5x_i2s_hwparams (pinfo = snd_soc_card_get_drvdata(card))"
+why = "the instance is read at hw_params time from card-wide state the machine's startup of whichever link opened last wrote; concurrently opened links can be programmed for the other link's I2S block"
+test = "test_irq_lifecycle.c"
+
+[[suspect]]
+where = "sound/soc/amd/vangogh/acp5x.h:acp_get_byte_count"
+why = "64-bit counter read as HIGH then LOW without a consistency re-read"
+test = "test_byte_count_torn.c"
+
+[[suspect]]
+where = "sound/soc/amd/vangogh/acp5x.h:acp5x_set_i2s_clk"
+why = "union acp_i2stdm_mstrclkgen mclkgen is not zero-initialised; the reserved 10 bits go to the register as stack contents"
+test = "test_i2s_trigger.c"
+
+[[skipped]]
+what = "sound/soc/amd/vangogh/pci-acp5x.c"
+why = "PCI probe / platform-device creation glue; acp5x_power_on / acp5x_reset polling would need ~40 PCI / platform / pm stubs to compile the file; its resource layout is checked through test_config_dma.c"
+
+[[skipped]]
+what = "sound/soc/amd/vangogh/acp5x-mach.c"
+why = "machine driver: DAPM, jack, codec clocks, DMI quirk tables; its only state the platform drivers use (pinfo writes in startup) is modelled in test_irq_lifecycle.c"

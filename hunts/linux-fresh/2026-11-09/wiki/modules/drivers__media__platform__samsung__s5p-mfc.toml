@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/media/platform/samsung/s5p-mfc"
+slug = "drivers__media__platform__samsung__s5p-mfc"
+agent = "H33"
+claimed_at = "2026-11-09T20:34"
+draw = ["drivers/media/platform/samsung/s5p-mfc", "drivers/usb/dwc2", "tools/testing/selftests/vfio/lib", "arch/powerpc/platforms/cell", "tools/testing/selftests/x86"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "V4L2 mem2mem driver for the Samsung Exynos Multi Format Codec (MFC v5..v12). The testable logic is the hardware-op layer: buffer-size arithmetic, the layout of internal buffers inside bank1, register programming of encoder parameters, and the private-buffer bitmap allocator."
+include_strategy = "mixed: include-the-.c (s5p_mfc_opr_v6.c via mfc_v6_harness.h, s5p_mfc_opr.c) + own shim/ headers for every kernel header the files pull in (kshim.h holds them all) + the checkout's own uapi videodev2.h / v4l2-controls.h / v4l2-common.h through wrapper headers (path passed as -DKUAPI_*). No -D__KERNEL__ (uapi headers take their userspace branch). MMIO is a 0x11000-byte fake register window; readl/writel outside it are dropped and counted (h_oob_count)."
+
+[[file]]
+path = "drivers/media/platform/samsung/s5p-mfc/s5p_mfc_opr_v6.c"
+functions = ["s5p_mfc_enc_calc_src_size_v6", "s5p_mfc_dec_calc_dpb_size_v6", "calc_plane"]
+loc = 2713
+
+[[test]]
+file = "test_enc_src_size.c"
+targets = ["s5p_mfc_enc_calc_src_size_v6"]
+property = "for every even w,h try_fmt allows and every raw format of the variant: sizeimage >= bytesperline*rows per plane, luma/chroma cover the 16x16-MB footprint, and the result does not depend on stale ctx fields"
+kind = "contract"
+bug_classes = ["undersized-buffer", "stale-state"]
+shims = ["readl/writel window", "variants", "uapi videodev2 from checkout"]
+build_confidence = "medium"
+expected = "green"
+notes = "v12 YUV420M strides use ALIGN(w/2,16); with even w (try_fmt aligns to 2) this is fine."
+
+[[test]]
+file = "test_dec_dpb_size.c"
+targets = ["s5p_mfc_dec_calc_dpb_size_v6", "calc_plane"]
+property = "for every decoder codec / CAPTURE format / display size: each plane holds stride*rows (ceil(h/2) chroma rows), covers the MB footprint, sizes do not depend on stale ctx state, H.264/HEVC get mv_size > 0"
+kind = "contract"
+bug_classes = ["undersized-buffer", "stale-state", "missing-case"]
+shims = ["readl/writel window", "variants"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Expected red for NV12MT_16X16 (v6/v7 default CAPTURE format): the fourcc switch has no case for it, so luma/chroma sizes are never computed (0 on a fresh ctx, stale after a resolution change). Possibly also red for odd VP8/VP9 heights where floor(h/2) is a multiple of 32 (chroma rows truncated)."
+
+[[suspect]]
+where = "drivers/media/platform/samsung/s5p-mfc/s5p_mfc_opr_v6.c:496 (s5p_mfc_dec_calc_dpb_size_v6)"
+why = "switch (ctx->dst_fmt->fourcc) handles NV12M/NV21M/YUV420M/YVU420M only; V4L2_PIX_FMT_NV12MT_16X16 (the default CAPTURE format on MFC v6/v7 per s5p_mfc_dec_init, and allowed by dec formats[] for V6|V7) falls through, leaving luma_size/chroma_size/stride unset; queue_setup then requests planes of size 0 (or of a previous resolution)."
+test = "test_dec_dpb_size.c"
+
+[[suspect]]
+where = "drivers/media/platform/samsung/s5p-mfc/s5p_mfc_opr_v6.c:502 (chroma_size = calc_plane(stride[1], img_height / 2))"
+why = "chroma rows use floor(h/2); for odd heights (VP8/VP9) with floor(h/2) a multiple of 32 (small frames) or 16 (frames >= 2 MiB pixels) the chroma plane is one row (and ALIGN(h,16)/2 - floor(h/2) MB rows) short."
+test = "test_dec_dpb_size.c"

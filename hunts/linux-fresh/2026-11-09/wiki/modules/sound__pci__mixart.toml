@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "sound/pci/mixart"
+slug = "sound__pci__mixart"
+agent = "H13"
+claimed_at = "2026-11-09T19:27"
+draw = ["sound/pci/mixart", "drivers/gpu/drm/amd/display/dc/resource/dce80", "drivers/media/cec/core", "sound/synth", "arch/powerpc/platforms/pasemi"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "ALSA driver for Digigram miXart boards: a shared-memory mailbox to the embedded firmware (mixart_core.c), firmware/DSP loading (mixart_hwdep.c), mixer controls (mixart_mixer.c) and PCM ops (mixart.c). Only the mailbox/irq layer has tests; the module is partially covered."
+include_strategy = "include-the-.c: core_sim.h #includes mixart_core.c against shim/kshim.h (one header behind every linux/*.h and sound/*.h stand-in); no tools/include"
+status = "partial: H13 stopped early (see wiki/agents/H13.toml); hwdep, mixer and pcm files untested"
+
+[[file]]
+path = "sound/pci/mixart/mixart_core.c"
+functions = ["retrieve_msg_frame", "get_msg", "send_msg", "snd_mixart_send_msg", "snd_mixart_send_msg_wait_notif", "snd_mixart_send_msg_nonblock", "snd_mixart_process_msg", "snd_mixart_interrupt", "snd_mixart_threaded_irq", "snd_mixart_init_mailbox"]
+loc = 584
+
+[[test]]
+file = "test_core_mailbox_roundtrip.c"
+targets = ["snd_mixart_send_msg", "send_msg", "get_msg"]
+property = "a sequence of blocking messages (FIFOs starting near their wrap point) writes exactly the documented descriptor and payload, reads the answer back word for word with nothing past its size, returns the frame, keeps FIFO pointers in their stacks"
+kind = "roundtrip"
+bug_classes = ["off-by-one", "ring-wrap", "endianness", "oob-write"]
+shims = ["readl/writel (BAR-checked)", "schedule_timeout -> board model", "mutex (checked)", "snd_BUG_ON (fatal)"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_core_answer_bounds.c"
+targets = ["get_msg"]
+property = "an answer with size field < descriptor or payload > max_resp_size is refused with -EINVAL leaving the buffer untouched; others copy correctly with no write past the payload"
+kind = "boundary"
+bug_classes = ["oob-write", "length-check"]
+shims = ["as above"]
+build_confidence = "medium"
+expected = "green"
+notes = "a refused answer's frame is never given back to the board (frame leak on malformed answers); not asserted"
+
+[[test]]
+file = "test_core_timer_notify.c"
+targets = ["snd_mixart_threaded_irq"]
+property = "for monotone positions, abs_period_elapsed/buf_periods/buf_period_frag match the closed-form model, period_elapsed fires once per entry crossing a boundary, pointer stays in the buffer, command frames are returned, no WARN"
+kind = "model"
+bug_classes = ["arithmetic", "u64 hi/lo composition"]
+shims = ["snd_pcm_period_elapsed (counted)"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_core_notify_bad_ids.c"
+targets = ["snd_mixart_threaded_irq"]
+property = "any buffer_id / stream_count from the board causes no UB or OOB; invalid entries change no stream; WARN only for stream_count > MIXART_MAX_TIMER_NOTIFY_STREAMS"
+kind = "robustness"
+bug_classes = ["oob-index"]
+shims = ["UBSan bounds, -fno-sanitize-recover"]
+build_confidence = "medium"
+expected = "red?"
+
+[[test]]
+file = "test_core_msg_accounting.c"
+targets = ["snd_mixart_send_msg_nonblock", "snd_mixart_send_msg", "snd_mixart_process_msg"]
+property = "msg_processed == successful nonblock sends - answers handled; a failed nonblock send leaves it unchanged; every frame answered in (including late answers after a timeout) is returned to the board"
+kind = "model"
+bug_classes = ["counter-skew", "resource-leak", "error-path"]
+shims = ["board model with silent / late-answer modes"]
+build_confidence = "medium"
+expected = "red?"
+
+[[test]]
+file = "test_core_interrupt.c"
+targets = ["snd_mixart_interrupt", "snd_mixart_threaded_irq", "retrieve_msg_frame"]
+property = "OIDI clear: IRQ_NONE and no register write; OIDI set: mask, ack doorbell, clear OIDI, IRQ_WAKE_THREAD; thread re-enables the doorbell and never reads through an out-of-stack tail"
+kind = "contract"
+bug_classes = ["shared-irq", "oob-read"]
+shims = ["kshim_write_hook (counts writes)"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_core_wait_notif.c"
+targets = ["snd_mixart_send_msg_wait_notif"]
+property = "invalid notif_event (0, wrong type bits, cancel bit) -> -EINVAL with nothing sent; valid -> request posted, returns 0 iff that exact notification arrives, else -EIO"
+kind = "contract"
+bug_classes = ["argument-validation"]
+shims = ["snd_BUG_ON (counted, non-fatal here)"]
+build_confidence = "medium"
+expected = "green"
+
+[[suspect]]
+where = "sound/pci/mixart/mixart_core.c:449 (snd_mixart_threaded_irq)"
+why = "mgr->chip[chip_number] is read before chip_number (a 4-bit field, 0..15) is checked against num_cards; chip[] has 4 entries"
+test = "test_core_notify_bad_ids.c"
+
+[[suspect]]
+where = "sound/pci/mixart/mixart_core.c:313 (snd_mixart_send_msg_nonblock)"
+why = "atomic_inc(&mgr->msg_processed) also runs when send_msg failed, so mixart_sync_nonblock_events then waits for an answer that never comes"
+test = "test_core_msg_accounting.c"
+
+[[suspect]]
+where = "sound/pci/mixart/mixart_core.c:530 (threaded irq ANSWER path)"
+why = "after a blocking send times out pending_event keeps its frame: a late answer then either matches it (frame never returned to the board) or, once pending_event moved on, goes through process_msg and decrements msg_processed for a message that never incremented it"
+test = "test_core_msg_accounting.c"
+
+[[suspect]]
+where = "sound/pci/mixart/mixart_mixer.c:993 (mixart_monitor_vol_put)"
+why = "read only, no test written: the 0..255 'Monitoring Volume' control stores !!value, so any volume reads back as 0 or 1"
+test = ""
+
+[[skipped]]
+what = "sound/pci/mixart/mixart_hwdep.c, mixart_mixer.c, mixart.c"
+why = "not reached: H13 stopped early (see wiki/agents/H13.toml)"

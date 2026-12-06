@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+module = "drivers/net/wireless/realtek/rtlwifi/rtl8188ee"
+slug = "drivers__net__wireless__realtek__rtlwifi__rtl8188ee"
+agent = "H06"
+claimed_at = "2026-11-09T19:39"
+draw = ["drivers/net/wireless/realtek/rtlwifi/rtl8188ee", "drivers/pcmcia", "tools/testing/selftests/sched_ext", "arch/alpha/boot/compressed", "drivers/media/test-drivers/vidtv"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "PCIe driver for the Realtek RTL8188EE 802.11n wifi chip (part of the rtlwifi family). The tested slice is trx.h: the TX and RX DMA-descriptor bit-field accessors (set_/get_tx_desc_*, get_/set_rx_desc_*, the early-mode length packers, clear_pci_tx_desc_content) - the exact layout the hardware reads and writes."
+include_strategy = "include-the-.h: rtl_trx_harness.h #includes the real rtl8188ee/trx.h (every accessor is `static inline`, so reachable with no .c and no driver dependencies) over shim/kbits.h. kbits.h supplies the primitives trx.h needs - fixed-width types, a byte-array __le32 with explicit LE conversion, GENMASK/BIT, and faithful re-implementations of <linux/bitfield.h>'s le32p_replace_bits / le32_get_bits as trusted primitives. The masks and word offsets under test are trx.h's own. No kernel headers, no mac80211, no tools/include."
+
+[[file]]
+path = "drivers/net/wireless/realtek/rtlwifi/rtl8188ee/trx.h"
+functions = ["set_tx_desc_* (45 setters)", "get_tx_desc_own", "get_tx_desc_tx_buffer_size", "get_tx_desc_tx_buffer_address", "get_rx_desc_* (42 getters)", "set_rx_desc_pkt_len", "set_rx_desc_eor", "set_rx_desc_own", "set_rx_desc_buff_addr", "set_rx_desc_buff_addr64", "set_earlymode_pktnum", "set_earlymode_len0..len4", "clear_pci_tx_desc_content"]
+loc = 801
+
+[[test]]
+file = "test_desc_roundtrip.c"
+targets = ["set_tx_desc_own", "get_tx_desc_own", "set_tx_desc_tx_buffer_size", "get_tx_desc_tx_buffer_size", "set_tx_desc_tx_buffer_address", "get_tx_desc_tx_buffer_address", "set_rx_desc_pkt_len", "get_rx_desc_pkt_len", "set_rx_desc_eor", "get_rx_desc_eor", "set_rx_desc_own", "get_rx_desc_own", "set_rx_desc_buff_addr", "get_rx_desc_buff_addr"]
+property = "for each field with both a setter and a getter, get(set(desc,v)) == v truncated to the field width"
+kind = "roundtrip"
+bug_classes = ["mask-mismatch", "off-by-one", "wrong-result"]
+shims = ["bitfield.h (le32p_replace_bits, le32_get_bits)"]
+build_confidence = "high"
+expected = "green"
+notes = "Catches a setter/getter that disagree on a field's mask - a recurring rtlwifi descriptor-header bug class."
+
+[[test]]
+file = "test_desc_bounds.c"
+targets = ["set_tx_desc_* (all 45)", "set_rx_desc_* (all 5)"]
+property = "every TX/RX setter, with an arbitrary value on a zeroed descriptor, writes only within TX_DESC_SIZE / RX_DESC_SIZE and leaves the guard words intact (ASan-backed)"
+kind = "robustness"
+bug_classes = ["oob-write", "wrong-word-offset"]
+shims = ["bitfield.h"]
+build_confidence = "high"
+expected = "green"
+notes = "Generic net via a function-pointer table over every setter name in trx.h."
+
+[[test]]
+file = "test_desc_isolation.c"
+targets = ["set_tx_desc_* (replace_bits setters)"]
+property = "any two distinct TX setters commute (set_a;set_b == set_b;set_a); a non-commuting pair means two named fields share bits"
+kind = "model"
+bug_classes = ["mask-overlap", "wrong-result"]
+shims = ["bitfield.h"]
+build_confidence = "high"
+expected = "green"
+notes = "Getter-free, so it covers every field, not just the few with a getter. Excludes the two full-word-write setters (buffer_address, next_desc_address), which target exclusive words."
+
+[[test]]
+file = "test_earlymode.c"
+targets = ["set_earlymode_pktnum", "set_earlymode_len0", "set_earlymode_len1", "set_earlymode_len2_1", "set_earlymode_len2_2", "set_earlymode_len3", "set_earlymode_len4"]
+property = "the 7 early-mode packers fill two words without overlap (each field reads back truncated), stay within 8 bytes, and len2's two halves round-trip a 12-bit length"
+kind = "roundtrip"
+bug_classes = ["mask-overlap", "oob-write"]
+shims = ["bitfield.h"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_clear_desc.c"
+targets = ["clear_pci_tx_desc_content"]
+property = "clears exactly min(_size, TX_DESC_NEXT_DESC_OFFSET=40) bytes and leaves the rest (incl. the next-desc address at offset 40) and the guard words untouched"
+kind = "boundary"
+bug_classes = ["oob-write", "off-by-one"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "Encodes the documented cap at offset 40; green unless the cap logic breaks."
+
+[[test]]
+file = "test_rx_getter_bounds.c"
+targets = ["get_rx_desc_* / get_rx_status_desc_* (43 getters)"]
+property = "every RX getter on an arbitrary RX descriptor reads only within RX_DESC_SIZE (tight heap alloc + ASan redzone) and never crashes; get_rx_desc_pkt_len fits in 14 bits"
+kind = "robustness"
+bug_classes = ["oob-read", "wrong-word-offset"]
+shims = ["bitfield.h"]
+build_confidence = "high"
+expected = "green"
+notes = "The descriptor is exactly 32 bytes via hegel_alloc so ASan guards both ends; the deepest documented access is word 7 (buff_addr64)."
+
+[[skipped]]
+what = "trx.c (rtl88ee_rx_query_desc, tx_fill_desc, set_desc, get_desc, is_tx_desc_closed), fw.c, phy.c, dm.c, hw.c, sw.c"
+why = "These .c files include ../wifi.h -> net/mac80211.h and the PCI stack, far too large to shim in one session. trx.h is the self-contained, logic-dense part (the real descriptor layout) and is where a bit-field bug would live. The branch-table parsers in phy.c (handle_branch1/2, process_path_a, with an explicit 'protect READ_NEXT_PAIR not overrun' comment) are the obvious next target via reproduced static helpers + the real table.c arrays."
+
+[[skipped]]
+what = "rtl88e_fill_h2c_cmd / _rtl88e_fill_h2c_command (fw.c), _rtl88e_write_fw / rtl88e_download_fw paging"
+why = "Reachable only by reproducing the helpers (they need rtl_read/write register stubs and a firmware-header struct); worthwhile but not done this session. _rtl88e_fill_h2c_command's cmd_len 4..7 memcpy into a 4-byte boxextcontent (cmd_len-3 bytes) is a bounds edge worth a reproduced test."

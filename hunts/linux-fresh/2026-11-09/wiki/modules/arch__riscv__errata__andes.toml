@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "arch/riscv/errata/andes"
+slug = "arch__riscv__errata__andes"
+agent = "H07"
+claimed_at = "2026-11-09T19:22"
+draw = ["drivers/staging/media/atomisp/pci/isp/kernels/norm/norm_1.0", "arch/riscv/errata/andes", "drivers/gpu/drm/amd/pm/powerplay/smumgr", "drivers/usb/c67x00", "io_uring"]
+draw_rank = 2
+kernel = "v7.4-rc2"
+summary = "Andes AX45MP errata hook for the RISC-V alternatives framework: at boot, on an exact marchid/mimpid match, asks the firmware (Andes SBI vendor extension, IOCP_SW_WORKAROUND) whether the IO coherence port is missing, and if so declares the platform non-coherent. One-shot via a function-static flag; nothing is actually patched."
+include_strategy = "mixed: include-the-.c (andes_harness.h #includes arch/riscv/errata/andes/errata.c via -I$(KERNEL)) + shim/asm/*.h and shim/linux/{module,memory}.h first on the path + tools/include/linux/kconfig.h for IS_ENABLED(). sbi_ecall (an inline-asm macro upstream) is a recording stub function."
+
+[[file]]
+path = "arch/riscv/errata/andes/errata.c"
+functions = ["andes_errata_patch_func", "errata_probe_iocp", "ax45mp_iocp_sw_workaround"]
+loc = 75
+
+[[test]]
+file = "test_andes_probe_contract.c"
+targets = ["andes_errata_patch_func", "errata_probe_iocp"]
+property = "one call: SBI probe iff stage==BOOT and both ids match AX45MP; non-coherent declared (cbom=1 set before riscv_noncoherent_supported) iff probed and sbiret error==0 and value!=0; else cbom untouched"
+kind = "contract"
+bug_classes = ["wrong-condition", "missing-check"]
+shims = ["sbi_ecall", "riscv_noncoherent_supported", "riscv_cbom_block_size", "BUILD_BUG_ON", "__init_or_module"]
+build_confidence = "high"
+expected = "green"
+notes = "Must run in fork mode: errata_probe_iocp's static `done` cannot be reset; each fork child starts fresh."
+
+[[test]]
+file = "test_andes_ecall_args.c"
+targets = ["ax45mp_iocp_sw_workaround"]
+property = "exactly one SBI call with EID 0x0900031E, FID 1, six zero args; returns error ? 0 : value for every sbiret"
+kind = "contract"
+bug_classes = ["wrong-argument", "sign"]
+shims = ["sbi_ecall"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_andes_probe_once.c"
+targets = ["andes_errata_patch_func", "errata_probe_iocp"]
+property = "over 1-8 calls, a model of the one-shot (first BOOT-stage call consumes it whatever its ids; other stages don't) predicts SBI-call and noncoherent counts after every call; at most one probe overall"
+kind = "model"
+bug_classes = ["state", "one-shot"]
+shims = ["sbi_ecall", "riscv_noncoherent_supported", "riscv_cbom_block_size"]
+build_confidence = "high"
+expected = "green"
+notes = "Fork mode required (static done)."
+
+[[test]]
+file = "test_andes_cmo_disabled.c"
+targets = ["andes_errata_patch_func"]
+property = "with CONFIG_ERRATA_ANDES_CMO undefined, any call sequence makes no SBI call, no noncoherent declaration, leaves cbom untouched"
+kind = "contract"
+bug_classes = ["config-leak"]
+shims = ["sbi_ecall", "riscv_noncoherent_supported", "riscv_cbom_block_size"]
+build_confidence = "high"
+expected = "green"
+notes = "Some harness statics unused here: -Wunused warnings expected, not errors."
+
+[[test]]
+file = "test_andes_id_bitflip.c"
+targets = ["errata_probe_iocp"]
+property = "any single-bit flip of marchid and/or mimpid at BOOT (firmware answering 'apply') neither probes nor changes cache state; the exact pair probes once"
+kind = "boundary"
+bug_classes = ["truncated-compare", "mask"]
+shims = ["sbi_ecall", "riscv_noncoherent_supported", "riscv_cbom_block_size"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[skipped]]
+what = "begin/end alt_entry ranges"
+why = "andes_errata_patch_func ignores them (nothing to patch); tests pass NULL"

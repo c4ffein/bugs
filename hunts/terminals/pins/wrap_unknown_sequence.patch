@@ -1,0 +1,14 @@
+diff --git a/src/terminal/terminaldispatcher.cc b/src/terminal/terminaldispatcher.cc
+index f8195ee..90245ea 100644
+--- a/src/terminal/terminaldispatcher.cc
++++ b/src/terminal/terminaldispatcher.cc
+@@ -223,8 +223,7 @@ void Dispatcher::dispatch( Function_Type type, const Parser::Action *act, Frameb
+
+   dispatch_map_t::const_iterator i = map->find( key );
+   if ( i == map->end() ) {
+-    /* unknown function */
+-    fb->ds.next_print_will_wrap = false;
++    /* unknown function: it changes nothing we model, the wrap state included */
+     return;
+   }
+   if ( i->second.clears_wrap_state ) {

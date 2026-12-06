@@ -1,0 +1,145 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/staging/media/atomisp/pci/runtime/rmgr/src"
+slug = "drivers__staging__media__atomisp__pci__runtime__rmgr__src"
+agent = "H31"
+claimed_at = "2026-11-09T20:29"
+draw = ["drivers/staging/media/atomisp/pci/runtime/rmgr/src", "drivers/dma/amd/ptdma", "drivers/gpu/drm/scheduler", "drivers/clk/sunxi-ng", "samples/vfs"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "atomisp's ISP buffer resource manager: a 1000-slot refcounted handle table plus three vbuf pools (refpool, copy-on-write writepool, and the 32-slot recycling hmm_buffer_pool that sh_css.c uses for every queued buffer). Acquire/release hand out ISP (hmm) buffers, recycling them by exact size."
+include_strategy = "include-the-.c + shim: rmgr_harness.h #includes rmgr_vbuf.c and rmgr.c from the checkout (static handle_table/pools visible); the real interface/ headers are used; every other atomisp header (hmm.h, type_support.h, assert_support.h, platform_support.h, ia_css_debug.h, ia_css_err.h, ia_css_types.h, system_local.h) is a one-line shim to shim/rmgr_shim.h. tools/include not used."
+
+[[file]]
+path = "drivers/staging/media/atomisp/pci/runtime/rmgr/src/rmgr_vbuf.c"
+functions = ["ia_css_rmgr_refcount_retain_vbuf", "ia_css_rmgr_refcount_release_vbuf", "ia_css_rmgr_init_vbuf", "ia_css_rmgr_uninit_vbuf", "rmgr_push_handle", "rmgr_pop_handle", "ia_css_rmgr_acq_vbuf", "ia_css_rmgr_rel_vbuf"]
+loc = 320
+
+[[file]]
+path = "drivers/staging/media/atomisp/pci/runtime/rmgr/src/rmgr.c"
+functions = ["ia_css_rmgr_init", "ia_css_rmgr_uninit"]
+loc = 31
+
+[[test]]
+file = "test_hmmpool_single_size.c"
+targets = ["ia_css_rmgr_acq_vbuf", "ia_css_rmgr_rel_vbuf", "rmgr_push_handle", "rmgr_pop_handle", "ia_css_rmgr_uninit"]
+property = "sh_css.c usage (one size, <= 32 in flight): handles count 1, distinct buffers, pool entries count 1, live hmm buffers == live + pooled, table slots == live + pooled, nothing left after uninit"
+kind = "model"
+bug_classes = ["leak", "refcount", "aliasing"]
+shims = ["hmm_alloc/hmm_free (tracked)", "kvmalloc/kvfree (counted)", "assert/BUG -> hegel_fail", "ia_css_debug_dtrace/IA_CSS_LOG -> nothing"]
+build_confidence = "high"
+expected = "green"
+notes = "shared model in rmgr_harness.h (hmm_pool_model); baseline for the next two"
+
+[[test]]
+file = "test_hmmpool_many_inflight.c"
+targets = ["ia_css_rmgr_rel_vbuf", "rmgr_push_handle"]
+property = "same model with up to 168 buffers in flight (sh_css.c's MAX_HMM_BUFFER_NUM): release never BUGs, nothing leaks"
+kind = "boundary"
+bug_classes = ["BUG-on-valid-input", "capacity mismatch"]
+shims = ["as above"]
+build_confidence = "high"
+expected = "red?"
+notes = "red as soon as >32 buffers are released while the pool is full: assert(success) in rmgr_push_handle. Reachability depends on how many buffers the driver keeps queued at once"
+
+[[test]]
+file = "test_hmmpool_multisize.c"
+targets = ["rmgr_pop_handle", "rmgr_push_handle", "ia_css_rmgr_acq_vbuf"]
+property = "up to 8 sizes, <= 8 in flight: acquired size == requested, release never BUGs or leaks"
+kind = "model"
+bug_classes = ["pool exhaustion", "BUG-on-valid-input"]
+shims = ["as above"]
+build_confidence = "high"
+expected = "red?"
+notes = "pooled entries of other sizes are never evicted, so >= 5 distinct sizes fill the 32 slots; in-tree caller uses one size, so this is the API contract only"
+
+[[test]]
+file = "test_cow_writepool.c"
+targets = ["ia_css_rmgr_acq_vbuf", "ia_css_rmgr_rel_vbuf", "ia_css_rmgr_refcount_retain_vbuf"]
+property = "vbuf_write copy-on-write vs a reference model: writing a shared buffer moves that reference to a new buffer of the same size, others keep the old; slot count == references; live buffers == slots in use"
+kind = "model"
+bug_classes = ["refcount", "leak", "use-after-free"]
+shims = ["as above"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_refcount_contract.c"
+targets = ["ia_css_rmgr_refcount_retain_vbuf", "ia_css_rmgr_refcount_release_vbuf"]
+property = "retain of count-0 moves to a free slot with same vptr/size; retain of counted increments in place; final release clears the slot and NULLs the pointer; NULL/count-0 args are no-ops; counts match a model"
+kind = "contract"
+bug_classes = ["refcount"]
+shims = ["as above"]
+build_confidence = "high"
+expected = "green"
+notes = "counts kept < 200"
+
+[[test]]
+file = "test_refcount_u8_wrap.c"
+targets = ["ia_css_rmgr_refcount_retain_vbuf", "ia_css_rmgr_acq_vbuf"]
+property = "a handle retained k (<= 400) times keeps its slot and needs k releases"
+kind = "boundary"
+bug_classes = ["integer overflow", "refcount wrap"]
+shims = ["as above"]
+build_confidence = "high"
+expected = "red?"
+notes = "count is u8 and retain does not saturate: k = 256 wraps to 0. No known in-tree caller reaches it; hardening/contract finding at most"
+
+[[test]]
+file = "test_table_exhaustion.c"
+targets = ["ia_css_rmgr_acq_vbuf", "ia_css_rmgr_refcount_retain_vbuf"]
+property = "when handle_table is full, an acquire that returns NULL leaves no hmm buffer behind; live buffers == held handles"
+kind = "robustness"
+bug_classes = ["leak on error path"]
+shims = ["as above"]
+build_confidence = "high"
+expected = "red?"
+notes = "table is prefilled with plain retains so a few acquires reach the 1000-slot limit"
+
+[[test]]
+file = "test_alloc_failure.c"
+targets = ["ia_css_rmgr_acq_vbuf", "ia_css_rmgr_rel_vbuf", "rmgr_pop_handle"]
+property = "with hmm_alloc failing at random and a caller that releases every handle it gets: successful acquires return count-1 handles with live buffers, no slot or buffer leaks, nothing left after uninit"
+kind = "robustness"
+bug_classes = ["unchecked allocation", "refcount", "leak"]
+shims = ["hmm_alloc failure injection"]
+build_confidence = "high"
+expected = "red?"
+notes = ""
+
+[[test]]
+file = "test_init_uninit.c"
+targets = ["ia_css_rmgr_init", "ia_css_rmgr_uninit", "ia_css_rmgr_init_vbuf", "ia_css_rmgr_uninit_vbuf"]
+property = "init returns 0 or -ENOMEM (only on kvmalloc failure, leaving nothing allocated); pools shaped per their config; uninit frees every recycled buffer and the array, is idempotent; init/uninit cycles repeat"
+kind = "contract"
+bug_classes = ["leak", "double free"]
+shims = ["kvmalloc failure injection"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[suspect]]
+where = "drivers/staging/media/atomisp/pci/runtime/rmgr/src/rmgr_vbuf.c:206 (rmgr_push_handle assert(success)) with hmm_buffer_pool .size = 32 (line 39)"
+why = "the recycling pool has 32 slots but sh_css.c can hold up to MAX_HMM_BUFFER_NUM = 168 acquired vbufs (sh_css.c:155); releasing a 33rd while the pool is full reaches assert -> BUG() instead of freeing the buffer"
+test = "test_hmmpool_many_inflight.c"
+
+[[suspect]]
+where = "drivers/staging/media/atomisp/pci/runtime/rmgr/src/rmgr_vbuf.c:277-288 (ia_css_rmgr_acq_vbuf, allocate branch)"
+why = "hmm_alloc's result is not checked: on failure a counted handle with vptr 0 is returned; if released, a vptr-0 entry is recycled, and popping it later hmm_allocs into the pooled slot and retains it again (count 2), so the buffer is never recycled or freed. sh_css.c:3535 instead returns without releasing, leaking the slot"
+test = "test_alloc_failure.c"
+
+[[suspect]]
+where = "drivers/staging/media/atomisp/pci/runtime/rmgr/src/rmgr_vbuf.c:279 + 287 (acq on copy-on-write pools, table full)"
+why = "the buffer is hmm_alloc'd before retain finds there is no free slot; retain NULLs the handle and the buffer is lost"
+test = "test_table_exhaustion.c"
+
+[[suspect]]
+where = "drivers/staging/media/atomisp/pci/runtime/rmgr/interface/ia_css_rmgr_vbuf.h:20 (u8 count) + rmgr_vbuf.c:90"
+why = "refcount is u8 and incremented without saturation; the 256th retain wraps it to 0 and the slot is handed out again while referenced"
+test = "test_refcount_u8_wrap.c"
+
+[[skipped]]
+what = "ia_css_rmgr_init_vbuf called while a pool is already initialised"
+why = "re-init wipes handle_table and leaks the old array, but no caller does that (init only from sh_css init)"

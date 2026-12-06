@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "tools/testing/selftests/mount"
+slug = "tools__testing__selftests__mount"
+agent = "H19"
+claimed_at = "2026-11-09T20:09"
+draw = ["tools/testing/selftests/mount", "drivers/net/wireless/intersil/p54", "drivers/sh/clk", "samples/mei", "arch/powerpc/kernel/vdso"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Two userspace selftests: unprivileged-remount-test checks that an unprivileged user namespace cannot clear locked mount flags on remount; nosymfollow-test checks MS_NOSYMFOLLOW (symlinks not followed, ST_NOSYMFOLLOW reported). The testable code is their helpers: flag translation, /proc file writing, and the verdict checks."
+include_strategy = "include-the-.c with system headers only: shim/mount_prelude.h (_GNU_SOURCE, every libc header the selftests use, hegel-c, exit() -> longjmp hook so die() is observable, main renamed), then per-test interposition macros for the libc calls under test (statvfs, statfs, readlink, creat, symlink, open, close), then the selftest .c, then shim/mount_post.h. test_write_file_* use real files in a mkdtemp directory."
+
+[[file]]
+path = "tools/testing/selftests/mount/unprivileged-remount-test.c"
+functions = ["read_mnt_flags", "vmaybe_write_file", "write_file", "maybe_write_file"]
+loc = 371
+
+[[file]]
+path = "tools/testing/selftests/mount/nosymfollow-test.c"
+functions = ["vmaybe_write_file", "write_file", "maybe_write_file", "setup_symlink", "test_link_traversal", "test_readlink", "test_statfs"]
+loc = 218
+
+[[test]]
+file = "test_read_mnt_flags.c"
+targets = ["read_mnt_flags"]
+property = "For every subset of the ST_* flags the kernel can report (fs/statfs.c flags_by_mnt + flags_by_sb), read_mnt_flags does not die and returns exactly the matching MS_* flags; a bit outside every known flag makes it die"
+kind = "contract"
+bug_classes = ["missing-case", "flag-translation"]
+shims = ["statvfs (fake f_flag)", "exit -> longjmp"]
+build_confidence = "high"
+expected = "red?"
+notes = "Two runs in one binary; the second (unknown bits die) is expected green."
+
+[[test]]
+file = "test_write_file_remount.c"
+targets = ["vmaybe_write_file", "write_file", "maybe_write_file"]
+property = "Output >= 4096 bytes dies before touching the file; a missing file is quiet only for maybe_write_file and is never created; otherwise the file holds exactly the formatted bytes (shim/write_file_prop.h)"
+kind = "contract"
+bug_classes = ["off-by-one", "truncation", "error-path"]
+shims = ["exit -> longjmp"]
+build_confidence = "high"
+expected = "green"
+notes = "Real files under /tmp/hegel-mount-wf-XXXXXX, removed after each case."
+
+[[test]]
+file = "test_write_file_nosymfollow.c"
+targets = ["vmaybe_write_file", "write_file", "maybe_write_file"]
+property = "Same property as test_write_file_remount.c on nosymfollow-test.c's own copy of the helpers"
+kind = "differential"
+bug_classes = ["off-by-one", "truncation", "error-path"]
+shims = ["exit -> longjmp"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_nosymfollow_readlink.c"
+targets = ["test_readlink"]
+property = "Whatever readlink returns (readlink(2) semantics: min(len, bufsiz) bytes, no NUL), test_readlink accepts exactly '/tmp/data', dies on anything else, and never reads outside its buffer"
+kind = "robustness"
+bug_classes = ["missing-nul", "oob-read"]
+shims = ["readlink (fake target)", "exit -> longjmp"]
+build_confidence = "high"
+expected = "red?"
+notes = "The OOB read happens in die()'s vfprintf(\"%s\", buf); relies on ASan's printf checking (check_printf, on by default)."
+
+[[test]]
+file = "test_nosymfollow_setup_symlink.c"
+targets = ["setup_symlink"]
+property = "Under any umask 0..077 the data file is created owner-readable and -writable; symlink is LINK -> DATA; the fd creat returned is closed; creat/symlink failures die, success does not"
+kind = "contract"
+bug_classes = ["argument-confusion"]
+shims = ["creat", "symlink", "close", "exit -> longjmp"]
+build_confidence = "high"
+expected = "red?"
+notes = ""
+
+[[test]]
+file = "test_nosymfollow_checks.c"
+targets = ["test_statfs", "test_link_traversal"]
+property = "test_statfs dies iff ST_NOSYMFOLLOW in f_flags disagrees with the mode; test_link_traversal dies iff open's outcome disagrees (ELOOP failure on nosymfollow, success otherwise) and closes the fd on success"
+kind = "contract"
+bug_classes = ["verdict-logic"]
+shims = ["statfs", "open", "close", "exit -> longjmp"]
+build_confidence = "high"
+expected = "green"
+notes = "Two runs in one binary."
+
+[[suspect]]
+where = "tools/testing/selftests/mount/unprivileged-remount-test.c:126-128"
+why = "read_mnt_flags dies on any f_flag bit outside its list, and the list lacks ST_NOSYMFOLLOW (0x2000), which the kernel reports for nosymfollow mounts; test_priv_mount_unpriv_remount would then fail spuriously instead of checking that MS_NOSYMFOLLOW survives the remount."
+test = "test_read_mnt_flags.c"
+
+[[suspect]]
+where = "tools/testing/selftests/mount/unprivileged-remount-test.c:148-149"
+why = "ST_MANDLOCK is OR-ed into an MS_* result; harmless only because ST_MANDLOCK == MS_MANDLOCK == 64 (no behavioural difference; test stays green)."
+test = "test_read_mnt_flags.c"
+
+[[suspect]]
+where = "tools/testing/selftests/mount/nosymfollow-test.c:119"
+why = "creat(DATA, O_RDWR) passes an open flag as the mode: the data file gets mode 0002."
+test = "test_nosymfollow_setup_symlink.c"
+
+[[suspect]]
+where = "tools/testing/selftests/mount/nosymfollow-test.c:157-161"
+why = "readlink(LINK, buf, sizeof(buf)) leaves no room for a terminator; a 4096+-byte target makes die() print an unterminated buffer. Latent: the selftest's own link is 9 bytes."
+test = "test_nosymfollow_readlink.c"
+
+[[suspect]]
+where = "tools/testing/selftests/mount/nosymfollow-test.c:135"
+why = "open(LINK, 0, O_RDWR): flags and mode look swapped (O_RDWR is ignored as a mode without O_CREAT, so the link is opened read-only). Not observable by a property: the traversal verdict is the same either way."
+test = "test_nosymfollow_checks.c"
+
+[[skipped]]
+what = "test_unpriv_remount, test_priv_mount_unpriv_remount, create_and_enter_userns, create_and_enter_ns, main of both"
+why = "sequences of unshare/mount/setuid syscalls whose behaviour is the kernel's; nothing to check in userspace without the real syscalls and privileges"

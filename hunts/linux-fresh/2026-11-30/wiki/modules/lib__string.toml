@@ -1,0 +1,278 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "lib/string.c"
+slug = "lib__string"
+agent = "W1-03"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:42"
+kernel = "v7.4-rc2"
+summary = "The generic C versions of the libc-style string and memory functions (strlen, strcmp, strchr, strstr, strsep, memset, memmove, memcmp, memchr_inv, ...) plus sized_strscpy, the copy behind strscpy()/strscpy_pad(). Architectures replace some of them with assembly (__HAVE_ARCH_*); x86-64 still uses the C memcmp, strlen, strcpy, strcat, strcmp and every strn*/strs* function, and sized_strscpy has three word-at-a-time variants chosen by CONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS and CONFIG_DCACHE_WORD_ACCESS."
+contract_sources = [
+  "lib/string.c kernel-doc of each function (line numbers in each test's header)",
+  "include/linux/string.h:88-109 (strscpy: always NUL-terminated unless zero-sized, returns the length or -E2BIG; does not pad the tail), :113-123 (sized_strscpy_pad), :389 (kbasename), :563-580 (str_has_prefix / strstarts), :430 and :474 (strnlen on arrays without a terminator)",
+  "lib/tests/string_kunit.c (upstream's own expectations: memset16/32/64, strlen, strnlen, strchr, strrchr, strnchr, strspn, strcmp, strncmp, strcasecmp, strncasecmp, strscpy, strcat, strncat, strlcat; none for memcmp, memchr_inv, memscan, memmove, strstr, strnstr, strsep, strpbrk, strcspn, strchrnul, strnchrnul, stpcpy)",
+  "arch/x86/include/asm/string_64.h (which functions x86-64 overrides: memcpy, memset, memset16/32/64, memmove only)",
+  "kernel/bpf/helpers.c:4237-4339 (bpf_strnstr: same kernel-doc sentences as strnstr, stops at s1's NUL)",
+  "callers: fs/btrfs/relocation.c:1073 (memcmp as an ordering), mm/slub.c:1375 and fs/ext4/ioctl.c:905 (memchr_inv), net/bluetooth/hidp/core.c:203 (memscan), net/netfilter/xt_recent.c:600 (strnchr), lib/bitmap-str.c:457 (strnchrnul), lib/vsprintf.c:2224 and :2240 (strspn, strchrnul), kernel/params.c:445 (strcspn), kernel/debug/kdb/kdb_main.c:512 (strpbrk), kernel/cpu.c:3299 and kernel/seccomp.c:2390 (strsep loops), kernel/crash_reserve.c:224 (strstr), fs/nfs/sysfs.c:340 (strncat), init/main.c:1429 (strlcat), kernel/audit.c:1781 and kernel/bpf/inode.c:713 (strcasecmp, strncasecmp)",
+  "strnstr callers, both kinds: raw buffers (drivers/net/wireless/broadcom/brcm80211/brcmfmac/firmware.c:482, fs/proc/vmcore.c:1719, drivers/net/ethernet/ibm/ibmvnic.c:5336) and C strings in a fixed array with len = sizeof(array) (drivers/hwmon/mlxreg-fan.c:470, drivers/watchdog/mlx_wdt.c:229, drivers/block/rnbd/rnbd-srv.c:622, drivers/staging/greybus/audio_topology.c:362, drivers/gpu/drm/amd/amdgpu/amdgpu_ras_eeprom.c:208), plus len taken from the needle (sound/soc/codecs/wcd9335.c:2577)",
+]
+include_strategy = "tools/include (linux/{kconfig,types,compiler,kernel,bits,bitops,ctype,export,linkage,stddef,string,unaligned}.h) + shim/linux/{bug,minmax,wordpart}.h + shim/asm/{page,rwonce,word-at-a-time,byteorder}.h. Every test includes common.h, which includes lib/ctype.c and lib/string.c by path (-DKSRC_* from the Makefile) with each function the file defines #defined to k_<name>; memcmp, which the file #undefs before defining, is redeclared with the assembler name k_memcmp instead. The word-at-a-time headers (include/asm-generic and arch/x86) and include/linux/wordpart.h are forwarded by path from the shims, not copied."
+config = "HUNT_CONFIG per test, see common.h: 1 = neither CONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS nor CONFIG_DCACHE_WORD_ACCESS (byte memcmp, strscpy words only when aligned); 2 = HAVE_EFFICIENT_UNALIGNED_ACCESS with the generic word-at-a-time.h (loongarch-like; the default for every test that does not say otherwise); 3 = 2 + DCACHE_WORD_ACCESS + ARCH_HAS_FAST_MULTIPLIER with arch/x86's word-at-a-time.h (x86-64 without KMSAN). No __HAVE_ARCH_* defined: all generic functions compiled. CONFIG_64BIT, little-endian, CONFIG_KMSAN off, PAGE_SIZE 4096."
+build_risks = [
+  "nothing was compiled; every include was traced by reading. The tools/include chain is used with only -I tools/include (no tools/include/uapi, no tools/arch/x86/include): <asm/types.h>, <asm/posix_types.h>, <asm/bitsperlong.h>, <linux/errno.h>, <linux/limits.h> and the include_next of <linux/stddef.h> come from the system's linux-libc-dev",
+  "common.h:54 redeclares memcmp with __asm__(\"k_memcmp\") after <string.h> declared it (the pattern glibc's own __REDIRECT uses on already-declared builtins). If a compiler ignores the label with a warning, the kernel's memcmp becomes the executable's global memcmp: everything still links and the tests still call it (through the hunt_kmemcmp pointer, never by the symbol name), but it then also serves libhegel_c.a and libc callers",
+  "glibc's <endian.h> defines __BIG_ENDIAN on every machine and lib/string.c:92 and asm-generic/word-at-a-time.h test it with #ifdef: common.h and shim/asm/word-at-a-time.h #undef it after the last libc header. If a libc header were included after common.h, its byte-order tests would see the macro undefined",
+  "tools/include/linux/ctype.h defines _tolower() and macros named _U, _L, _D, _C, _P, _S, _X: libc's <ctype.h> must never be included in these translation units (it is not: hegel_c.h does not), and no later header may use those identifiers",
+  "tools/include defines noinline as __attribute__((noinline)): shim/asm/rwonce.h spells its attributes __noinline__ / __no_sanitize_address__ / __no_sanitize_undefined__; a compiler that rejects __no_sanitize_undefined__ only warns (unknown attribute)",
+  "test_strscpy_x86_word.c only: arch/x86/include/asm/word-at-a-time.h is included as is, with _ASM_EXTABLE_TYPE(...) defined as an empty string literal so load_unaligned_zeropad's asm is the bare mov; it needs __ffs from tools/include/linux/bitops.h. x86-64 host only",
+  "shim/linux/bug.h shadows tools/include/linux/bug.h (which only defines BUILD_BUG_ON_ZERO, also defined, differently, by linux/build_bug.h); shim/asm/byteorder.h shadows the system's <asm/byteorder.h> for the whole translation unit",
+  "<sanitizer/asan_interface.h> (GCC's own include directory) is needed for ASAN_POISON_MEMORY_REGION; without -fsanitize=address the macros are no-ops and the strscpy tests lose their over-read check but still build",
+  "tools/include/linux/kernel.h has function-like macros min and max; lib/string.c's own local variable `max` in sized_strscpy is never followed by '(' so it is not expanded (same as in the kernel build)",
+]
+
+[[file]]
+path = "lib/string.c"
+functions = ["strncasecmp", "strcasecmp", "strcpy", "sized_strscpy", "stpcpy", "strcat", "strncat", "strlcat", "strcmp", "strncmp", "strchr", "strchrnul", "strnchrnul", "strrchr", "strnchr", "strlen", "strnlen", "strspn", "strcspn", "strpbrk", "strsep", "memset", "memset16", "memset32", "memset64", "memcpy", "memmove", "memcmp", "bcmp", "memscan", "strstr", "strnstr", "memchr", "memchr_inv"]
+loc = 865
+
+[[file]]
+path = "lib/ctype.c"
+functions = ["_ctype (table read by tolower() in strcasecmp / strncasecmp)"]
+loc = 38
+
+[[test]]
+file = "test_strscpy_generic_aligned.c"
+targets = ["sized_strscpy"]
+property = "HUNT_CONFIG 1: count==0 -> -E2BIG; len<count -> returns len, dest is the string with its NUL; len>=count -> -E2BIG, dest is the first count-1 characters and a NUL; nothing written outside count bytes; nothing read past the source's NUL is stored in dest"
+kind = "model"
+contract = "include/linux/string.h:88; lib/tests/string_kunit.c:503; lib/string.c:139-143 for the masked word store"
+would_catch = "an off-by-one at the truncation boundary, a missing NUL when the word loop ends exactly at count, a wrong zero mask"
+build_confidence = "medium"
+expected = "green"
+notes = "The source is followed by 8 mapped bytes poisoned for ASan (hunt_src_*): the kernel's word loads over-read by design and are exempt from KASAN; shim/asm/rwonce.h makes read_word_at_a_time exempt from ASan the same way. The 'tail of dest is untouched or NUL' part comes from the code's masking, not from the kernel-doc."
+
+[[test]]
+file = "test_strscpy_generic_unaligned.c"
+targets = ["sized_strscpy"]
+property = "HUNT_CONFIG 2 (unaligned word loads and stores, generic word-at-a-time.h): same outcome table as above"
+kind = "model"
+contract = "include/linux/string.h:88; lib/tests/string_kunit.c:503"
+would_catch = "an unaligned word store past dest + count, a wrong ALLBUTLAST_BYTE_MASK, has_zero / create_zero_mask / find_zero disagreeing on the NUL's position"
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_strscpy_x86_word.c"
+targets = ["sized_strscpy", "load_unaligned_zeropad (arch/x86/include/asm/word-at-a-time.h)"]
+property = "HUNT_CONFIG 3 (what x86-64 builds: CONFIG_DCACHE_WORD_ACCESS, x86's has_zero / zero_bytemask / find_zero): same outcome table as above"
+kind = "model"
+contract = "include/linux/string.h:88; lib/tests/string_kunit.c:503"
+would_catch = "x86's 'create_zero_mask(bits) is bits' convention mixed with the generic one: a wrong returned length or bytes after the NUL copied"
+build_confidence = "medium"
+expected = "green"
+notes = "load_unaligned_zeropad is the kernel's own asm without its exception-table entry; 8 mapped bytes follow every source, so the fixup never would run. This is the file with the most build risk in the module (inline asm from an arch header)."
+
+[[test]]
+file = "test_strscpy_guard_aligned.c"
+targets = ["sized_strscpy"]
+property = "HUNT_CONFIG 1: with the source's NUL 0..9 bytes before an inaccessible page, sized_strscpy does not fault for any count and any alignment, and returns the documented result"
+kind = "boundary"
+contract = "lib/string.c:109-118 (don't cross a page boundary; no word-at-a-time when src or dest is unaligned)"
+would_catch = "a word load issued for an unaligned source, a word loop that continues past the word holding the NUL, count trusted as the source's readable size"
+build_confidence = "medium"
+expected = "green"
+notes = "mmap + mprotect(PROT_NONE); a fault is a SIGSEGV in the forked case, reported as a crash."
+
+[[test]]
+file = "test_strscpy_guard_unaligned.c"
+targets = ["sized_strscpy"]
+property = "HUNT_CONFIG 2: same as above for the variant that clamps unaligned word loads to the source's page (max = min(PAGE_SIZE - (src & (PAGE_SIZE - 1)), max)), including strings that start in the previous page"
+kind = "boundary"
+contract = "lib/string.c:109-114"
+would_catch = "the clamp computed from dest or off by one word, an unaligned word load in the last 7 bytes of a page"
+build_confidence = "medium"
+expected = "green"
+notes = "Kernel code compiled for 4 KiB pages; on a host with larger pages the test is weaker, not wrong."
+
+[[test]]
+file = "test_memcmp_model.c"
+targets = ["memcmp", "bcmp"]
+property = "sign of memcmp(a,b,n) = order of the first differing byte as unsigned char, 0 iff none; memcmp(b,a,n) has the opposite sign; bcmp == 0 iff identical; a[n] and b[n] are not read"
+kind = "differential"
+contract = "lib/string.c:648, :684; fs/btrfs/relocation.c:1073 uses the sign as an ordering"
+would_catch = "the byte loop resuming at the wrong place after the word loop, a sign from signed chars or from a whole-word little-endian compare, a word read with fewer than 8 bytes left"
+build_confidence = "medium"
+expected = "green"
+notes = "The model is a byte loop (hunt_first_diff): libc memcmp cannot be the oracle in this translation unit, it is the function under test."
+
+[[test]]
+file = "test_memchr_family.c"
+targets = ["memchr_inv", "memchr", "memscan", "check_bytes8"]
+property = "memchr_inv -> first byte != c or NULL; memchr -> first byte == c or NULL; memscan -> first byte == c or buffer+n; only the low 8 bits of c count; buffer[n] is not read"
+kind = "differential"
+contract = "lib/string.c:811, :778, :703; mm/slub.c:1375, fs/ext4/ioctl.c:905, net/bluetooth/hidp/core.c:203"
+would_catch = "memchr_inv returning the start of the differing word instead of the byte, a wrong value64 pattern, the unaligned prefix or the tail after the last word skipped or over-read"
+build_confidence = "medium"
+expected = "green"
+notes = "Buffers are one fill byte with 0..3 bytes replaced, half of them one bit away from the fill; every start alignment. c is also passed sign-extended and with bits above bit 7 set (the code truncates to u8)."
+
+[[test]]
+file = "test_memset_family.c"
+targets = ["memset", "memset16", "memset32", "memset64"]
+property = "exactly n bytes / count values are set, count is a number of values, the return value is s, nothing before or after the area is written"
+kind = "contract"
+contract = "lib/string.c:508, :528, :550, :572; lib/tests/string_kunit.c:34-119"
+would_catch = "count taken as bytes or the reverse, a value truncated to its low byte, a loop one short"
+build_confidence = "medium"
+expected = "green"
+notes = "x86-64 overrides all four; these are the versions other architectures run."
+
+[[test]]
+file = "test_memmove_memcpy.c"
+targets = ["memmove", "memcpy"]
+property = "memmove inside one buffer behaves as a copy through a side buffer for any overlap in either direction, every other byte unchanged; memcpy between separate buffers copies exactly count bytes; both return dest"
+kind = "model"
+contract = "lib/string.c:616, :594"
+would_catch = "the wrong copy direction for dest > src, a backward copy starting one byte off, an off-by-one in count"
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_strlen_strnlen.c"
+targets = ["strlen", "strnlen"]
+property = "strlen = index of the first NUL; strnlen(s,count) = min(strlen(s), count), reading nothing after the NUL and nothing at s+count of an unterminated array"
+kind = "contract"
+contract = "C / POSIX; include/linux/string.h:474 and :430 call strnlen on arrays without a terminator; lib/tests/string_kunit.c:121, :145"
+would_catch = "a read of s[count], a look past the terminator, an off-by-one in the count loop"
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_strchr_family.c"
+targets = ["strchr", "strrchr", "strchrnul", "strnchr", "strnchrnul"]
+property = "first / last index of (char)c in s with the terminator searchable (strchr, strrchr, strnchr), strchrnul's index or the terminator, the counted forms cut at count; no read past the NUL nor at s[count] of an unterminated array"
+kind = "differential"
+contract = "lib/string.c:303, :322, :340, :357, :375; net/netfilter/xt_recent.c:600; lib/bitmap-str.c:457; lib/vsprintf.c:2240"
+would_catch = "a high-bit character missed by a signed compare, c == 0 not finding the terminator, strnchr reading s[count], strrchr returning the first match"
+build_confidence = "medium"
+expected = "green"
+notes = "Doc nit seen while reading, not a code finding: the kernel-doc of strnchrnul (lib/string.c:346) says it returns 'a pointer to the last character of the string' when c is not found; the code returns s + count or the terminator, which is what callers (lib/bitmap-str.c:457) rely on. The test follows the code."
+
+[[test]]
+file = "test_strcmp_strncmp.c"
+targets = ["strcmp", "strncmp"]
+property = "sign = order of the two strings as unsigned bytes up to the first difference or the common NUL, strncmp over at most count characters; antisymmetric; no read past a terminator or at index count of unterminated arrays"
+kind = "differential"
+contract = "lib/string.c:255, :278; include/linux/string.h:563, :577; lib/tests/string_kunit.c:301, :331"
+would_catch = "a sign from signed chars, strncmp comparing count + 1 characters or stopping one early"
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_strcasecmp.c"
+targets = ["strcasecmp", "strncasecmp"]
+property = "both order strings by case-folded unsigned characters; strncasecmp(a,b,SIZE_MAX) and strcasecmp(a,b) have the same sign; ASCII folds A-Z to a-z; no read past a terminator or at index len of unterminated arrays"
+kind = "differential"
+contract = "lib/string.c:35; POSIX; kernel/audit.c:1781, kernel/bpf/inode.c:713; lib/tests/string_kunit.c:374, :399"
+would_catch = "the two implementations disagreeing on a high-bit character (one reads through plain char), '@' or '[' folded as letters, strncasecmp comparing len + 1 characters"
+build_confidence = "medium"
+expected = "green"
+notes = "Bytes >= 0x80 are folded by the kernel's tolower() (lib/ctype.c table, Latin-1) in the model as well; the model's loop and its ASCII folding are independent."
+
+[[test]]
+file = "test_strcat_family.c"
+targets = ["strcpy", "stpcpy", "strcat", "strncat", "strlcat"]
+property = "each produces exactly the documented concatenation and return value in a destination of exactly the size the result needs; strncat reads at most count characters of an unterminated source; strlcat returns dl + sl, truncates to count-1 characters and writes nothing after its NUL"
+kind = "contract"
+contract = "C standard, POSIX stpcpy (lib/string.c:176), BSD strlcat with BUG_ON(dsize >= count) (lib/string.c:241); lib/tests/string_kunit.c:552-627; fs/nfs/sysfs.c:340; init/main.c:1429"
+would_catch = "strncat writing its NUL one byte late or reading s[count], strlcat copying count instead of count - dl - 1 bytes or returning the truncated length, stpcpy returning one past the NUL"
+build_confidence = "medium"
+expected = "green"
+notes = "BUG_ON is a test failure (shim/linux/bug.h); the generator keeps dl < count, so it firing would be a finding."
+
+[[test]]
+file = "test_strspn_family.c"
+targets = ["strspn", "strcspn", "strpbrk"]
+property = "strspn / strcspn = length of the longest prefix made only of / free of set characters; strpbrk = s + strcspn or NULL; the terminator is never in the set; no read past either NUL"
+kind = "differential"
+contract = "lib/string.c:422, :441, :460; lib/vsprintf.c:2224, kernel/params.c:445, kernel/debug/kdb/kdb_main.c:512"
+would_catch = "a byte >= 0x80 never matching (passed to strchr as a negative int), the empty set matching the terminator, an off-by-one in the length"
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_strsep_tokens.c"
+targets = ["strsep"]
+property = "repeated strsep splits at every delimiter character: token starts, the NUL written over each delimiter, the cursor after it or NULL at the end, empty tokens kept, exactly (delimiter characters + 1) tokens, no other byte changed, NULL in -> NULL out"
+kind = "model"
+contract = "lib/string.c:479 ('returns empty tokens, too, behaving exactly like the libc function'); kernel/cpu.c:3299, kernel/seccomp.c:2390, kernel/panic.c:1251"
+would_catch = "adjacent delimiters merged, the cursor left on the delimiter, a write outside the string"
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_strstr_model.c"
+targets = ["strstr", "memcmp"]
+property = "strstr returns the first occurrence, s1 for the empty needle, NULL when there is none, reading neither string past its NUL"
+kind = "differential"
+contract = "lib/string.c:728; kernel/crash_reserve.c:224, :249"
+would_catch = "a match at the very end of s1 missed, a later occurrence returned, a needle longer than the haystack found, memcmp's word read straddling the terminator"
+build_confidence = "medium"
+expected = "green"
+notes = "Two-letter alphabet most of the time; needles up to 12 characters so memcmp's word loop runs."
+
+[[test]]
+file = "test_strnstr_buffer.c"
+targets = ["strnstr", "memcmp"]
+property = "on len bytes holding no NUL (no terminator after them either): the first occurrence that ends at or before s1 + len, s1 for the empty needle, else NULL; nothing at or after s1 + len is read"
+kind = "differential"
+contract = "lib/string.c:753; brcmfmac/firmware.c:482, fs/proc/vmcore.c:1719, drivers/net/ethernet/ibm/ibmvnic.c:5336"
+would_catch = "a match ending past s1 + len, the last position skipped, memcmp called with fewer than strlen(s2) bytes left"
+build_confidence = "medium"
+expected = "green"
+notes = "The reading of strnstr's contract that every caller agrees on."
+
+[[test]]
+file = "test_strnstr_nul.c"
+targets = ["strnstr"]
+property = "for a C string shorter than len held in an array of len bytes, strnstr never returns a position at or after the string's NUL: leftover bytes after the terminator cannot produce a match"
+kind = "contract"
+contract = "lib/string.c:753 ('length-limited string', '@len: the maximum number of characters to search'), read as the file's other strn* functions and as bpf_strnstr (kernel/bpf/helpers.c:4322, :4268) and BSD strnstr(3); callers passing sizeof(array): drivers/hwmon/mlxreg-fan.c:470, drivers/watchdog/mlx_wdt.c:229, drivers/block/rnbd/rnbd-srv.c:622"
+would_catch = "strnstr(\"ab\\0cd\", \"cd\", 5) returning s1 + 3"
+build_confidence = "medium"
+expected = "red?"
+notes = "Certain to fail as the code stands (lib/string.c:766-771 never looks for s1's NUL); whether that is a bug is the judgement call written in the test's header. Every access stays inside the array, so this is a wrong answer, not a memory error. Expected minimal counterexample: a 2-byte array \"\\0a\", needle \"a\", len 2."
+
+[[suspect]]
+where = "lib/string.c:759-773 (strnstr)"
+why = "The loop compares at every offset up to len - strlen(s2) and never checks for s1's NUL, so for a NUL-terminated s1 shorter than len it matches in the bytes after the terminator (stale contents of a fixed array that strscpy did not pad: callers at drivers/hwmon/mlxreg-fan.c:470, drivers/watchdog/mlx_wdt.c:229, drivers/block/rnbd/rnbd-srv.c:622 pass sizeof(array)), and when len exceeds the allocation holding the string (len taken from the needle at sound/soc/codecs/wcd9335.c:2577) its memcmp calls read past the terminator. The kernel-doc calls s1 a 'length-limited string' and len a maximum; bpf_strnstr (kernel/bpf/helpers.c:4268), documented with the same sentences, stops at the NUL, as BSD strnstr does. Could also be read as documented behaviour for raw buffers: stopping at the NUL would not change the result for any NUL-free buffer."
+test = "test_strnstr_nul.c"
+confidence = "medium"
+
+[[skipped]]
+what = "sized_strscpy with CONFIG_DCACHE_WORD_ACCESS when the word load crosses into an unmapped page (the load_unaligned_zeropad exception fixup)"
+why = "the fixup is an exception-table entry; userspace has none. test_strscpy_x86_word.c covers the same code with mapped bytes after the source"
+
+[[skipped]]
+what = "big-endian and 32-bit variants (ALLBUTLAST_BYTE_MASK, the __BIG_ENDIAN half of asm-generic/word-at-a-time.h, the 32-bit count_masked_bytes), the non-FAST_MULTIPLIER value64 of memchr_inv on 32-bit"
+why = "the host is 64-bit little-endian; compiling the other halves here would test code no machine of this kind runs"
+
+[[skipped]]
+what = "sized_strscpy with count > INT_MAX (WARN_ON_ONCE path) and strlcat with strlen(dest) >= count (BUG_ON)"
+why = "documented misuse: the generators keep to the preconditions, and either macro firing on valid input fails the test"
+
+[[skipped]]
+what = "CONFIG_KMSAN (max = 0: byte loop only) and the FORTIFY_SOURCE wrappers of include/linux/fortify-string.h"
+why = "KMSAN's variant is the byte loop that HUNT_CONFIG 1 already runs for unaligned pointers; the fortify wrappers live in another file (lib/string.c is built with __NO_FORTIFY)"
+
+[[skipped]]
+what = "architecture assembly versions (__HAVE_ARCH_MEMCPY etc. on x86-64)"
+why = "not in the assigned file; the generic C compiled here is what runs wherever no override exists"

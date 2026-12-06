@@ -1,0 +1,112 @@
+module = "tools/testing/selftests/riscv/abi"
+slug = "tools__testing__selftests__riscv__abi"
+agent = "H25"
+claimed_at = "2026-11-09T20:15"
+draw = ["tools/wmi", "tools/testing/selftests/riscv/abi", "tools/perf/ui/browsers", "arch/mips/sgi-ip32", "drivers/video/console"]
+draw_rank = 2
+kernel = "v7.4-rc2"
+summary = "pointer_masking.c: the RISC-V pointer-masking (Supm) selftest. It probes PR_SET/GET_TAGGED_ADDR_CTRL for PMLEN 0..16, dereferences tagged pointers, checks fork/exec inheritance, the abi.tagged_addr_disabled sysctl and the tagged-address ABI for syscalls."
+include_strategy = "include-the-.c: shim/pm_fake.h includes every libc header first, then function-like macros redirect prctl (to a model of arch/riscv/kernel/process.c set_/get_tagged_addr_ctrl written from reading it, with mutations and fault injection), open/pwrite/close (the sysctl file), fork/wait/execve (parent side only), exit (longjmp back), printf/vprintf (muted); the tests #include riscv/abi/pointer_masking.c with -I$(KERNEL)/tools/testing/selftests, which also gives the real kselftest.h (its counters are the oracle). Host-independent: __riscv_xlen defined as 64."
+
+[[file]]
+path = "tools/testing/selftests/riscv/abi/pointer_masking.c"
+functions = ["valid_pmlen", "test_pmlen", "set_tagged_addr_ctrl", "test_dereference_pmlen", "test_dereference", "execve_child", "test_fork_exec", "pwrite_wrapper", "test_tagged_addr_abi_sysctl", "test_tagged_addr_abi_pmlen", "test_tagged_addr_abi", "main"]
+loc = 348
+
+[[file]]
+path = "arch/riscv/kernel/process.c"
+functions = ["set_tagged_addr_ctrl", "get_tagged_addr_ctrl"]
+loc = 460
+# read only, to write the kernel model in shim/pm_fake.h (not compiled)
+
+[[test]]
+file = "test_pmlen_model.c"
+targets = ["test_pmlen", "valid_pmlen"]
+property = "on a correct kernel with PMLEN 7 and/or 16: no bail-out, 51 results, 3 passes per satisfiable request 0..max and 3 skips per larger one, no fail; min_pmlen/max_pmlen = smallest/largest supported"
+kind = "model"
+bug_classes = ["logic", "bookkeeping"]
+shims = ["prctl (kernel model)", "exit", "printf"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_no_pm_hardware.c"
+targets = ["test_pmlen"]
+property = "without pointer-masking hardware (no Supm, or Supm with no PMLEN) the selftest emits no fail and exits KSFT_SKIP, not KSFT_FAIL"
+kind = "contract"
+bug_classes = ["false-failure", "kselftest-convention"]
+shims = ["prctl (kernel model)", "exit", "printf"]
+build_confidence = "medium"
+expected = "red?"
+notes = "test_pmlen ends with ksft_exit_fail_msg when max_pmlen == 0 instead of ksft_exit_skip"
+
+[[test]]
+file = "test_mutant_detect.c"
+targets = ["test_pmlen"]
+property = "for each kernel mutation visible on the drawn hardware (GET shows 0; GET shows 8 for 7; SET rejects 1..6; SET rounds 8..16 down to 7; SET rejects 0), test_pmlen reports a fail/error or exits non-zero"
+kind = "differential"
+bug_classes = ["test-gap", "error-as-skip"]
+shims = ["prctl (kernel model + mutations)", "exit", "printf"]
+build_confidence = "medium"
+expected = "red?"
+notes = "mutation testing of the selftest. Expected undetected: 'SET rejects 1..6' and 'SET rejects 0' (PR_SET failure -> skip, kselftest counts skips as success)."
+
+[[test]]
+file = "test_set_helper.c"
+targets = ["set_tagged_addr_ctrl"]
+property = "returns -E when SET fails, -E when GET fails, 0 when GET == arg, -ENODATA otherwise; at most 2 prctls; kernel state as the model says"
+kind = "contract"
+bug_classes = ["error-propagation"]
+shims = ["prctl (kernel model + GET fault injection)"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_plan_count.c"
+targets = ["test_pmlen", "test_fork_exec", "test_tagged_addr_abi_sysctl", "tests[]"]
+property = "each phase of tests[] (0, 2, 3) emits exactly nr_tests results on every path unless it bails out; faults injected on any prctl, sysctl open, sysctl pwrite"
+kind = "contract"
+bug_classes = ["tap-plan-mismatch"]
+shims = ["prctl (fault injection)", "open/pwrite/close", "fork/wait/execve", "exit", "printf"]
+build_confidence = "medium"
+expected = "red?"
+notes = "phases 1 and 4 skipped: they dereference tagged pointers (non-canonical on x86-64)"
+
+[[test]]
+file = "test_sysctl_model.c"
+targets = ["test_tagged_addr_abi_sysctl", "set_tagged_addr_ctrl", "pwrite_wrapper"]
+property = "on a correct kernel, both sysctl checks pass, the task ends at PMLEN 0 / ABI off, and abi.tagged_addr_disabled ends with its initial value"
+kind = "model"
+bug_classes = ["state-not-restored"]
+shims = ["prctl (kernel model)", "open/pwrite/close (sysctl backed by the model)", "exit", "printf"]
+build_confidence = "medium"
+expected = "red?"
+notes = "red when the sysctl starts at 1: the phase writes '1' then '0' and never restores the admin's setting"
+
+[[suspect]]
+where = "tools/testing/selftests/riscv/abi/pointer_masking.c:74-75 (test_pmlen, line 75)"
+why = "ksft_exit_fail_msg('Failed to enable pointer masking') on hardware without Supm/PMLEN: the selftest fails where it should skip"
+test = "test_no_pm_hardware.c"
+
+[[suspect]]
+where = "tools/testing/selftests/riscv/abi/pointer_masking.c:47-49,66-67 (test_pmlen)"
+why = "a PR_SET_TAGGED_ADDR_CTRL failure is reported as skip for every request, including satisfiable ones (r <= max supported, and r == 0); kselftest counts skips as success, so a kernel that wrongly rejects them passes"
+test = "test_mutant_detect.c"
+
+[[suspect]]
+where = "tools/testing/selftests/riscv/abi/pointer_masking.c:160-162 (test_fork_exec)"
+why = "setup-failure path emits one result (ksft_test_result_error) but the phase is planned for 2: TAP plan mismatch"
+test = "test_plan_count.c"
+
+[[suspect]]
+where = "tools/testing/selftests/riscv/abi/pointer_masking.c:214-229 (test_tagged_addr_abi_sysctl)"
+why = "writes '1' then '0' to /proc/sys/abi/tagged_addr_disabled without saving/restoring the original value"
+test = "test_sysctl_model.c"
+
+[[skipped]]
+what = "test_dereference, test_dereference_pmlen, test_tagged_addr_abi, test_tagged_addr_abi_pmlen, execve_child, fork-child bodies of test_fork_exec"
+why = "they dereference (or pass to syscalls) pointers with bits 47..63 set; on an x86-64 host those are non-canonical and say nothing about RISC-V. Compiled, never called."
+
+[[skipped]]
+what = "main"
+why = "opens /dev/zero and a pipe for the skipped phases; the phases are driven individually through tests[]"

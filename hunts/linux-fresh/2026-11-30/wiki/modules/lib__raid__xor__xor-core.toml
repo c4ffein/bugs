@@ -1,0 +1,220 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "lib/raid/xor/xor-core.c"
+slug = "lib__raid__xor__xor-core"
+agent = "W1-01"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:37"
+kernel = "v7.4-rc2"
+summary = "The core of the RAID XOR library: xor_gen() dispatches through a static call to one XOR implementation (\"template\"). Architectures register or force templates in arch_xor_init(); xor_init() installs a default and calibrate_xor_blocks() benchmarks the registered ones and selects the fastest."
+contract_sources = [
+  "lib/raid/xor/xor-core.c kernel-doc of xor_gen (19-33), xor_register (48-55), xor_force (62-69); comments at 95, 167-171, 183-186",
+  "lib/raid/xor/xor_impl.h (struct xor_block_template, __DO_XOR_BLOCKS)",
+  "lib/raid/xor/*/xor_arch.h: what every architecture hook registers or forces (each registers at least one template or forces one)",
+  "lib/raid/xor/tests/xor_kunit.c (the kernel's own byte-wise reference test of xor_gen)",
+  "callers: fs/btrfs/raid56.c:1417 and :2025, crypto/async_tx/async_xor.c:124 (dest dropped from srcs at :220)",
+  "include/linux/slab.h:1007-1010 (kmalloc alignment guarantee, for the shim allocator)",
+]
+include_strategy = "No kernel include directory and no tools/include on the path. shim/linux/{module,gfp,slab,preempt,static_call,init,minmax,prefetch}.h and shim/linux/raid/xor.h each forward to shim/xor_shim.h, which defines every kernel symbol the files use from libc and hegel_c.h only. Tests include the kernel .c files through common.h (-I$(KERNEL)/lib/raid/xor), so statics (template_list, forced_template, calibrate_xor_blocks, xor_init) are in reach. shim/xor_arch.h is the arch hook xor-core.c includes under CONFIG_XOR_BLOCKS_ARCH: the test's own, or (XOR_TEST_X86_ARCH) a forward to the real x86/xor_arch.h. shim-x86/ (asm/cpufeature.h, asm/fpu/api.h, linux/compiler.h, linux/types.h) is on the path of test_x86_gen_matches_reference only."
+config = "Three configurations, chosen per test by a macro before common.h: (1) CONFIG_XOR_BLOCKS_ARCH off = the generic arch_xor_init() with the four generic C templates (every arch without optimized code); (2) CONFIG_XOR_BLOCKS_ARCH on with the test as the architecture (mock templates); (3) CONFIG_XOR_BLOCKS_ARCH on with the real x86 hook, CONFIG_X86_64. Built in (MODULE undefined) except test_module_init.c, which defines MODULE. static_call is the !CONFIG_HAVE_STATIC_CALL function-pointer form. 64-bit little-endian."
+build_risks = [
+  "shim/xor_shim.h: static_call(name) is a GNU statement expression yielding the function pointer, called as (*({...}))(args); DEFINE_STATIC_CALL_NULL uses __typeof__(*xor_block_8regs.xor_gen) * at file scope",
+  "shim/xor_shim.h defines min/max/__init/__exit as macros after all system headers are included; a test that adds a system header after common.h could trip on them",
+  "EXPORT_SYMBOL / MODULE_* expand to _Static_assert(1, ...) so that the trailing semicolon at file scope stays legal",
+  "test_x86_gen_matches_reference.c: three kernel x86 sources in one translation unit; x86/xor_arch.h has no include guard, so arch_xor_init is renamed by macro around each of them; their macros (BLOCK, LD, ST, NOP, PF0..) stay defined for the rest of the file",
+  "test_x86_gen_matches_reference.c: shim-x86/linux/types.h uses #include_next to reach the system UAPI header; Makefile adds -Ishim-x86 with a target-specific CPPFLAGS",
+  "test_x86_gen_matches_reference.c: the kernel's inline asm clobbers xmm/ymm/zmm without clobber lists; correct here only while the compiler keeps nothing in SIMD registers inside the handlers (true for this integer code at -O1). A wrong result that vanishes at -O0 is this artifact",
+  "comparison asserts rely on __VA_OPT__ under -std=gnu11 (GCC >= 8)",
+]
+
+[[file]]
+path = "lib/raid/xor/xor-core.c"
+functions = ["xor_gen", "xor_register", "xor_force", "do_xor_speed", "calibrate_xor_blocks", "arch_xor_init", "xor_init"]
+loc = 191
+
+[[file]]
+path = "lib/raid/xor/xor_impl.h"
+functions = ["__DO_XOR_BLOCKS", "DO_XOR_BLOCKS"]
+loc = 56
+
+[[file]]
+path = "lib/raid/xor/xor-8regs.c"
+functions = ["xor_gen_8regs"]
+loc = 101
+
+[[file]]
+path = "lib/raid/xor/xor-32regs.c"
+functions = ["xor_gen_32regs"]
+loc = 217
+
+[[file]]
+path = "lib/raid/xor/xor-8regs-prefetch.c"
+functions = ["xor_gen_8regs_p"]
+loc = 146
+
+[[file]]
+path = "lib/raid/xor/xor-32regs-prefetch.c"
+functions = ["xor_gen_32regs_p"]
+loc = 267
+
+[[file]]
+path = "lib/raid/xor/x86/xor_arch.h"
+functions = ["arch_xor_init"]
+loc = 45
+
+[[file]]
+path = "lib/raid/xor/x86/xor-sse.c"
+functions = ["xor_gen_sse", "xor_gen_sse_pf64"]
+loc = 459
+
+[[file]]
+path = "lib/raid/xor/x86/xor-avx.c"
+functions = ["xor_gen_avx"]
+loc = 157
+
+[[file]]
+path = "lib/raid/xor/x86/xor-avx512.c"
+functions = ["xor_gen_avx512"]
+loc = 122
+
+[[test]]
+file = "test_gen_matches_reference.c"
+targets = ["xor_gen", "xor_init", "calibrate_xor_blocks", "arch_xor_init (generic)", "__DO_XOR_BLOCKS", "xor_gen_8regs", "xor_gen_8regs_p", "xor_gen_32regs", "xor_gen_32regs_p"]
+property = "In each dispatch state the core can produce in the generic configuration (temporary default after xor_init; each of the four generic templates selected by calibration), xor_gen(dest, srcs, n, bytes) equals a byte-at-a-time reference, leaves every source and srcs[] itself unchanged, and stays inside exact-size buffers (ASan). Also: making each measurement in turn the fastest selects four different templates."
+kind = "differential"
+contract = "lib/raid/xor/xor-core.c:19-33; fs/btrfs/raid56.c:1417-1421"
+would_catch = "a generic template XORing the wrong source word, a prefetch variant losing its last 64-byte line, __DO_XOR_BLOCKS reading srcs[src_cnt] when src_cnt is not a multiple of 4"
+build_confidence = "high"
+expected = "green"
+notes = "Five hegel runs in one binary (one per state, 400 cases each); the state is set up in main and inherited by the forked cases. The winner of calibration is decided by the shim clock's script, indexed by measurement. On x86 the kernel's KUnit test never executes the generic templates (AVX is forced), which is what this adds."
+
+[[test]]
+file = "test_x86_gen_matches_reference.c"
+targets = ["xor_gen", "xor_init", "calibrate_xor_blocks", "arch_xor_init (x86)", "xor_gen_sse", "xor_gen_sse_pf64", "xor_gen_avx", "xor_gen_avx512"]
+property = "With the real x86 arch hook and a scripted CPU feature table (SSE only, AVX, AVX-512F, AVX-512F preferring YMM), xor_gen through the template the core selects equals the byte-at-a-time reference, changes no source and no srcs[] entry, and never touches memory outside the buffers (each buffer sits between two PROT_NONE pages, flush against one of them; dest's data pages carry a canary). Each xor_gen() call opens at least one kernel_fpu_begin/end section and leaves none open."
+kind = "differential"
+contract = "lib/raid/xor/xor-core.c:19-33; lib/raid/xor/x86/xor_arch.h; lib/raid/xor/tests/xor_kunit.c"
+would_catch = "an SSE/AVX/AVX-512 loop reading or writing a line past the end, dropping a source in the 3/4/5-buffer variants, or a pf64 variant diverging from the plain one"
+build_confidence = "medium"
+expected = "green"
+notes = "States whose template needs AVX or AVX-512F are skipped (printed) if the host lacks them; the writing host has both. The two SSE templates are the main gain: on any AVX machine neither the kernel nor its KUnit test ever runs them. x86-64 only (compiles to a skip elsewhere). See build_risks for the SIMD-clobber artifact."
+
+[[test]]
+file = "test_do_xor_blocks_chunking.c"
+targets = ["__DO_XOR_BLOCKS", "DO_XOR_BLOCKS"]
+property = "The function the macro generates hands each of the src_cnt sources to a 1..4-source handler exactly once, never a pointer that is not a source, always with the caller's dest and bytes, and reads srcs[] only inside its src_cnt entries."
+kind = "model"
+contract = "lib/raid/xor/xor-core.c:19-33 (each of the @src_cnt vectors is XORed in); lib/raid/xor/xor_impl.h:16-42"
+would_catch = "a tail chunk that passes srcs[src_off + 3] with only 3 sources left, src_off not advanced by this_cnt, bytes truncated on the way to the handler"
+build_confidence = "high"
+expected = "green"
+notes = "Recording handlers, no memory touched, so src_cnt goes to 1024 and bytes to 0xfffffe00. Independent of xor-core.c itself (includes only xor_impl.h)."
+
+[[test]]
+file = "test_select_fastest.c"
+targets = ["xor_register", "xor_init", "calibrate_xor_blocks", "do_xor_speed", "xor_gen"]
+property = "With 1..6 registered mock templates and drawn benchmark times: xor_init() (built in) returns 0 without benchmarking and leaves xor_gen() served by a registered template; calibrate_xor_blocks() returns 0, benchmarks every registered template and no other, calls them only with arguments xor_gen() documents as valid, frees its buffer, balances preempt_disable, and leaves xor_gen() served by a registered template none of the others beat in MB/s; xor_gen() forwards its arguments unchanged to exactly one template."
+kind = "model"
+contract = "lib/raid/xor/xor-core.c:48-55, 167-171, 183-186"
+would_catch = "selecting the slowest or the list head instead of the fastest, skipping the list tail, calibrating inside xor_init() when built in, a benchmark call with a misaligned or overlapping buffer, a leaked buffer"
+build_confidence = "high"
+expected = "green"
+notes = "Time is scripted: a mock template charges its drawn cost to the clock once per measurement. Costs are 0 (clock did not tick) or 1 us..10 s; 1..58 ns next to a 0 ns template is not drawn (physically impossible, and there the int truncation of speed would also flip the choice)."
+
+[[test]]
+file = "test_force_overrides.c"
+targets = ["xor_force", "xor_register", "xor_init", "calibrate_xor_blocks", "xor_gen"]
+property = "With at least one xor_force() among any interleaving of xor_register()/xor_force() calls: xor_gen() is served by the last forced template after xor_init() and still after the calibration initcall, both return 0, no template is ever benchmarked, nothing stays allocated."
+kind = "contract"
+contract = "lib/raid/xor/xor-core.c:62-69, 108-109, 153-162"
+would_catch = "xor_force() keeping the first forced template, calibration running and overriding a forced template, a registered template beating a forced one"
+build_confidence = "high"
+expected = "green"
+notes = "No in-tree hook forces twice or mixes register and force; both cases are defined by the kernel-doc of xor_force(), so they are drawn."
+
+[[test]]
+file = "test_calibrate_enomem.c"
+targets = ["calibrate_xor_blocks", "xor_init", "xor_gen"]
+property = "If the benchmark buffer allocation fails, calibrate_xor_blocks() returns -ENOMEM, runs no template, leaks nothing, and xor_gen() is still served by the same registered template as before; if it succeeds, the buffer is freed and the fastest registered template is selected."
+kind = "error-path"
+contract = "lib/raid/xor/xor-core.c:111-115, 167-171, 183-186"
+would_catch = "a failure path that clears or changes the static call, a benchmark started before the NULL check, a leaked buffer"
+build_confidence = "high"
+expected = "green"
+notes = "fail_at is drawn before the code runs (-1, 0, 1, 2); the code makes one allocation, so only 0 injects. The test decides 'injected' from the shim's call counter, not from the kernel's return value."
+
+[[test]]
+file = "test_module_init.c"
+targets = ["xor_init (MODULE)", "calibrate_xor_blocks", "xor_register", "xor_force", "xor_gen"]
+property = "Compiled as a module, xor_init() alone: forced -> 0, last forced template serves xor_gen(), nothing benchmarked; allocation failure -> -ENOMEM, no template ran; otherwise 0, every registered template benchmarked and the fastest selected; never a live allocation or unbalanced preempt_disable afterwards."
+kind = "model"
+contract = "lib/raid/xor/xor-core.c:48-55, 62-69, 164-165"
+would_catch = "the MODULE branch returning 0 after a failed calibration (module loads with a NULL static call), or skipping calibration"
+build_confidence = "high"
+expected = "green"
+notes = "Same scaffolding as the three built-in tests; this is the only file that compiles the #ifdef MODULE branch."
+
+[[test]]
+file = "test_speed_reported.c"
+targets = ["do_xor_speed", "calibrate_xor_blocks"]
+property = "After calibration each registered template's speed equals (source bytes it was asked to XOR in its benchmark) * 1000 / (ns the clock advanced, 0 counting as 1). Run 1: 1 us..10 s. Run 2: also a clock that does not advance during a benchmark."
+kind = "differential"
+contract = "lib/raid/xor/xor-core.c:92-98"
+would_catch = "a numerator out of step with the benchmark loop (REPS or source count changed in one place), a quotient that does not fit the int speed field"
+build_confidence = "high"
+expected = "red?"
+notes = "Run 1 expected green. Run 2 expected red on v7.4-rc2 at benchmark time 0: the clamp to 1 ns gives 13107200000, stored in int speed as 222298112. Cosmetic at most (see the suspect). The model counts bytes from the mock templates' call arguments and divides in 128 bits."
+
+[[suspect]]
+where = "lib/raid/xor/xor-core.c:92-96 (struct xor_block_template.speed, lib/raid/xor/xor_impl.h:11)"
+why = "t is clamped to at least 1 ns for a clock that did not advance, but BENCH_SIZE * REPS * NR_SRCS * 1000 / 1 = 13107200000 does not fit the `int speed` it is stored in (any t <= 6 ns overflows; t in {2,4,5,6} would even store a negative speed). With t == 1 the logged and compared value is 222298112 MB/sec instead of 13107200000. Only reachable with a clocksource coarser than the whole 800-iteration benchmark, and the truncated value still beats any realistic measurement, so the selection is not affected: a wrong log line, not a wrong choice."
+test = "test_speed_reported.c"
+confidence = "low"
+review = "R1-01: the arithmetic holds (13107200000 > INT_MAX; 13107200000 mod 2^32 = 222298112) and run 2 of test_speed_reported.c exercises it, so not refuted. It stays low: the narrowing is implementation-defined, not UB; a zero interval needs a tick-based clocksource, where the figure is meaningless whatever is stored; the negative values (t in 2..6 ns) cannot occur with such a clock; selection is unaffected (test_select_fastest.c draws the zero interval and is expected green). Not a bug report on its own."
+
+[[skipped]]
+what = "xor_gen() with src_cnt == 0, bytes == 0, bytes not a multiple of 512, or buffers not 64-byte aligned"
+why = "documented preconditions (xor-core.c:27-29); the two bytes conditions are WARN_ON_ONCE, which the shim turns into a failure on valid input only"
+
+[[skipped]]
+what = "xor_gen()'s context check (WARN_ON_ONCE(!in_task() || irqs_disabled() || softirq_count()))"
+why = "needs kernel execution contexts; the shim is always process context"
+
+[[skipped]]
+what = "arch_xor_init() that neither registers nor forces a template (template_list == NULL dereferenced in xor_init / calibrate_xor_blocks)"
+why = "no architecture hook in the tree can do that (all ten read: each registers at least one template unconditionally or forces one), so it is an input the kernel cannot produce"
+
+[[skipped]]
+what = "registering the same template twice"
+why = "xor_register() links the template itself, so a second registration makes the list cyclic; no hook does it and nothing documents it as allowed"
+
+[[skipped]]
+what = "arch hooks and templates other than generic and x86 (alpha, arm, arm64, loongarch, powerpc, riscv, s390, sparc, x86 MMX)"
+why = "need the target architecture's instruction set (or X86_32); not buildable on the x86-64 host"
+
+[[skipped]]
+what = "real timing behaviour of do_xor_speed() (preemption disabled, mb() barriers, ktime resolution)"
+why = "no userspace equivalent; the clock is scripted so that selection is deterministic"
+
+[[skipped]]
+what = "xor_exit()"
+why = "empty"
+
+[review]
+agent = "R1-01"
+started = "2026-11-30T18:36"
+finished = "2026-11-30T18:47"
+build_fixes = []
+property_fixes = ["test_x86_gen_matches_reference.c: kernel_fpu_begin/end were only checked for balance, so a template that dropped both would pass; now each xor_gen() call must also open at least one section (xor_test_fpu_sections, which the shim counted and no test read)"]
+removed = []
+added = []
+build_confidence = "high"        # the module as a whole, after the review
+open_risks = [
+  "Nothing was compiled. Traced by hand against gcc 14 / glibc on this host: every #include of the eight tests, of xor-core.c, the four generic sources and the three x86 sources resolves (shim/, shim-x86/, $(KERNEL)/lib/raid/xor, system); no shim directory shadows a header libc pulls in (only <linux/types.h> in the x86 test, which hands over with #include_next); every kernel identifier has one definition; no implicit declaration or incompatible pointer conversion (errors in gcc 14) found.",
+  "test_x86_gen_matches_reference.c is the one file to look at if a build breaks: seven kernel sources in one translation unit, the unguarded x86/xor_arch.h included four times (arch_xor_init renamed by macro for three of them), inline asm with six register operands under ASan at -O1 with a frame pointer, and a target-specific -Ishim-x86. A failure there loses that binary only (make -k).",
+  "Same file, at run time: the SIMD inline asm has no clobber lists. Correct as long as gcc keeps nothing live in xmm/ymm/zmm inside the handlers; at -O1 (no vectorizer) and with the templates reached only through an indirect call this holds. Building with CFLAGS at -O2 or higher voids that argument.",
+  "test_speed_reported.c exits non-zero by design (run 2, the suspect): count that red as the suspect, not as a new finding. Run 1 red would be a real one.",
+  "Module-independent: the binaries are ASan builds that fork per case and link an uninstrumented libhegel_c.a; if LeakSanitizer reports runner-side allocations at exit, every binary of the hunt exits non-zero, not just these.",
+]

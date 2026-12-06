@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H14.b"
+parent = "H14"
+started = "2026-11-09T19:52"
+finished = "2026-11-09T20:05"
+modules = ["drivers/clk"]
+brief = "chip-driver rate math in drivers/clk/*.c (top level): si544, si514, si570, cs2000-cp"
+files = ["drivers/clk/clk-si544.c", "drivers/clk/clk-si514.c", "drivers/clk/clk-si570.c", "drivers/clk/clk-cs2000-cp.c"]
+include_strategy = "include-the-.c: tests #include \"clk-<chip>.c\" via DRV_CPPFLAGS=-I$(KERNEL)/drivers/clk; shim_drv/drv_kernel.h (one header, linux/*.h stubs forward to it) supplies types, div64, err, clk/i2c/of/module stubs and regmap on a fake 256-byte register array"
+tests = [
+  "test_drv_si544_muldiv_ranges.c", "test_drv_si544_set_recalc.c", "test_drv_si544_vco_max.c",
+  "test_drv_si514_muldiv.c", "test_drv_si514_set_recalc.c", "test_drv_si514_determine.c",
+  "test_drv_si570_calc_divs_best.c", "test_drv_si570_set_recalc.c", "test_drv_si570_small_change.c",
+  "test_drv_si570_determine.c", "test_drv_cs2000_set_recalc.c", "test_drv_cs2000_determine.c",
+]
+note = "One stray empty 'python3 - <<EOF' heredoc was typed by mistake (no script body, nothing executed). Nothing else was run."

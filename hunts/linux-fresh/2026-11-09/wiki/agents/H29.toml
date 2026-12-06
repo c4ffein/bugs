@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H29"
+parent = "lead"
+started = "2026-11-09T20:28"
+finished = ""
+status = "in progress: module 1 done"
+
+[[pick]]
+draw = ["drivers/phy/renesas", "tools/verification/rvgen/rvgen/templates/container", "arch/riscv/kernel/probes", "arch/csky/kernel", "tools/testing/selftests/tc-testing"]
+chosen = "drivers/phy/renesas"
+skipped = []

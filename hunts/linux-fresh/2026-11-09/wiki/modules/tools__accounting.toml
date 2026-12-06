@@ -1,0 +1,172 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "tools/accounting"
+slug = "tools__accounting"
+agent = "H16"
+claimed_at = "2026-11-09T20:03"
+draw = ["net/xfrm", "tools/accounting", "drivers/hv", "ipc", "fs/iomap"]
+draw_rank = 2
+kernel = "v7.4-rc2"
+summary = "Userspace taskstats tools: delaytop (top-like delay accounting viewer with PSI), getdelays (one-shot / listening taskstats and cgroupstats client) and procacct (process exit accounting listener). All talk generic netlink to the kernel's TASKSTATS family and parse nested attributes by hand."
+include_strategy = "include-the-.c (one tool per test binary, -I$(ACCT)) after acct_fake.h, which includes every system header the tools use and then #defines socket/bind/setsockopt/sendto/recv/recvmsg, fopen/access, printf, exit and main onto in-memory fakes (queued netlink replies, fmemopen files, captured output, longjmp exit). <linux/taskstats.h> is the checkout's include/uapi copy via shim/ (TASKSTATS_VERSION 17; the system copy is older), all other headers are the system's. tools/include is not on the path."
+
+[[file]]
+path = "tools/accounting/delaytop.c"
+functions = ["parse_args", "get_field_by_name", "get_field_by_cmd_char", "get_family_id", "send_cmd", "read_psi_stats", "fetch_and_fill_task_info", "get_container_stats", "set_mem_count", "set_mem_delay_total", "average_ms", "compare_tasks", "sort_tasks", "toggle_display_mode", "handle_keypress"]
+loc = 1145
+
+[[file]]
+path = "tools/accounting/getdelays.c"
+functions = ["main", "get_family_id", "send_cmd", "recv_taskstats_msg", "print_delayacct", "format_timespec", "print_ioacct", "task_context_switch_counts", "print_cgroupstats"]
+loc = 766
+
+[[file]]
+path = "tools/accounting/procacct.c"
+functions = ["main", "handle_aggr", "print_procacct", "get_family_id"]
+loc = 443
+
+[[test]]
+file = "test_delaytop_taskstats.c"
+targets = ["fetch_and_fill_task_info", "send_cmd", "set_mem_count", "set_mem_delay_total"]
+property = "kernel-shaped replies (NULL attrs, PID/STATS either order): request is CMD_GET pid to the family; one task recorded with pid/tgid/command/every count+total copied and mem_* the five-way sums"
+kind = "roundtrip"
+bug_classes = ["field mix-up", "truncation"]
+shims = ["socket", "sendto", "recv"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_delaytop_short_stats.c"
+targets = ["fetch_and_fill_task_info"]
+property = "a STATS payload shorter than struct taskstats (older kernel): fields outside the received payload come out 0, fields inside are exact"
+kind = "contract"
+bug_classes = ["read past attribute", "version skew"]
+shims = ["recv"]
+build_confidence = "medium"
+expected = "red?"
+notes = "memcpy(&stats, NLA_DATA(nested), sizeof(stats)) ignores nla_len; the stack is painted 0xEE so the copied tail is visible (if it happened to be zero the case passes)"
+
+[[test]]
+file = "test_delaytop_reply_robust.c"
+targets = ["get_family_id", "fetch_and_fill_task_info", "get_container_stats"]
+property = "arbitrary replies: no OOB (ASan), no hang (alarm 2 s), at most one task per reply"
+kind = "robustness"
+bug_classes = ["infinite loop on nla_len 0", "oob-read via unchecked nlmsg_len"]
+shims = ["recv"]
+build_confidence = "medium"
+expected = "red?"
+notes = "kernel-only sender: hardening value only"
+
+[[test]]
+file = "test_delaytop_psi.c"
+targets = ["read_psi_stats"]
+property = "return = missing files + unparsable some/full lines (full only in irq), -1 without /proc/pressure; stored values = last line of a kind when all its lines parse; absent kinds read 0"
+kind = "model"
+bug_classes = ["parse error accounting", "stale values"]
+shims = ["fopen (fmemopen)", "access"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_delaytop_args_keys.c"
+targets = ["parse_args", "get_field_by_name", "handle_keypress", "toggle_display_mode", "get_field_by_cmd_char"]
+property = "run 1: parse_args matches a model of the usage rules (exit code and config) over short/attached/long forms; run 2: after a parse with/without -M, every key leaves mode, sort field, sort selection and running as the model says"
+kind = "model"
+bug_classes = ["state desync"]
+shims = ["exit (longjmp)", "printf"]
+build_confidence = "medium"
+expected = "red?"
+notes = "run 2 expected red: toggle_display_mode keeps a static index starting at MODE_DEFAULT, so after -M the first 'M' press stays in memverbose (and resorts by mem) instead of switching to the default view"
+
+[[test]]
+file = "test_delaytop_sort.c"
+targets = ["sort_tasks", "compare_tasks", "average_ms"]
+property = "sort is a permutation with non-increasing averages of the chosen field; comparator antisymmetric and reflexive-zero; average_ms contract"
+kind = "contract"
+bug_classes = ["comparator", "wrong field offset"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "compare_tasks reads counts as unsigned long; correct on LP64 only (the test runs LP64)"
+
+[[test]]
+file = "test_getdelays_logfile.c"
+targets = ["main", "send_cmd", "get_family_id", "recv_taskstats_msg", "print_delayacct"]
+property = "getdelays [-d -i -q] -p PID -w FILE end to end: right requests, the log file holds exactly the STATS payload, -d prints cpu_count"
+kind = "roundtrip"
+bug_classes = ["over-read by NLA_HDRLEN", "record misalignment"]
+shims = ["socket", "sendto", "recv", "recvmsg", "printf", "exit"]
+build_confidence = "medium"
+expected = "red"
+notes = "write(fd, NLA_DATA(na), na->nla_len) writes sizeof(struct taskstats) + 4 bytes per record; creates and removes a /tmp/hegel-getdelays-* file per case"
+
+[[test]]
+file = "test_getdelays_robust.c"
+targets = ["main"]
+property = "arbitrary replies (with -d -i -q, -l, -p or -C): no OOB of the stack message template, no hang (3 s), clean return"
+kind = "robustness"
+bug_classes = ["infinite loop on nla_len 0", "oob-read"]
+shims = ["recvmsg", "printf", "exit"]
+build_confidence = "medium"
+expected = "red?"
+notes = "kernel-only sender: hardening value only"
+
+[[test]]
+file = "test_getdelays_print.c"
+targets = ["print_delayacct", "format_timespec"]
+property = "sections/columns appear exactly from the versions the source documents (11/13/14/16/17); CPU line carries count and total; format_timespec: N/A for zero, else terminated and equal to strftime(localtime_r)"
+kind = "contract"
+bug_classes = ["version gating", "unterminated buffer"]
+shims = ["printf"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_procacct_aggr.c"
+targets = ["handle_aggr", "print_procacct"]
+property = "run 1: one record line for AGGR_PID (none for TGID) with pid/uid/wall/cpu/comm and version-12 gating of the first letter, tgid, gwall, dev, inode; run 2: the -w file record is exactly the STATS payload"
+kind = "contract"
+bug_classes = ["over-read by NLA_HDRLEN", "version gating"]
+shims = ["printf"]
+build_confidence = "medium"
+expected = "red"
+notes = "run 2 expected red: same na->nla_len write as getdelays"
+
+[[test]]
+file = "test_procacct_robust.c"
+targets = ["handle_aggr", "main"]
+property = "run 1: handle_aggr on drawn nested attributes in an exact-size heap buffer reads nothing beyond it, stops (2 s); run 2: main on arbitrary replies: no OOB, no hang, clean return"
+kind = "robustness"
+bug_classes = ["infinite loop on nla_len 0", "oob-read (short STATS printed as a full struct)"]
+shims = ["recvmsg", "printf", "exit"]
+build_confidence = "medium"
+expected = "red?"
+notes = "run 1 is stricter than the real program (whose buffer is a 2 KB stack template): it flags reads past the bytes received"
+
+[[suspect]]
+where = "tools/accounting/getdelays.c:main ('write(fd, NLA_DATA(na), na->nla_len)') and procacct.c:handle_aggr (same line)"
+why = "writes nla_len bytes starting at the payload, i.e. the payload plus NLA_HDRLEN bytes beyond the attribute; each -w record is 4 bytes too long and later records are misaligned for any reader expecting struct taskstats records (should be NLA_PAYLOAD(na->nla_len))"
+test = "test_getdelays_logfile.c"
+
+[[suspect]]
+where = "tools/accounting/delaytop.c:toggle_display_mode"
+why = "its static cur_index starts at MODE_DEFAULT regardless of cfg.display_mode, so after starting with -M the first 'M' key does not leave memverbose"
+test = "test_delaytop_args_keys.c"
+
+[[suspect]]
+where = "tools/accounting/delaytop.c:fetch_and_fill_task_info ('memcpy(&stats, NLA_DATA(nested), sizeof(stats))')"
+why = "copies the tool's sizeof(struct taskstats) whatever the attribute length; against an older kernel (shorter struct) the tail fields (irq, wpcopy, compact counts) come from beyond the attribute"
+test = "test_delaytop_short_stats.c"
+
+[[suspect]]
+where = "tools/accounting/{delaytop,getdelays,procacct}.c attribute loops"
+why = "advance by NLA_ALIGN(nla_len) without rejecting nla_len < NLA_HDRLEN (0 spins forever) and trust nlmsg_len over the received length (delaytop); kernel-only input, hardening"
+test = "test_delaytop_reply_robust.c"
+
+[[skipped]]
+what = "delaytop.c: display_results, check_for_keypress, enable_raw_mode, get_task_delays (readdir of /proc), main loop"
+why = "terminal / select / procfs-walk glue; their logic is covered through the functions they call"

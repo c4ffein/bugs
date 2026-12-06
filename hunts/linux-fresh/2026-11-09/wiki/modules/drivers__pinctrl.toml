@@ -1,0 +1,194 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/pinctrl"
+slug = "drivers__pinctrl"
+agent = "H11"
+claimed_at = "2026-11-09T19:38"
+draw = ["drivers/pinctrl", "kernel/bpf/preload/iterators", "drivers/gpu/drm/nouveau/nvkm/engine/bsp", "arch/sh/boards/mach-rsk", "sound/soc/sdw_utils"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "The pin control subsystem core (pin descriptors, groups, functions, mapping tables, consumer handles and states, pin ownership between mux and GPIO, generic pinconf DT parsing and map helpers) plus ~60 controller drivers at the top level. Tested: the core (core.c, pinmux.c, pinconf.c, pinctrl-utils.c, pinconf-generic.c) end to end with a drawn fake controller driver."
+include_strategy = "include-the-.c with the kernel's own pinctrl headers: two harnesses include the .c files by path (core.c+pinmux.c+pinconf.c in one TU without OF/debugfs; pinctrl-utils.c+pinconf-generic.c with CONFIG_OF); drivers/pinctrl/*.h come through the .c files' quoted includes, include/linux/pinctrl/*.h through shim wrappers that include the real file by path; every other <linux/*.h> is a shim onto shim/pc_world.h (fake kernel: counted allocations with fail-at-N, WARN counter, single-threaded mutex checker for self-deadlock/bad unlock, kref/module refcount checks, devres with release, sorted-array radix tree with -EEXIST/-ENOMEM, list.h, fake OF/fwnode with of_property_* error codes). No tools/include."
+notes = "Sub-agents were planned for pinctrl-single.c, pinctrl-rockchip.c and the I2C expanders, but the session's concurrent-agent limit was reached; those files are listed under [[skipped]]."
+
+[[file]]
+path = "drivers/pinctrl/core.c"
+functions = ["pin_get_from_name", "pin_get_name", "pinctrl_register_and_init", "pinctrl_enable", "pinctrl_unregister", "pinctrl_register_mappings", "pinctrl_unregister_mappings", "pinctrl_get", "pinctrl_put", "pinctrl_lookup_state", "pinctrl_select_state", "pinctrl_commit_state", "create_pinctrl", "add_setting", "pinctrl_free", "pinctrl_claim_hogs", "pinctrl_force_sleep", "pinctrl_force_default", "pinctrl_add_gpio_range", "pinctrl_remove_gpio_range", "pinctrl_find_gpio_range_from_pin", "pinctrl_match_gpio_range", "gpio_to_pin", "pinctrl_gpio_request", "pinctrl_gpio_free", "pinctrl_get_group_selector", "pinctrl_get_group_pins", "pinctrl_generic_add_group", "pinctrl_generic_remove_group", "pinctrl_generic_get_group_count", "pinctrl_generic_get_group_name", "pinctrl_generic_get_group_pins", "pinctrl_generic_get_group"]
+loc = 2438
+
+[[file]]
+path = "drivers/pinctrl/pinmux.c"
+functions = ["pinmux_check_ops", "pinmux_validate_map", "pin_request", "pin_free", "pinmux_request_gpio", "pinmux_free_gpio", "pinmux_map_to_setting", "pinmux_enable_setting", "pinmux_disable_setting", "pinmux_func_name_to_selector", "pinmux_generic_add_function", "pinmux_generic_add_pinfunction", "pinmux_generic_remove_function", "pinmux_generic_get_function_count", "pinmux_generic_get_function_name", "pinmux_generic_get_function_groups", "pinmux_generic_function_is_gpio", "pinmux_generic_free_functions"]
+loc = 1019
+
+[[file]]
+path = "drivers/pinctrl/pinconf.c"
+functions = ["pinconf_check_ops", "pinconf_validate_map", "pinconf_map_to_setting", "pinconf_apply_setting"]
+loc = 386
+
+[[file]]
+path = "drivers/pinctrl/pinctrl-utils.c"
+functions = ["pinctrl_utils_reserve_map", "pinctrl_utils_add_map_mux", "pinctrl_utils_add_map_configs", "pinctrl_utils_add_config", "pinctrl_utils_free_map"]
+loc = 129
+
+[[file]]
+path = "drivers/pinctrl/pinconf-generic.c"
+functions = ["parse_fw_cfg", "pinconf_generic_parse_dt_config", "pinconf_generic_parse_dt_pinmux", "pinconf_generic_dt_subnode_to_map", "pinconf_generic_dt_node_to_map", "pinconf_generic_dt_free_map"]
+loc = 557
+
+[[test]]
+file = "test_core_lifecycle.c"
+targets = ["pinctrl_register_mappings", "pinctrl_enable", "pinctrl_get", "pinctrl_put", "pinctrl_select_state", "pinmux_enable_setting", "pinmux_disable_setting", "pin_request", "pin_free", "pinctrl_gpio_request", "pinctrl_gpio_free", "pinctrl_force_sleep", "pinctrl_unregister"]
+property = "after every consumer op on a drawn controller + map table: each pin's mux_usecount == number of mux settings of CURRENT states covering it, owner set iff count > 0, no stale mux_setting, driver request/free and gpio enable/disable balanced, module refs == owned pins + gpios, no WARN/self-deadlock/kref misuse; successful select leaves groups muxed and configs written as the state says; teardown frees and releases everything"
+kind = "model"
+bug_classes = ["refcount", "uaf", "leak", "error-path", "state-desync"]
+shims = ["fail-at-N allocations", "fake driver ops with injected set_mux/config/request failures", "mutex checker", "devres"]
+build_confidence = "medium"
+expected = "red?"
+notes = "groups may share pins and a state may hold several mux settings; function_is_gpio on/off, strict on/off, generic or table ops are drawn"
+
+[[test]]
+file = "test_core_get_order.c"
+targets = ["create_pinctrl", "add_setting"]
+property = "differential: pinctrl_get of the same map set in two orders (rotation) gives the same result and the same settings per state"
+kind = "differential"
+bug_classes = ["wrong-result", "error-path"]
+shims = []
+build_confidence = "medium"
+expected = "red?"
+notes = "each add_setting result overwrites ret; only the last map's error is reported"
+
+[[test]]
+file = "test_core_ranges_names.c"
+targets = ["pin_get_from_name", "pin_get_name", "pinctrl_find_gpio_range_from_pin", "pinctrl_match_gpio_range", "gpio_to_pin", "pinctrl_get_group_selector", "pinctrl_get_group_pins", "pinctrl_remove_gpio_range"]
+property = "name <-> number round trip incl. anonymous 'PIN<n>' pins; range lookups return the first registered covering range (linear or pin-list, overlapping, after a removal); gpio_to_pin follows the matched range"
+kind = "model"
+bug_classes = ["off-by-one", "wrong-result"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_generic_groups_model.c"
+targets = ["pinctrl_generic_add_group", "pinctrl_generic_remove_group", "pinctrl_generic_get_group_count", "pinctrl_get_group_selector"]
+property = "under any add/remove sequence: new names get fresh readable selectors, re-adds dedupe, removes free their devres, count == live groups, every live group is found by name"
+kind = "model"
+bug_classes = ["wrong-result", "leak"]
+shims = ["radix tree", "devres"]
+build_confidence = "medium"
+expected = "red?"
+notes = "selector = num_groups after a removal of a non-last group collides (-EEXIST, devm group leaked) and lookups over 0..count-1 miss the last group"
+
+[[test]]
+file = "test_generic_functions_model.c"
+targets = ["pinmux_generic_add_pinfunction", "pinmux_generic_add_function", "pinmux_generic_remove_function", "pinmux_func_name_to_selector", "pinmux_generic_function_is_gpio"]
+property = "same model as groups for functions (+ groups and gpio flag read back, -ENOMEM leaves the store unchanged); remove gives back both devres allocations of add"
+kind = "model"
+bug_classes = ["wrong-result", "leak"]
+shims = ["radix tree", "devres", "fail-at-N"]
+build_confidence = "medium"
+expected = "red?"
+notes = "remove devm_kfree's the descriptor but not the devm_kmemdup_const'd struct pinfunction; same selector-hole issue as groups"
+
+[[test]]
+file = "test_pinconf_parse_dt.c"
+targets = ["pinconf_generic_parse_dt_config", "parse_fw_cfg"]
+property = "one config per present generic/custom property in table order, value = first cell / default / string index, duplicate generic param -EINVAL, unknown string -ENOENT, none -> (NULL,0,0), no leak; separately: values > 24 bits must not be silently truncated"
+kind = "model"
+bug_classes = ["wrong-result", "truncation", "leak"]
+shims = ["fake OF/fwnode"]
+build_confidence = "medium"
+expected = "red?"
+notes = "PIN_CONF_PACKED keeps 24 bits of argument; e.g. input-debounce-ns = 20000000 becomes 3222784"
+
+[[test]]
+file = "test_pinconf_parse_dt_failalloc.c"
+targets = ["pinconf_generic_parse_dt_config", "parse_fw_cfg"]
+property = "with one drawn allocation failing: -ENOMEM or the model's result, never a crash, nothing left allocated"
+kind = "robustness"
+bug_classes = ["null-deref", "error-path", "leak"]
+shims = ["fail-at-N allocations"]
+build_confidence = "medium"
+expected = "red?"
+notes = "bitmap_zalloc's result is used unchecked (test_and_set_bit / test_bit on NULL)"
+
+[[test]]
+file = "test_pinconf_node_to_map.c"
+targets = ["pinconf_generic_dt_node_to_map", "pinconf_generic_dt_subnode_to_map", "pinctrl_utils_reserve_map", "pinctrl_utils_add_map_mux", "pinctrl_utils_add_map_configs", "pinconf_generic_dt_free_map"]
+property = "map table = for the node and each available child, per pins/groups string: mux entry if function, configs entry (requested or inferred type) with a private copy of the parsed configs; parse failure fails the call with nothing allocated; free_map frees all"
+kind = "model"
+bug_classes = ["wrong-result", "leak", "double-free"]
+shims = ["fake OF tree"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_pinconf_dt_pinmux.c"
+targets = ["pinconf_generic_parse_dt_pinmux"]
+property = "pid = cell >> 8, mux = cell & 0xff for every cell; missing / ragged property error, empty -ENODATA, NULL outputs -EINVAL, failed allocation -ENOMEM with outputs untouched; everything freed with the device"
+kind = "contract"
+bug_classes = ["wrong-result", "error-path"]
+shims = ["fake OF", "devres", "fail-at-N"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_utils_map_model.c"
+targets = ["pinctrl_utils_reserve_map", "pinctrl_utils_add_map_mux", "pinctrl_utils_add_map_configs", "pinctrl_utils_add_config", "pinctrl_utils_free_map"]
+property = "against a model with allocation failures: reserve guarantees room and zeroes new entries, adds append one entry (private configs copy) or -ENOSPC+WARN without room, -ENOMEM changes nothing, add_config keeps the old array on failure, free_map frees all"
+kind = "model"
+bug_classes = ["off-by-one", "error-path", "leak"]
+shims = ["fail-at-N krealloc/kmemdup"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[suspect]]
+where = "drivers/pinctrl/pinmux.c:553 (pinmux_disable_setting) with pin_free's early return at :255"
+why = "two mux settings of one state that share a pin: enable gives the pin usecount 2 and mux_setting = the second setting; disabling the first skips the pin (mux_setting != first), disabling the second drops usecount to 1 and returns early, so the pin stays owned forever with mux_setting pointing into a setting that pinctrl_put later frees (stale pointer read by pin_request / pinmux_can_be_used_for_gpio through ops->function_is_gpio)"
+test = "test_core_lifecycle.c"
+
+[[suspect]]
+where = "drivers/pinctrl/core.c:1142-1166 (create_pinctrl)"
+why = "ret holds only the last add_setting result: an invalid map in the middle is silently dropped while the same map last fails pinctrl_get; the comment promises accumulation"
+test = "test_core_get_order.c"
+
+[[suspect]]
+where = "drivers/pinctrl/core.c:669 / :707 (pinctrl_generic_add_group / _remove_group), pinmux.c:945 / :994"
+why = "selector = num_groups, remove decrements num_groups without compacting: after removing a non-last entry the next add collides with a live selector (-EEXIST, devm descriptor leaked) and name lookups (0..count-1) miss the highest live entry"
+test = "test_generic_groups_model.c"
+
+[[suspect]]
+where = "drivers/pinctrl/pinmux.c:992 (pinmux_generic_remove_function)"
+why = "frees the function_desc but not function->func, the devm_kmemdup_const copy made by add_pinfunction: one leaked devres per add/remove cycle until unbind"
+test = "test_generic_functions_model.c"
+
+[[suspect]]
+where = "drivers/pinctrl/pinconf-generic.c:232 (parse_fw_cfg)"
+why = "bitmap_zalloc() result not checked; on failure test_and_set_bit / test_bit dereference NULL"
+test = "test_pinconf_parse_dt_failalloc.c"
+
+[[suspect]]
+where = "drivers/pinctrl/pinconf-generic.c:272 + include/linux/pinctrl/pinconf-generic.h:175"
+why = "values read from DT are packed into a 24-bit argument without a range check; larger values (debounce in ns, microvolts, picoseconds) are silently truncated"
+test = "test_pinconf_parse_dt.c"
+
+[[skipped]]
+what = "drivers/pinctrl/pinctrl-generic.c"
+why = "needs both the OF side and the generic group/function core in one TU; its map-building is covered indirectly (pinctrl-utils + generic group store); left for a later pass"
+
+[[skipped]]
+what = "drivers/pinctrl/devicetree.c"
+why = "dt_to_map needs the of_parse_phandle machinery; no time this session"
+
+[[skipped]]
+what = "drivers/pinctrl/pinctrl-single.c, pinctrl-rockchip.c, pinctrl-cy8c95x0.c, pinctrl-sx150x.c, pinctrl-mcp23s08.c, pinctrl-aw9523.c and the other ~55 top-level controller drivers"
+why = "planned for sub-agents H11.a/b/c, not started (concurrent-agent limit reached); mostly register-layout glue, the reusable logic is the core tested here"
+
+[[skipped]]
+what = "debugfs paths (pinmux_select_write, *_show)"
+why = "CONFIG_DEBUG_FS off in both harnesses"

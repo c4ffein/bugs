@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+#
+# gen/ holds mktime64() cut out of the kernel checkout at build time (GPL
+# source: never committed); the rest are test binaries.
+gen/
+test_*
+!test_*.c

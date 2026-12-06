@@ -1,0 +1,214 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+module = "lib/crypto/mpi/mpih-div.c"
+slug = "lib__crypto__mpi__mpih-div"
+agent = "W2-06"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:31"
+kernel = "v7.4-rc2"
+summary = "The limb-level division of the kernel's MPI library (from GnuPG / GMP): remainder and quotient of a multi-limb number by one limb (mpihelp_mod_1, mpihelp_divmod_1) and Knuth-D division by a normalized multi-limb divisor (mpihelp_divrem). mpi_powm() reduces every square and product of an RSA / DH exponentiation through mpihelp_divrem, and mpi_tdiv_r() (behind mpi_mulm / mpi_addm) through mpihelp_divrem or mpihelp_mod_1."
+contract_sources = [
+  "lib/crypto/mpi/mpih-div.c:171-186 (mpihelp_divrem: what is written where, the return value, preconditions 0-3)",
+  "lib/crypto/mpi/mpih-div.c:369-376 (mpihelp_divmod_1: nsize quotient limbs, no constraint on the divisor, quotient may be the dividend)",
+  "lib/crypto/mpi/mpih-div.c:28-49 (mpihelp_mod_1; the pre-inverted branch is a speed choice)",
+  "lib/crypto/mpi/longlong.h:50-88 (umul_ppmm, udiv_qrnnd, add_ssaaaa, sub_ddmmss)",
+  "lib/crypto/mpi/mpi-internal.h:102-131 (UDIV_QRNND_PREINV and its inverse DI)",
+  "callers: lib/crypto/mpi/mpi-pow.c:92, 206, 231, 272 (divrem, quotient at np + msize, modulus normalized at mpi-pow.c:68-79)",
+  "callers: lib/crypto/mpi/mpi-div.c:118 (divmod_1), 123 (mod_1), 144 + 197 (divrem, qp = rp + dsize, divisor normalized at 146-164)",
+  "callers of the callers: crypto/rsa.c:62, 91, 96 (mpi_powm), 102 (mpi_mulm), 107 (mpi_addm)",
+]
+include_strategy = "Each test includes common.h, which #includes the kernel's mpih-div.c and the four siblings it calls (mpih-cmp.c, generic_mpih-add1.c, generic_mpih-sub1.c, generic_mpih-mul3.c) from $(KERNEL)/lib/crypto/mpi (last on the include path; mpi-internal.h, mpi-inline.h and longlong.h come from the same directory). Kernel headers: tools/include for linux/{types,kernel,module,string}.h; shim/linux/mpi.h forwards the real include/linux/mpi.h by path (-DKERNEL_LINUX_MPI_H, no copy); shim/linux/count_zeros.h (GPL-2.0-or-later stand-in with builtins), shim/linux/scatterlist.h (forward declaration), shim/linux/slab.h (empty: nothing compiled here allocates); linux/errno.h is the system uapi header. $(KERNEL)/include is not on the path."
+config = "64-bit little-endian, x86-64. longlong.h has no assembly block for x86-64 with 64-bit limbs, so the kernel and this build both use its generic C: umul_ppmm in 32-bit halves, udiv_qrnnd = __udiv_qrnnd_c, UDIV_NEEDS_NORMALIZATION = 1 (common.h asserts it at build time). UMUL_TIME = UDIV_TIME = 1 (mpih-div.c defaults) selects the plain udiv_qrnnd branches of mod_1 / divmod_1 in eight tests. test_one_limb_preinv.c defines UMUL_TIME 20 / UDIV_TIME 140 (longlong.h:681-682, the MIPS64 values) before the include, to build the UDIV_QRNND_PREINV branches that are live on MIPS64, Alpha and the 32-bit CPUs with a slow divide."
+build_risks = [
+  "nothing was compiled: the whole module hangs on one include chain (common.h); if it fails, all nine tests fail the same way",
+  "Makefile: -DKERNEL_LINUX_MPI_H='\"$(KERNEL)/include/linux/mpi.h\"' then `#include KERNEL_LINUX_MPI_H` in shim/linux/mpi.h (computed include); breaks if the checkout path has a space or a quote. The shim falls back to a relative path when the macro is absent",
+  "five kernel .c files in one translation unit: longlong.h has no include guard and is included four times; relies on its second pass redefining macros identically (read through: every non-identical definition is under #if !defined)",
+  "mpi-internal.h defines its own assert(x) after tools/include/linux/kernel.h has included <assert.h>; common.h includes kernel.h first and #undefs assert to avoid the redefinition warning (a warning, not an error, either way)",
+  "tools/include/linux/module.h uses bool without including stdbool.h; common.h includes <stdbool.h> first",
+  "tools/include/linux/string.h redeclares strlcpy, which glibc >= 2.38 also declares (compatible prototype, checked against /usr/include/string.h)",
+  "shim/linux/mpi.h repeats `typedef unsigned long ulong;` next to glibc's (legal in C11 / gnu11, same type)",
+  "common.h defines mpi_resize() as an aborting stub so the link cannot depend on GCC dropping the unused static inline RESIZE_IF_NEEDED",
+  "test_one_limb_preinv.c: UMUL_TIME / UDIV_TIME are defined before common.h; a _Static_assert fails the build if the pre-inverted branches would not be the ones compiled in",
+  "test_limb_primitives.c invokes the kernel's statement macros with local variables named like their parameters (ah, al, n1, n0, d, q, r); read through for capture: the macros' own locals are __x, __d1, _q, _r ... and do not collide",
+]
+
+[[file]]
+path = "lib/crypto/mpi/mpih-div.c"
+functions = ["mpihelp_mod_1", "mpihelp_divrem", "mpihelp_divmod_1"]
+loc = 517
+
+[[file]]
+path = "lib/crypto/mpi/longlong.h"
+functions = ["umul_ppmm (generic)", "udiv_qrnnd = __udiv_qrnnd_c", "add_ssaaaa (generic)", "sub_ddmmss (generic)"]
+loc = 1361
+
+[[file]]
+path = "lib/crypto/mpi/mpi-internal.h"
+functions = ["UDIV_QRNND_PREINV"]
+loc = 223
+
+[[file]]
+path = "lib/crypto/mpi/mpih-cmp.c"
+functions = ["mpihelp_cmp (called by mpihelp_divrem; not tested on its own)"]
+loc = 43
+
+[[file]]
+path = "lib/crypto/mpi/generic_mpih-add1.c"
+functions = ["mpihelp_add_n (called by mpihelp_divrem; not tested on its own)"]
+loc = 48
+
+[[file]]
+path = "lib/crypto/mpi/generic_mpih-sub1.c"
+functions = ["mpihelp_sub_n (called by mpihelp_divrem; not tested on its own)"]
+loc = 47
+
+[[file]]
+path = "lib/crypto/mpi/generic_mpih-mul3.c"
+functions = ["mpihelp_submul_1 (called by mpihelp_divrem; not tested on its own)"]
+loc = 48
+
+[[test]]
+file = "test_divrem_overlap.c"
+targets = ["mpihelp_divrem"]
+property = "Called as every in-tree caller calls it (quotient at np + dsize inside one block of exactly nsize limbs, qextra 0, normalized divisor): (ret*B^(nsize-dsize) + Q)*D + R == N, R < D, ret in {0,1}, divisor unchanged"
+kind = "model"
+contract = "lib/crypto/mpi/mpih-div.c:171-186 (precondition 2); callers mpi-pow.c:92, 206, 231, 272 and mpi-div.c:144 + 197"
+would_catch = "a quotient limb stored over a dividend limb still needed; a quotient estimate left one too large (missing add-back at mpih-div.c:355-358, q_test at 277-285, the n1 == d1 case at 256-270); a write past np[nsize-1]"
+build_confidence = "high"
+expected = "green"
+notes = "The test to read first: this is the layout RSA / DH reach. dsize 1, 2 and >= 3 are three code paths; sizes up to 66 + 66 limbs. Oracle is a schoolbook __int128 multiplication (check_divrem in common.h), not a second division. gen_dividend's shapes 1 and 2 aim at the n0 == dX branch and at exact / almost-exact divisions."
+
+[[test]]
+file = "test_divrem_model.c"
+targets = ["mpihelp_divrem"]
+property = "Quotient in its own exact-size block: exactly nsize-dsize limbs written, remainder in np[0..dsize-1], (ret*B^(nsize-dsize) + Q)*D + R == N, R < D, ret in {0,1}, divisor unchanged"
+kind = "model"
+contract = "lib/crypto/mpi/mpih-div.c:171-186; call site mpi-div.c:133 + 197-204"
+would_catch = "a quotient limb written at the wrong index or not at all (the `continue` path at mpih-div.c:264-267); a return value disagreeing with the initial compare-and-subtract; R >= D"
+build_confidence = "high"
+expected = "green"
+notes = "Reach: mpi_tdiv_qr's only in-tree caller passes quot == NULL (mpi-div.c:58), so the separate-quotient layout is documented but not reached today."
+
+[[test]]
+file = "test_divrem_qextra.c"
+targets = ["mpihelp_divrem"]
+property = "With qextra = 1..4 fraction limbs: (ret*B^qn + Q)*D + R == N*B^qextra with qn = nsize-dsize+qextra, R < D, ret in {0,1}; nothing written outside qp[0..qn-1] and np[0..nsize-1]"
+kind = "contract"
+contract = "lib/crypto/mpi/mpih-div.c:173-176, 185 (QEXTRA_LIMBS)"
+would_catch = "the fraction steps shifting the remainder window wrongly (mpih-div.c:323-325); integer and fraction quotient limbs at swapped offsets (mpih-div.c:218-224)"
+build_confidence = "high"
+expected = "green"
+notes = "REACH: no in-tree caller passes qextra != 0. The comment says 'fraction bits'; the code (GMP's mpn_divrem) produces limbs, and the property is the limb reading. A red result is a defect in an unused documented mode."
+
+[[test]]
+file = "test_mod_1_model.c"
+targets = ["mpihelp_mod_1"]
+property = "mpihelp_mod_1(N, nsize, d) == N mod d for N of 0..66 limbs and any non-zero limb d (normalized or not); the dividend is not modified"
+kind = "differential"
+contract = "lib/crypto/mpi/mpih-div.c:28-38; caller mpi-div.c:123-124 (the return value is the whole remainder; den's limb is passed unnormalized)"
+would_catch = "a wrong initial remainder or limb alignment in the normalizing loop (mpih-div.c:125-149); the top limb skipped or counted twice (mpih-div.c:155-161); a wrong correction in __udiv_qrnnd_c"
+build_confidence = "high"
+expected = "green"
+notes = "Model: Horner's rule in unsigned __int128. Reachable in-tree: mpi_mulm / mpi_addm -> mpi_tdiv_r with a one-limb modulus."
+
+[[test]]
+file = "test_divmod_1_model.c"
+targets = ["mpihelp_divmod_1"]
+property = "mpihelp_divmod_1(Q, N, nsize, d) returns N mod d and writes exactly nsize limbs equal to floor(N/d) (top limb included when zero) for any non-zero d; N is not modified"
+kind = "differential"
+contract = "lib/crypto/mpi/mpih-div.c:369-376; call site mpi-div.c:118-120 reads qp[nsize-1] right after"
+would_catch = "quotient limbs one position off in the normalizing path (mpih-div.c:486-496); the top limb left unwritten (mpih-div.c:506-509); a write past Q"
+build_confidence = "high"
+expected = "green"
+notes = "Reach: mpihelp_divmod_1 is only called when mpi_tdiv_qr gets quot != NULL, which no in-tree caller does in v7.4-rc2."
+
+[[test]]
+file = "test_divmod_1_inplace.c"
+targets = ["mpihelp_divmod_1"]
+property = "With QUOT_PTR == DIVIDEND_PTR, mpihelp_divmod_1 still returns N mod d and leaves floor(N/d) in the nsize limbs"
+kind = "contract"
+contract = "lib/crypto/mpi/mpih-div.c:375 (\"QUOT_PTR and DIVIDEND_PTR might point to the same limb\"); mpi-div.c:117-118 passes qp == np when quot == num"
+would_catch = "a quotient limb stored before the dividend limb at that index (or a lower one) was read"
+build_confidence = "high"
+expected = "green"
+notes = "Same reach caveat as test_divmod_1_model.c."
+
+[[test]]
+file = "test_one_limb_three_ways.c"
+targets = ["mpihelp_mod_1", "mpihelp_divmod_1", "mpihelp_divrem"]
+property = "For a one-limb divisor the three functions agree: mod_1's result == divmod_1's remainder; and for a normalized d, divrem's remainder, its nsize-1 quotient limbs and its return value equal divmod_1's remainder, low limbs and top limb"
+kind = "differential"
+contract = "lib/crypto/mpi/mpih-div.c:28, 171-176, 369-376 describe the same division; mpi-div.c:114-129 and mpi-pow.c:92 choose between them by operand shape only"
+would_catch = "a defect in one path the others do not share (divrem's n1 >= d pre-subtraction at mpih-div.c:213-216 against divmod_1's r >= divisor_limb test at 506-509)"
+build_confidence = "high"
+expected = "green"
+notes = "Kernel against kernel: uses none of the harness's reference arithmetic, so it stays meaningful if a ref_ function in common.h turns out to be mistyped."
+
+[[test]]
+file = "test_one_limb_preinv.c"
+targets = ["mpihelp_mod_1", "mpihelp_divmod_1", "UDIV_QRNND_PREINV"]
+property = "Built with UDIV_TIME > 2*UMUL_TIME + 6 (the pre-inverted-divisor branches, mpih-div.c:48-120 and 398-468), mod_1 and divmod_1 (separate and in place) still give N mod d and floor(N/d) for N of 2..66 limbs and any non-zero d"
+kind = "differential"
+contract = "lib/crypto/mpi/mpih-div.c:40-49 (the branch is a speed choice), 28-38, 369-376; mpi-internal.h:102-107"
+would_catch = "a wrong inverse (mpih-div.c:64-68); UDIV_QRNND_PREINV's correction steps one short; the 2^63 special case; limb alignment in the normalizing loop"
+build_confidence = "high"
+expected = "green"
+notes = "CONFIGURATION: these branches never run on x86-64 kernels; they do on MIPS64 (longlong.h:681-682, the values used here), Alpha and 32-bit CPUs with a slow divide. A red result is a bug for those architectures, reproduced with the generic umul_ppmm."
+
+[[test]]
+file = "test_limb_primitives.c"
+targets = ["umul_ppmm", "udiv_qrnnd", "add_ssaaaa", "sub_ddmmss", "UDIV_QRNND_PREINV"]
+property = "The generic two-limb macros mpih-div.c is built from, invoked with the argument aliasing mpih-div.c uses, equal 128-bit arithmetic; the inverse computed as at mpih-div.c:64-68 is the documented DI; UDIV_QRNND_PREINV gives the same q, r as udiv_qrnnd"
+kind = "differential"
+contract = "lib/crypto/mpi/longlong.h:50-88 (items 1, 3, 7, 8); lib/crypto/mpi/mpi-internal.h:102-107"
+would_catch = "a lost carry between umul_ppmm's half-limb products; a missing second correction in __udiv_qrnnd_c; an argument read after an aliased output was written"
+build_confidence = "high"
+expected = "green"
+notes = "A localizer: read it next to any red division test. Preconditions built into the generator: d has its top bit set, high numerator drawn in 0..d-1."
+
+[[suspect]]
+where = "lib/crypto/mpi/mpi-div.c:61-197 (mpi_tdiv_qr) with lib/crypto/mpi/mpih-div.c:195-202"
+why = "mpihelp_divrem's `case 0` deliberately executes 1 / dsize and says \"existing clients of this function have been modified not to call it with dsize == 0\", but mpi_tdiv_qr does not reject den->nlimbs == 0: with dsize == 0 it does not take the early return (qsize = nsize + 1 > 0), reads dp[dsize - 1] = dp[-1] at mpi-div.c:146 (den->d is NULL after mpi_alloc(0)), and otherwise reaches mpihelp_divrem(..., dsize = 0). mpi_powm guards its own modulus (mpi-pow.c:51-52: -EINVAL when msize is 0); the exported mpi_mulm / mpi_addm / mpi_subm, which go through mpi_tdiv_r / mpi_mod, do not. From reading, the in-tree users cannot get there: crypto/rsa.c runs mpi_powm on key->p before mpi_mulm and checks the payload against key->n before mpi_addm. So this is a missing -EINVAL in an exported helper, not a reachable crash in v7.4-rc2."
+test = ""
+confidence = "low"
+review = "R2-06: the reading holds (mpi-div.c:85-86 lets dsize == 0 through, 114 does not catch it, 146 reads dp[-1], 197 passes dsize 0 on; rsa.c:91-107 cannot get there, as written above). Left without a test on purpose: it is in mpi-div.c, not in this module's translation unit (it would need mpiutil.c and an allocator shim), and a test that passes a zero-limb divisor is red by construction for an input no in-tree caller produces."
+
+[[skipped]]
+what = "mpihelp_divrem with dsize == 0; mpihelp_mod_1 / mpihelp_divmod_1 with divisor_limb == 0"
+why = "Outside the contract (division by zero): dsize == 0 executes 1 / dsize on purpose (mpih-div.c:195-202), and a zero limb makes count_leading_zeros return 64, after which the functions shift by 64. The tests never draw them; whether a caller can pass them is a question for mpi-div.c (see the suspect)."
+
+[[skipped]]
+what = "mpihelp_divrem with a divisor whose top bit is clear"
+why = "Precondition 1 (mpih-div.c:180); both callers shift the divisor first (mpi-div.c:146-164, mpi-pow.c:68-79). With longlong.h's generic udiv_qrnnd an unnormalized one-limb divisor is not merely slow but wrong, so drawing it would only produce artifacts."
+
+[[skipped]]
+what = "mpihelp_divrem with qextra > 0 and the quotient overlapping the dividend"
+why = "The comment's overlap rule (precondition 2) does not say where a quotient longer than nsize - dsize limbs may go, and no caller passes qextra != 0; test_divrem_qextra.c uses a separate quotient block."
+
+[[skipped]]
+what = "The assembly variants of umul_ppmm / udiv_qrnnd / add_ssaaaa / sub_ddmmss in longlong.h"
+why = "None applies to x86-64 with 64-bit limbs, and they cannot be assembled here; only the generic C versions (the ones an x86-64 kernel uses) are tested."
+
+[[skipped]]
+what = "mpihelp_cmp, mpihelp_add_n, mpihelp_sub_n, mpihelp_submul_1 as functions in their own right"
+why = "Siblings of the target, compiled in because mpihelp_divrem calls them; they are exercised through it (dsize >= 3) but have their own files and are not this module's assignment."
+
+[review]
+agent = "R2-06"
+started = "2026-11-30T18:32"
+finished = "2026-11-30T18:43"
+build_fixes = []
+property_fixes = []
+removed = []
+added = []
+build_confidence = "high"        # the module as a whole; nothing needed changing
+open_risks = [
+  "nothing was compiled: the include chain was followed by reading only. common.h -> tools/include linux/{types,kernel}.h (-> build_bug, compiler, compiler_types, compiler-context-analysis, compiler-gcc, math, panic, container_of) -> mpih-div.c -> mpi-internal.h -> tools linux/{module,string}.h, shim linux/{slab,mpi}.h, system linux/errno.h -> longlong.h -> shim linux/count_zeros.h. <asm/types.h>, <asm/posix_types.h> and <linux/errno.h> come from the system (/usr/include/x86_64-linux-gnu/asm, linux-libc-dev); the system asm/bitsperlong.h then picks up tools/include/asm-generic/bitsperlong.h, which agrees (64 == 64). A machine without linux-libc-dev breaks all nine tests the same way",
+  "longlong.h is included four times in one translation unit without a guard: every definition that is repeated is token-identical or under #if !defined (checked: __BITS4, __ll_*, __CLOBBER_CC, __udiv_qrnnd_c repeat identically; __MPN, __umulsidi3, add_ssaaaa, sub_ddmmss, umul_ppmm, udiv_qrnnd, UDIV_NEEDS_NORMALIZATION are guarded). No CPU block applies to x86-64, so UMUL_TIME / UDIV_TIME come only from mpih-div.c or from test_one_limb_preinv.c",
+  "reach, not correctness: test_divrem_qextra.c (no caller passes qextra != 0), test_divmod_1_model.c, test_divmod_1_inplace.c and test_divrem_model.c (mpi_tdiv_qr's only caller passes quot == NULL) and test_one_limb_preinv.c (branches dead on x86-64) cover code no x86-64 in-tree path runs; a red result there is a defect against the function's comment, to be reported as such. test_divrem_overlap.c, test_mod_1_model.c and the divrem leg of test_one_limb_three_ways.c are the reachable layouts",
+  "the one [[suspect]] (mpi_tdiv_qr with a zero-limb divisor) stands at low confidence and has no test: it is in mpi-div.c, outside the files this module compiles, and unreachable from crypto/rsa.c by reading",
+  "all nine are expected green: the code is GMP's mpn_divrem / mpn_divmod_1 and the oracles are independent (schoolbook __int128 multiplication, Horner division), so a red test should first be read against test_limb_primitives.c and then against the harness",
+]

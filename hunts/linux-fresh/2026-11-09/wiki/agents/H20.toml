@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H20"
+parent = "lead"
+started = "2026-11-09T20:01"
+finished = "2026-11-09T20:39"
+status = "stopped early: 1 of 3 modules done"
+stop_reason = "the session was interrupted while reading net/phonet (second draw); no tests were written for it and its claim was released"
+rule_notes = "one accidental empty 'python3 -' invocation (empty stdin, ran nothing) and one pick.py call from the wrong directory (file not found, no draw); the only real draws are the two below"
+
+[[pick]]
+draw = ["lib/raid/raid6/loongarch", "drivers/gpu/drm/nouveau/nvkm/engine/msvld", "drivers/iio", "drivers/dma/amd/ae4dma", "tools/testing/selftests/intel_pstate"]
+chosen = "drivers/iio"
+skipped = [
+  { path = "lib/raid/raid6/loongarch", why = "LoongArch LSX/LASX inline assembly only, no C logic that runs on x86" },
+  { path = "drivers/gpu/drm/nouveau/nvkm/engine/msvld", why = "device-register glue only: falcon descriptors and two register writes" },
+]
+
+[[pick]]
+draw = ["net/phonet", "drivers/s390/block", "drivers/crypto/intel/qat/qat_dh895xccvf", "arch/mips/rb532", "arch/powerpc/platforms/cell/spufs"]
+chosen = "net/phonet (claimed, then released: no tests written)"
+skipped = []

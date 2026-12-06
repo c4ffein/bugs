@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "tools/counter"
+slug = "tools__counter"
+agent = "H21"
+claimed_at = "2026-11-09T20:27"
+draw = ["tools/counter", "arch/x86/platform/efi", "drivers/gpu/drm/amd/display/dc/irq/dcn31", "drivers/mmc/core", "drivers/block"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Userspace examples for the counter chardev: counter_example (fixed watches, no input) and counter_watch_events, which parses -n/-l/-w options (watch sub-options via getsubopt) into struct counter_watch entries, adds them by ioctl and prints events."
+include_strategy = "include-the-.c: counter_watch_events.c #included with main renamed and open/ioctl/read/close macro-redirected to fakes (all system headers included first); include paths mirror tools/counter/Makefile (-D_GNU_SOURCE, tools/include, include/linux/counter.h symlinked at build time to the uapi header)."
+
+[[file]]
+path = "tools/counter/counter_watch_events.c"
+functions = ["main (option parsing, watch building, event loop)", "print_watch", "print_usage"]
+loc = 411
+
+[[file]]
+path = "tools/counter/counter_example.c"
+functions = ["main"]
+loc = 92
+
+[[test]]
+file = "test_watch_parse_model.c"
+targets = ["counter_watch_events main: getopt two-pass, getsubopt watch parsing"]
+property = "for valid -w specs (any order, repeats: last wins, leading zeros/+), -n/--device-num, -d, stray words: exit 0, opens /dev/counter<n>, one watch per -w equal to the model (or the documented default), all adds before a single enable"
+kind = "model"
+bug_classes = ["parse-error", "getopt-state", "off-by-one"]
+shims = ["open/ioctl/read/close fakes"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_watch_value_range.c"
+targets = ["chan=/id=/parent= and -n conversion"]
+property = "a value that does not fit the __u8 field (>=256, negative) or is not a number is refused (non-zero exit, no watch) or stored exactly; -n likewise opens exactly /dev/counter<n> or refuses"
+kind = "boundary"
+bug_classes = ["silent-truncation", "missing-validation"]
+shims = ["open/ioctl/read/close fakes"]
+build_confidence = "medium"
+expected = "red?"
+notes = "expected red: strtoul results are assigned to __u8 fields / int without range checks, and errno is only nonzero for ERANGE, so chan=256 watches channel 0, chan=abc or chan= watches channel 0, -n 4294967296 opens /dev/counter0"
+
+[[test]]
+file = "test_watch_robust.c"
+targets = ["counter_watch_events main"]
+property = "arbitrary argv (known/unknown/grouped flags, -w strings from sub-option fragments and junk), device present or not: no ASan error or hang, exit 0/1, every added watch indexes the name tables in range, nothing added when open fails"
+kind = "robustness"
+bug_classes = ["oob-read", "null-deref", "hang"]
+shims = ["open/ioctl/read/close fakes"]
+build_confidence = "medium"
+expected = "green"
+
+[[suspect]]
+where = "tools/counter/counter_watch_events.c:296,309,322 (chan=/id=/parent=) and :219 (-n)"
+why = "strtoul result stored into __u8 channel/id/parent (and int dev_num) with no range check; the errno test never fires for non-numeric input (strtoul returns 0 without setting errno) and errno is never reset before the call. A typo or out-of-range value silently watches a different channel/component than requested."
+test = "test_watch_value_range.c"
+
+[[skipped]]
+what = "tools/counter/counter_example.c"
+why = "no input: fixed watches, opens /dev/counter0 and loops; nothing for a generator to vary"
+
+[[skipped]]
+what = "event loop printing (counter_event_type_name[event_data.watch.event])"
+why = "the index comes from the kernel echoing a registered watch, which the tool built from its own tables; exercised (valid values only) by the model test's one event"

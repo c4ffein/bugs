@@ -1,0 +1,180 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "net/xfrm"
+slug = "net__xfrm"
+agent = "H15"
+claimed_at = "2026-11-09T19:56"
+draw = ["net/xfrm", "tools/testing/selftests/kexec", "drivers/tee/optee", "arch/sh/cchips/hd6446x", "drivers/gpu/drm/nouveau/nvkm/engine/vp"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "The IPsec transform framework (SAs, policies, netlink/pfkey configuration, input/output paths, IP-TFS, compat translation): ~23.7k lines. Tested here: anti-replay (xfrm_replay.c: receiver window in legacy/bitmap/ESN modes, output sequence numbers incl. the offload paths, xfrm_init_replay), algorithm tables and lookups (xfrm_algo.c), and the policy/state hash functions (xfrm_hash.h)."
+include_strategy = "include-the-.c: each test includes net/xfrm/xfrm_replay.c, net/xfrm/xfrm_algo.c or net/xfrm/xfrm_hash.h by path (-I$(KERNEL)). <net/xfrm.h> is our shim (xfrm_state / sk_buff / xfrm_offload / xfrm_algo_desc with the kernel's field names); <linux/xfrm.h>, <linux/pfkeyv2.h> and <linux/jhash.h> are one-line shims that include the kernel's own include/uapi/linux/xfrm.h, include/uapi/linux/pfkeyv2.h and include/linux/jhash.h by path; the rest of <linux/*.h> and <crypto/*.h> are empty shims over shim/xshim.h. System <linux/types.h>; no tools/include, no -D__KERNEL__."
+
+[[file]]
+path = "net/xfrm/xfrm_replay.c"
+functions = ["xfrm_replay_seqhi", "xfrm_replay_notify", "xfrm_replay_notify_bmp", "xfrm_replay_notify_esn", "__xfrm_replay_overflow", "xfrm_replay_check_legacy", "xfrm_replay_advance", "xfrm_replay_overflow_bmp", "xfrm_replay_check_bmp", "xfrm_replay_advance_bmp", "xfrm_replay_overflow_esn", "xfrm_replay_check_esn", "xfrm_replay_check", "xfrm_replay_recheck_esn", "xfrm_replay_recheck", "xfrm_replay_advance_esn", "xfrm_replay_overflow_offload", "xfrm_replay_overflow_offload_bmp", "xfrm_replay_overflow_offload_esn", "xfrm_replay_overflow", "xfrm_init_replay"]
+loc = 799
+
+[[file]]
+path = "net/xfrm/xfrm_algo.c"
+functions = ["xfrm_find_algo", "xfrm_aalg_get_byid", "xfrm_ealg_get_byid", "xfrm_calg_get_byid", "xfrm_aalg_get_byname", "xfrm_ealg_get_byname", "xfrm_calg_get_byname", "xfrm_aead_get_byname", "xfrm_aalg_get_byidx", "xfrm_ealg_get_byidx", "xfrm_probe_algs", "xfrm_count_pfkey_auth_supported", "xfrm_count_pfkey_enc_supported"]
+loc = 841
+
+[[file]]
+path = "net/xfrm/xfrm_hash.h"
+functions = ["__xfrm4_addr_hash", "__xfrm6_addr_hash", "__xfrm4_daddr_saddr_hash", "__xfrm6_daddr_saddr_hash", "__bits2mask32", "__xfrm4_dpref_spref_hash", "__xfrm6_pref_hash", "__xfrm6_dpref_spref_hash", "__xfrm_dst_hash", "__xfrm_src_hash", "__xfrm_spi_hash", "__xfrm_seq_hash", "__idx_hash", "__sel_hash", "__addr_hash"]
+loc = 199
+
+[[file]]
+path = "net/xfrm/xfrm_compat.c"
+functions = ["xfrm_alloc_compat", "xfrm_xlate64", "xfrm_user_rcv_msg_compat", "xfrm_xlate32", "xfrm_user_policy_compat"]
+loc = 691
+notes = "assigned to sub-agent H15.a, which stopped before writing tests; untested. Its reading suspects are recorded below, marked unverified."
+
+[[test]]
+file = "test_replay_esn_model.c"
+targets = ["xfrm_replay_check_esn", "xfrm_replay_recheck_esn", "xfrm_replay_advance_esn", "xfrm_replay_seqhi", "xfrm_init_replay"]
+property = "an ESN receiver accepts a genuine packet exactly when an RFC 4303 model receiver does (above the top, or inside the window and not yet accepted), never accepts one twice, and its 64-bit top tracks the model's; traffic: fresh/late/duplicate packets from a fresh SA or a userspace-set state near a 2^32 boundary; the high half is inferred and checked as the ICV would"
+kind = "model"
+bug_classes = ["replay-accepted", "false-drop", "bitmap-index"]
+shims = ["xfrm_state", "km_state_notify", "mod_timer", "xfrm_audit_*"]
+build_confidence = "medium"
+expected = "red?"
+notes = "red expected for windows that are not a power of two (see suspect); shrinks to e.g. window 3, packets 1, 1"
+
+[[test]]
+file = "test_replay_bmp_model.c"
+targets = ["xfrm_replay_check_bmp", "xfrm_replay_advance_bmp", "xfrm_init_replay"]
+property = "same receiver model, 32-bit bitmap mode (replay_esn without the ESN flag)"
+kind = "model"
+bug_classes = ["replay-accepted", "bitmap-index"]
+shims = ["xfrm_state"]
+build_confidence = "medium"
+expected = "red?"
+notes = "red expected for non-power-of-two windows starting from seq 0"
+
+[[test]]
+file = "test_replay_legacy_model.c"
+targets = ["xfrm_replay_check_legacy", "xfrm_replay_advance"]
+property = "same receiver model, legacy 32-bit window (w <= 32)"
+kind = "model"
+bug_classes = ["replay-accepted", "shift-overflow"]
+shims = ["xfrm_state"]
+build_confidence = "medium"
+expected = "green"
+notes = "control for the two bitmap modes"
+
+[[test]]
+file = "test_replay_seqhi.c"
+targets = ["xfrm_replay_seqhi"]
+property = "the inferred high half equals the true one for every s in [T - w + 1, T - w + 2^32] (RFC 4303 A2.2); 0 without ESN"
+kind = "contract"
+bug_classes = ["off-by-one", "wraparound"]
+shims = ["xfrm_state"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_replay_overflow.c"
+targets = ["__xfrm_replay_overflow", "xfrm_replay_overflow_bmp", "xfrm_replay_overflow_esn"]
+property = "output sequence numbers are handed out consecutively (64-bit for ESN), wrap only with OSEQ_MAY_WRAP (non-ESN), and an exhausted space returns -EOVERFLOW leaving the counters unchanged; no replay protection -> counters untouched"
+kind = "model"
+bug_classes = ["sequence-reuse", "wraparound"]
+shims = ["xfrm_state", "sk_buff cb"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_replay_offload_diff.c"
+targets = ["xfrm_replay_overflow_offload", "xfrm_replay_overflow_offload_bmp", "xfrm_replay_overflow_offload_esn"]
+property = "differential: an offloaded skb with gso_segs N (or non-GSO, N=1) ends in the same counter state as N plain calls and carries the plain first sequence number; a failed call (-EOVERFLOW) leaves the counters as they were"
+kind = "differential"
+bug_classes = ["sequence-reuse", "state-corruption-on-error"]
+shims = ["xfrm_offload", "skb_is_gso", "skb_shinfo"]
+build_confidence = "medium"
+expected = "red?"
+notes = "built with -DCONFIG_XFRM_OFFLOAD (in the file); gso_segs drawn >= 1 (gso_segs 0 not tested: whether it can reach here is a separate question)"
+
+[[test]]
+file = "test_replay_init.c"
+targets = ["xfrm_init_replay", "xfrm_replay_check", "xfrm_replay_recheck", "xfrm_replay_advance"]
+property = "xfrm_init_replay accepts/refuses per its rules and picks LEGACY/BMP/ESN; for every accepted state the receiver never indexes the bitmap beyond bmp_len words (exact-size allocation, ASan)"
+kind = "contract"
+bug_classes = ["oob-read", "oob-write"]
+shims = ["netlink_ext_ack"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_algo_lookup.c"
+targets = ["xfrm_aalg_get_byname", "xfrm_ealg_get_byname", "xfrm_calg_get_byname", "xfrm_aead_get_byname", "xfrm_aalg_get_byid", "xfrm_ealg_get_byid", "xfrm_calg_get_byid", "xfrm_aalg_get_byidx", "xfrm_ealg_get_byidx", "xfrm_probe_algs", "xfrm_count_pfkey_auth_supported", "xfrm_count_pfkey_enc_supported"]
+property = "lookups return the first matching entry when available (after probe) else NULL; byidx is &list[i] or NULL; after probe_algs every available bit equals the crypto API's answer and the pfkey counts match"
+kind = "model"
+bug_classes = ["wrong-result", "stale-cache"]
+shims = ["crypto_has_aead/ahash/skcipher/acomp (drawn availability)"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_algo_table.c"
+targets = ["aalg_list", "ealg_list", "calg_list", "aead_list"]
+property = "every entry is reachable by its name and compat alias (no shadowing), every pfkey-supported entry has a non-zero SADB id that resolves to itself, descriptor sanity (minbits <= maxbits, icv trunc <= full, aead icv in {64,96,128}, blockbits multiple of 8)"
+kind = "contract"
+bug_classes = ["table-shadowing", "wrong-table-entry"]
+shims = ["crypto_has_*"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_hash_selector.c"
+targets = ["__sel_hash", "__addr_hash", "__xfrm6_pref_hash", "__xfrm4_dpref_spref_hash", "__xfrm_dst_hash", "__xfrm_src_hash", "__xfrm_spi_hash", "__xfrm_seq_hash", "__idx_hash"]
+property = "a policy filed by __sel_hash and any packet matching its selector looked up by __addr_hash land in the same bucket (prefixes >= thresholds), shorter selectors get the hmask+1 sentinel, all other hashes are <= hmask, no read past the 16-byte address for thresholds <= 128"
+kind = "contract"
+bug_classes = ["lookup-miss", "oob-read"]
+shims = ["jhash (kernel's own header)"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[suspect]]
+where = "net/xfrm/xfrm_replay.c:236, 268, 489, 564 (pos = (replay_esn->seq - 1) % replay_esn->replay_window)"
+why = "the bit of a sequence number is ((low32 - 1) mod 2^32) mod w; when w does not divide 2^32 (any window that is not a power of two, which xfrm_init_replay accepts) the mapping jumps between low32 = 0 and 1. A fresh SA (seq 0) records its first packet's bit at (0xFFFFFFFF % w + diff) % w but later checks (s - 1) % w, so one duplicate of the first packet inside the window is accepted; in ESN mode the same happens at every 2^32 subspace boundary (and stale bits can cause false drops)"
+test = "test_replay_esn_model.c, test_replay_bmp_model.c"
+
+[[suspect]]
+where = "net/xfrm/xfrm_replay.c:717-730 (xfrm_replay_overflow_offload_esn)"
+why = "on 64-bit exhaustion it does replay_esn->oseq-- although replay_esn->oseq still holds the old value (only the local copy advanced), so the failed call moves oseq back by one and the next packet reuses an already-sent sequence number; the non-offload path restores the counters exactly"
+test = "test_replay_offload_diff.c"
+
+[[suspect]]
+where = "net/xfrm/xfrm_compat.c:432-438 (xfrm_attr_cpy32)"
+why = "UNVERIFIED, from H15.a's reading: pos advances by nla_attr_size(payload), not NLA_ALIGN of it, so after an attribute whose payload is not a multiple of 4 the next 64-bit attribute is placed unaligned"
+test = "none"
+
+[[suspect]]
+where = "net/xfrm/xfrm_compat.c:466-476 (xfrm_xlate32_attr)"
+why = "UNVERIFIED, from H15.a's reading (H15 confirmed the code shape): for XFRMA_SA / XFRMA_POLICY the translated attribute is written and then the raw attribute is written again by the trailing return xfrm_attr_cpy32(..., nla_len, nla_len)"
+test = "none"
+
+[[suspect]]
+where = "net/xfrm/xfrm_compat.c:74-229"
+why = "UNVERIFIED, from H15.a's reading: no compat entries for XFRM_MSG_SETDEFAULT/GETDEFAULT and no XFRMA_IPTFS_* in compat_policy"
+test = "none"
+
+[[skipped]]
+what = "net/xfrm/xfrm_compat.c"
+why = "sub-agent H15.a stopped before writing tests; its unused shims (including a copy of xfrm_user.c tables) were removed by H15"
+
+[[skipped]]
+what = "xfrm_state.c, xfrm_policy.c, xfrm_user.c, xfrm_input.c, xfrm_output.c, xfrm_iptfs.c, xfrm_device.c, xfrm_interface_*.c, espintcp.c, xfrm_ipcomp.c, xfrm_nat_keepalive.c, *_bpf.c, xfrm_proc.c, xfrm_sysctl.c"
+why = "time: each needs a large skb/netns/RCU/crypto shim; xfrm_iptfs.c (2.8k lines of reassembly over skbs) and xfrm_user.c (netlink parsing) are the best next targets"
+
+[[skipped]]
+what = "xfrm_hash.c (xfrm_hash_alloc / xfrm_hash_free)"
+why = "allocator glue only"

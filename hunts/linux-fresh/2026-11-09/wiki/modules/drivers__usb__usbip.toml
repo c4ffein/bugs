@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/usb/usbip"
+slug = "drivers__usb__usbip"
+agent = "H01"
+claimed_at = "2026-11-09T19:30"
+draw = ["drivers/usb/usbip", "net/ceph", "arch/mips/mm", "drivers/acpi", "drivers/iio/multiplexer"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "USB/IP: exports USB devices over TCP (stub = server, vhci = client HCD, vudc = gadget-side server). Tests cover only the shared protocol core (usbip_common.c: PDU pack/unpack, endian conversion, socket receive, iso descriptors and padding, data-stage receive; usbip_event.c: the event queue)."
+include_strategy = "include-the-.c with per-part shims: tests are test_<part>_*.c, the Makefile puts only shim/<part>/ on the path, then $(KERNEL)/drivers/usb/usbip (the kernel's own usbip_common.h is used as is). shim/common/kshim.h holds types, a fake socket over a byte buffer with drawn chunking, a fail-at-N allocator and a recording workqueue; uapi/linux/usbip.h is the kernel's, through a computed include (KHDR_UAPI_USBIP)."
+
+[[file]]
+path = "drivers/usb/usbip/usbip_common.c"
+functions = ["usbip_recv", "urb_to_usbip", "usbip_to_urb", "usbip_pack_pdu", "usbip_header_correct_endian", "usbip_alloc_iso_desc_pdu", "usbip_recv_iso", "usbip_pad_iso", "usbip_recv_xbuff"]
+loc = 920
+
+[[file]]
+path = "drivers/usb/usbip/usbip_event.c"
+functions = ["usbip_start_eh", "usbip_event_add", "usbip_event_happened", "usbip_in_eh", "event_handler", "get_event"]
+loc = 196
+
+[[test]]
+file = "test_common_endian.c"
+targets = ["usbip_header_correct_endian"]
+property = "send then receive restores the 48-byte header for all commands; on the wire, basic header and command fields are big-endian at their offsets; unknown commands touch only the basic header"
+kind = "roundtrip"
+bug_classes = ["wrong-result", "missing-conversion"]
+shims = ["byteorder"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_common_pack.c"
+targets = ["usbip_pack_pdu", "urb_to_usbip", "usbip_to_urb"]
+property = "CMD_SUBMIT fields survive the wire, flags come back restricted to mapped bits minus URB_NO_TRANSFER_DMA_MAP; flag maps are inverse; RET_SUBMIT number_of_packets is kept when 0..submitted and clamped to 0 otherwise; unknown commands leave the URB alone"
+kind = "roundtrip"
+bug_classes = ["wrong-result", "oob-write (clamp)"]
+shims = ["struct urb subset"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_common_recv.c"
+targets = ["usbip_recv"]
+property = "-EINVAL on NULL/0 without socket calls; with enough bytes returns size and exact data under any chunking; never consumes or asks for more than size; EOF -> 0, error -> the error, never a short positive count"
+kind = "contract"
+bug_classes = ["short-read", "over-read"]
+shims = ["sock_recvmsg fake"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_common_recv_iso.c"
+targets = ["usbip_recv_iso"]
+property = "non-iso -> 0; bad np -> -EPROTO, np zeroed, no read; short stream -> -EPIPE with a TCP event; on success each frame actual_length <= buffer and the exact 64-bit sum equals actual_length; descriptors past np never written"
+kind = "robustness"
+bug_classes = ["oob-write", "integer-overflow"]
+shims = ["sock_recvmsg fake", "kzalloc_objs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "test_sum_wrap builds 1024 frames of ~4 MiB summing to 2^32 + actual_length: the u32 total_length wraps and the check passes; expected red on the sum assert (in-bounds, consistency only). Other runs expected green."
+
+[[test]]
+file = "test_common_iso_roundtrip.c"
+targets = ["usbip_alloc_iso_desc_pdu", "usbip_recv_iso"]
+property = "sender buffer is np*16 big-endian descriptors (offset, length, actual, status); a same-shaped receiver gets identical frames; allocation failure returns NULL and leaves *bufflen"
+kind = "roundtrip"
+bug_classes = ["wrong-result"]
+shims = ["fail-at-N kzalloc"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_common_pad_iso.c"
+targets = ["usbip_pad_iso"]
+property = "differential vs a model: packed frames land at their offsets for valid increasing layouts; also with frame 0 at a non-zero offset; arbitrary descriptors never access outside the buffer (ASan); no-op cases leave the buffer alone"
+kind = "differential"
+bug_classes = ["wrong-result", "oob-read", "oob-write"]
+shims = []
+build_confidence = "medium"
+expected = "red?"
+notes = "test_layout_first_offset expected red: the loop stops at i > 0, so frame 0 is never moved to a non-zero offset. Whether such layouts happen in practice is open."
+
+[[test]]
+file = "test_common_iso_bounds.c"
+targets = ["usbip_recv_iso", "usbip_pad_iso"]
+property = "for wire descriptors the receive path accepts: server side every [offset, offset+length) is inside the buffer; client side after pad_iso every [offset, offset+actual_length) is inside"
+kind = "robustness"
+bug_classes = ["oob-read", "oob-write (downstream HCD / class driver)"]
+shims = ["sock_recvmsg fake"]
+build_confidence = "medium"
+expected = "red?"
+notes = "recv_iso validates actual_length only, never offset or length; pad_iso validates offsets only for frames it moves. A red here is a missing-validation finding, and its real impact depends on the consumer."
+
+[[test]]
+file = "test_common_recv_xbuff.c"
+targets = ["usbip_recv_xbuff"]
+property = "direction gate per side; size <= 0 -> 0; size > buffer -> -EPIPE plus event, nothing read; with enough data returns size with exact data in the linear buffer or SG entries in order, no SG overrun; short stream -> -EPIPE plus event"
+kind = "contract"
+bug_classes = ["oob-write", "short-read"]
+shims = ["scatterlist array", "sock_recvmsg fake"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_common_event.c"
+targets = ["usbip_event_add", "event_handler", "usbip_event_happened", "usbip_in_eh"]
+property = "state machine vs a model: event words match, the queue holds each device once in FIFO order, every device with pending handler bits is queued, handler ops run shutdown/reset/unusable in order, in_eh holds after the worker ran"
+kind = "model"
+bug_classes = ["lost-event", "error-path"]
+shims = ["fail-at-N kmalloc", "recording queue_work"]
+build_confidence = "medium"
+expected = "red?"
+notes = "plain run expected green. In the failable run, the GFP_ATOMIC entry allocation fails after set_event: bits stay pending, nothing is queued, and usbip_stop_eh would wait on them. Expected red on pending_queued."
+
+[[suspect]]
+where = "drivers/usb/usbip/usbip_common.c usbip_recv_iso (u32 total_length)"
+why = "the sum of up to 1024 per-frame actual_lengths (each up to transfer_buffer_length) can wrap a u32 and so match actual_length"
+test = "test_common_recv_iso.c"
+
+[[suspect]]
+where = "drivers/usb/usbip/usbip_common.c usbip_recv_iso / usbip_pad_iso"
+why = "wire iso offsets and lengths are never range-checked on receive; pad_iso checks only the frames it moves, and frame 0 is never moved"
+test = "test_common_iso_bounds.c"
+
+[[suspect]]
+where = "drivers/usb/usbip/usbip_event.c usbip_event_add"
+why = "if the kmalloc fails, the event bits are set but the device is not queued, so the event is lost until another event_add"
+test = "test_common_event.c"
+
+[[skipped]]
+what = "stub_*.c, vhci_*.c, vudc_*.c"
+why = "not covered. Sub-agents H01.a and H01.b stopped before writing tests, H01.c could not start (concurrent sub-agent limit), and H01 did not continue on them."
+
+[[skipped]]
+what = "usbip_common.c usbip_dump_* debug printers"
+why = "debug output only"

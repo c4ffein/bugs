@@ -1,0 +1,320 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "tools/lib/api"
+slug = "tools__lib__api"
+agent = "H24"
+claimed_at = "2026-11-09T20:04"
+draw = ["tools/lib/api", "drivers/clk/davinci", "sound/drivers/vx", "drivers/gpu/drm/verisilicon", "tools/testing/selftests/net/mptcp"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "perf's libapi: a buffered fd reader (io.h), a getdents64 directory reader (io_dir.h), a pollfd array (fd/array.c), sysfs/procfs/mount-point helpers (fs/fs.c, fs/cgroup.c) and tracefs path helpers (fs/tracing_path.c). Plain userspace code, so it is tested on real files, pipes and directories under a per-run /tmp scratch dir."
+include_strategy = "include-the-.c: each test #includes io.h / io_dir.h / fd/array.c / fs/fs.c / fs/cgroup.c / fs/tracing_path.c straight from the checkout (-I tools/lib/api -I tools/include, -D_GNU_SOURCE -D_LARGEFILE64_SOURCE). No -D__KERNEL__ (userspace code). /proc/mounts is redirected for fs.c/cgroup.c by #define fopen before the include (a shim, no kernel code copied). str_error_r is shimmed in test_tracing_path.c (tools/lib/str_error_r.c needs its own TU)."
+
+[[file]]
+path = "tools/lib/api/io.h"
+functions = ["io__init", "io__fill_buffer", "io__get_char", "io__get_hex", "io__get_dec", "io__getdelim", "io__getline"]
+loc = 201
+
+[[file]]
+path = "tools/lib/api/io_dir.h"
+functions = ["io_dir__init", "io_dir__rewinddir", "io_dir__readdir", "io_dir__is_dir"]
+loc = 105
+
+[[file]]
+path = "tools/lib/api/fd/array.c"
+functions = ["fdarray__init", "fdarray__grow", "fdarray__new", "fdarray__exit", "fdarray__delete", "fdarray__add", "fdarray__dup_entry_from", "fdarray__filter", "fdarray__poll", "fdarray__fprintf"]
+loc = 162
+
+[[test]]
+file = "test_io_get_char.c"
+targets = ["io__get_char", "io__fill_buffer"]
+property = "reading a file of arbitrary bytes with any buffer size returns each byte as its unsigned value, then -1 with io->eof set (fgetc semantics, as the comment claims)"
+kind = "contract"
+bug_classes = ["sign-extension", "premature-eof"]
+shims = []
+build_confidence = "high"
+expected = "red?"
+notes = "io__get_char returns *io->data++ from a `char *`: on x86 any byte >= 0x80 comes back negative, i.e. as EOF/error for every caller testing ch < 0."
+
+[[test]]
+file = "test_io_getdelim.c"
+targets = ["io__getdelim", "io__getline"]
+property = "successive io__getdelim calls split a 7-bit file into exactly the model's delimiter-terminated records (return == *line_len_out == record length, NUL-terminated), then return 0; concatenation gives the file back"
+kind = "model"
+bug_classes = ["off-by-one", "buffer-boundary", "realloc"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "content mapped to 0..127 so the signed-char issue does not mask the staging-buffer logic; delim drawn in 0..127 (NUL included)"
+
+[[test]]
+file = "test_io_get_num.c"
+targets = ["io__get_hex", "io__get_dec", "io__get_char"]
+property = "io__get_hex/io__get_dec parse any u64 (leading zeros, upper/lower hex), return the terminator (or -1 at EOF), -2 on a non-digit first char, -1 on empty input, keep the low 64 bits on overflow (hex), and leave the stream right after the terminator"
+kind = "contract"
+bug_classes = ["overflow", "off-by-one", "stream-position"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_io_timeout.c"
+targets = ["io__fill_buffer"]
+property = "with timeout_ms set, a pipe with data and a closed writer is read exactly then EOF; an idle pipe with an open writer gives -1, eof and errno ETIMEDOUT"
+kind = "contract"
+bug_classes = ["poll-handling"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "each idle case waits up to 30 ms; 300 cases"
+
+[[test]]
+file = "test_io_dir.c"
+targets = ["io_dir__init", "io_dir__readdir", "io_dir__rewinddir", "io_dir__is_dir"]
+property = "io_dir__readdir returns every created entry exactly once plus '.' and '..', is_dir matches what was created, and after rewinddir a second pass returns the same set"
+kind = "differential"
+bug_classes = ["oob-read", "record-walk", "rewind"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "names up to NAME_MAX (255) make getdents64 records close to the 4-entry buffer size; up to 48 entries"
+
+[[test]]
+file = "test_fdarray_model.c"
+targets = ["fdarray__new", "fdarray__init", "fdarray__add", "fdarray__dup_entry_from", "fdarray__grow", "fdarray__filter", "fdarray__fprintf", "fdarray__available_entries", "fdarray__exit", "fdarray__delete"]
+property = "random add/dup(other and self)/grow/revents/priv/filter/fprintf sequences keep nr, nr_alloc, every entry and priv equal to a plain-array model; filter's return and destructor calls match the model; fprintf prints '<nr> [ fds ]' and returns its length"
+kind = "model"
+bug_classes = ["realloc-stale-pointer", "off-by-one", "wrong-count"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "nr_autogrow >= 1 here; the 0 case is test_fdarray_autogrow_zero.c"
+
+[[test]]
+file = "test_fdarray_poll_filter.c"
+targets = ["fdarray__poll", "fdarray__filter", "fdarray__add"]
+property = "on real pipes, poll counts readable/hung entries, filter(POLLERR|POLLHUP) retires exactly the hung filterable events!=0 entries (fd -1) and returns the active count, and a second poll no longer reports the retired ones"
+kind = "model"
+bug_classes = ["wrong-count", "poll-storm"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_fdarray_autogrow_zero.c"
+targets = ["fdarray__add", "fdarray__grow", "fdarray__new", "fdarray__init", "fdarray__exit"]
+property = "fdarray__add on a full array with nr_autogrow == 0 (fdarray__new(n,0), fdarray__init(fda,0), or an array reused after fdarray__exit) returns an error or a valid position, never writes past the allocation"
+kind = "boundary"
+bug_classes = ["heap-overflow"]
+shims = []
+build_confidence = "high"
+expected = "red?"
+notes = "grow(fda, 0) returns 0 without adding room, then add writes entries[nr]. perf itself always passes 64; the bug needs nr_autogrow 0, which fdarray__exit sets."
+
+[[test]]
+file = "test_fdarray_dup_pos.c"
+targets = ["fdarray__dup_entry_from"]
+property = "fdarray__dup_entry_from returns -EINVAL and leaves the destination untouched for every pos outside [0, from->nr), negative included"
+kind = "boundary"
+bug_classes = ["oob-read", "missing-check"]
+shims = []
+build_confidence = "high"
+expected = "red?"
+notes = "only pos >= from->nr is checked; perf callers pass valid positions, so this is an API-contract finding"
+
+[[suspect]]
+where = "tools/lib/api/io.h:89 (io__get_char)"
+why = "returns *io->data++ through a plain char*: bytes >= 0x80 sign-extend to negative values that every caller treats as EOF/error; the comment promises fgetc semantics"
+test = "test_io_get_char.c"
+
+[[suspect]]
+where = "tools/lib/api/fd/array.c:76 (fdarray__add)"
+why = "with nr_autogrow == 0 a full array is 'grown' by 0 and entries[nr] is written out of bounds; fdarray__exit leaves nr_autogrow 0"
+test = "test_fdarray_autogrow_zero.c"
+
+[[suspect]]
+where = "tools/lib/api/fd/array.c:94 (fdarray__dup_entry_from)"
+why = "negative pos is not rejected: out-of-bounds read of from->entries / from->priv"
+test = "test_fdarray_dup_pos.c"
+
+[[file]]
+path = "tools/lib/api/fs/fs.c"
+functions = ["fs__read_mounts", "fs__check_mounts", "fs__env_override", "fs__init_once", "mount_overload", "fs__mount", "filename__read_int", "filename__read_ull", "filename__read_xll", "filename__read_str", "filename__write_int", "procfs__read_str", "sysfs__read_int", "sysfs__read_ull", "sysfs__read_xll", "sysfs__read_str", "sysfs__read_bool", "sysctl__read_int", "sysfs__write_int"]
+loc = 515
+
+[[file]]
+path = "tools/lib/api/fs/cgroup.c"
+functions = ["cgroupfs_find_mountpoint"]
+loc = 107
+
+[[file]]
+path = "tools/lib/api/fs/tracing_path.c"
+functions = ["get_tracing_file", "get_events_file", "tracing_events__scandir_alphasort", "tracing_path__strerror_open_tp", "tracing_path_mount"]
+loc = 178
+
+[[test]]
+file = "test_fs_read_str.c"
+targets = ["filename__read_str", "sysfs__read_str", "procfs__read_str"]
+property = "for arbitrary file bytes, read_str returns err 0, *sizep == file size and the exact bytes + NUL (through filename__, sysfs__ and procfs__ entry points; SYSFS_PATH/PROCFS_PATH = scratch dir)"
+kind = "roundtrip"
+bug_classes = ["sign-extension", "truncation"]
+shims = []
+build_confidence = "high"
+expected = "red?"
+notes = "io__getdelim(delim=-1) over signed chars: any byte >= 0x80 ends the read early with err 0"
+
+[[test]]
+file = "test_fs_read_str_ascii.c"
+targets = ["filename__read_str"]
+property = "same roundtrip on 7-bit content (NULs included) up to 2100 bytes; a missing file returns -ENOENT"
+kind = "roundtrip"
+bug_classes = ["buffer-boundary", "embedded-nul"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_fs_int_roundtrip.c"
+targets = ["filename__write_int", "sysfs__write_int", "filename__read_int", "sysfs__read_int", "sysctl__read_int"]
+property = "every int written by the write helpers or as sysfs prints it ('%d\\n', blanks, '+') reads back equal through all three readers; an empty file is an error"
+kind = "roundtrip"
+bug_classes = ["format", "path-building"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "writes go to a freshly truncated file: the write helpers open O_WRONLY without O_TRUNC (right for sysfs, wrong for regular files; not asserted)"
+
+[[test]]
+file = "test_fs_ull_roundtrip.c"
+targets = ["filename__read_ull", "filename__read_xll", "sysfs__read_ull", "sysfs__read_xll"]
+property = "any u64 < ULLONG_MAX printed in a notation the base accepts (dec, 0x, 0X, octal; hex with/without 0x), with blanks and newline, reads back exactly with err 0"
+kind = "roundtrip"
+bug_classes = ["base-handling"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_fs_ull_max.c"
+targets = ["filename__read_ull", "filename__read_xll"]
+property = "the outcome follows the text: 2^64-1 written out is a valid read; a number too large, or a negative number, is an error"
+kind = "boundary"
+bug_classes = ["sentinel-collision", "missing-check"]
+shims = []
+build_confidence = "high"
+expected = "red?"
+notes = "success test is only *value != ULLONG_MAX: 2^64-1 is rejected, '-2' reads as 2^64-2 with err 0. The 2^64-1 rejection may be deliberate; the negative acceptance is the stronger finding."
+
+[[test]]
+file = "test_fs_read_bool.c"
+targets = ["sysfs__read_bool"]
+property = "first byte 1/y/Y -> true, 0/n/N -> false, anything else or empty -> -1 with value untouched, missing file -> -ENOENT"
+kind = "contract"
+bug_classes = ["table"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_fs_mounts.c"
+targets = ["fs__read_mounts", "fs__init_once", "fs__env_override", "mount_overload"]
+property = "fs__read_mounts returns the first line whose type equals fs->name (false when none), even when an earlier line has a mount point longer than the %4096s field; <NAME>_PATH and PERF_<NAME>_ENVIRONMENT are honoured verbatim"
+kind = "model"
+bug_classes = ["parse-desync", "env-name"]
+shims = ["fopen(/proc/mounts) -> fmemopen of a generated table (h24_mounts.h)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "red only via the long-path branch (1 line in 8 gets 4090..4200 bytes): fscanf %4096s splits the token and the rest of the table is parsed out of step. Short-path cases are expected green."
+
+[[test]]
+file = "test_cgroup_find.c"
+targets = ["cgroupfs_find_mountpoint"]
+property = "with the cache cleared, the lookup returns the first cgroup v1 mount whose options contain subsys as a whole token, else the last cgroup2 mount seen, iff it fits in maxlen; never writes past maxlen"
+kind = "model"
+bug_classes = ["substring-match", "wrong-result"]
+shims = ["fopen(/proc/mounts) -> fmemopen (h24_mounts.h)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "generator (h24_cgroup_gen.h) mixes cpu/cpuset/cpuacct and name= options so a non-token strstr hit precedes the real token"
+
+[[test]]
+file = "test_cgroup_cache.c"
+targets = ["cgroupfs_find_mountpoint"]
+property = "the one-entry cache is transparent: each call in a sequence returns what the same lookup returns with the cache cleared (the kernel function itself is the reference)"
+kind = "differential"
+bug_classes = ["stale-cache", "truncated-key"]
+shims = ["fopen(/proc/mounts) -> fmemopen (h24_mounts.h)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "two expected failures: a not-found result cached as '' then returned as success; a 31-byte-truncated cache key answering for a longer name's prefix"
+
+[[test]]
+file = "test_cgroup_longpath.c"
+targets = ["cgroupfs_find_mountpoint"]
+property = "for mount points up to 6000 bytes, the lookup returns -1 or a path < maxlen and stays inside its buffers (stack mountpoint[PATH_MAX], cached->mountpoint[PATH_MAX])"
+kind = "robustness"
+bug_classes = ["stack-overflow", "heap-overflow"]
+shims = ["fopen(/proc/mounts) -> fmemopen (h24_mounts.h)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "strcpy of an unbounded getline field into PATH_MAX arrays; needs a mount point >= 4096 bytes in /proc/mounts"
+
+[[test]]
+file = "test_tracing_path.c"
+targets = ["get_tracing_file", "get_events_file", "tracing_events__scandir_alphasort", "tracing_path__strerror_open_tp", "tracing_path_mount"]
+property = "file names compose as <mnt>/<name> and <mnt>//events/<name>; scandir lists exactly the created events entries in order; strerror_open_tp returns 0 and NUL-terminates inside any buffer size"
+kind = "contract"
+bug_classes = ["path-building", "overflow"]
+shims = ["str_error_r (strerror into buf)", "TRACEFS_PATH env -> scratch dir"]
+build_confidence = "medium"
+expected = "green"
+notes = "the sdt_ + name==NULL + ENOENT pairing is avoided (UB: NULL to %s), see suspect"
+
+[[suspect]]
+where = "tools/lib/api/fs/fs.c:365 (filename__read_str)"
+why = "io__getdelim(..., delim=-1) with signed io__get_char: a 0xff byte equals the delim and any byte >= 0x80 reads as EOF, so sysfs/procfs content with high bytes is truncated while err == 0"
+test = "test_fs_read_str.c"
+
+[[suspect]]
+where = "tools/lib/api/fs/fs.c:326 (filename__read_ull_base)"
+why = "only *value != ULLONG_MAX decides success: valid 2^64-1 is an error, while strtoull's negation makes '-2' a silent 2^64-2"
+test = "test_fs_ull_max.c"
+
+[[suspect]]
+where = "tools/lib/api/fs/cgroup.c:80-86"
+why = "only the first strstr() hit of subsys in the options is checked; if it is not a whole token (cpuset before cpu, name=cpu) the whole line is skipped"
+test = "test_cgroup_find.c"
+
+[[suspect]]
+where = "tools/lib/api/fs/cgroup.c:27-33, 94-100"
+why = "a failed lookup caches an empty mountpoint and the next identical lookup returns 0 with ''; the cache key is strncpy'd to 31 bytes so a long name's prefix hits the long name's entry"
+test = "test_cgroup_cache.c"
+
+[[suspect]]
+where = "tools/lib/api/fs/cgroup.c:73,88,99"
+why = "strcpy of an unbounded /proc/mounts field into char[PATH_MAX] (stack) and cached->mountpoint[PATH_MAX]"
+test = "test_cgroup_longpath.c"
+
+[[suspect]]
+where = "tools/lib/api/fs/tracing_path.c:253-257"
+why = "for an sdt_ sys with name == NULL, name is passed to a %s (undefined behaviour; glibc prints '(null)'); filename already uses name ?: \"*\""
+test = "test_tracing_path.c"
+
+[[suspect]]
+where = "tools/lib/api/fs/tracing_path.c:170-183"
+why = "tracing_path_set() is overwritten by the tracing_path_mount() that every get_tracing_file() call performs, so a path set by the caller is ignored whenever tracefs/debugfs is found (design question, not tested)"
+test = ""
+
+[[skipped]]
+what = "fs__check_mounts / fs__valid_mount / fs__mount"
+why = "statfs/mount(2) on the real host filesystems: environment-dependent, no generated input"
+
+[[skipped]]
+what = "tools/lib/api/debug.c, cpu.c"
+why = "print-hook setter; cpu__get_max_freq is two sysfs reads already covered by the sysfs__read_* tests"

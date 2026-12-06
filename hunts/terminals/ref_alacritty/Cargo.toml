@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+[package]
+name = "ref_alacritty"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+alacritty_terminal = { version = "=0.26.0", default-features = false }
+
+# term_alacritty_run catches panics; that needs unwinding (the default, kept
+# explicit so a workspace or environment override cannot turn it into abort).
+[profile.release]
+panic = "unwind"

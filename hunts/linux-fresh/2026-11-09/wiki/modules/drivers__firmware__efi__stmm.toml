@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/firmware/efi/stmm"
+slug = "drivers__firmware__efi__stmm"
+agent = "H26"
+claimed_at = "2026-11-09T20:31"
+draw = ["arch/loongarch/mm", "drivers/media/platform/atmel", "drivers/firmware/efi/stmm", "tools/testing/selftests/ia64", "drivers/net/pse-pd"]
+draw_rank = 3
+kernel = "v7.4-rc2"
+summary = "EFI runtime variable services over OP-TEE: tee_stmm_efi.c marshals GetVariable / GetNextVariableName / SetVariable / QueryVariableInfo into EDK2 StandaloneMM communication buffers (mm_communication.h) and sends them through a TEE pseudo-TA. The interesting code is the size arithmetic between caller buffers, the negotiated max payload and the per-function headers."
+include_strategy = "include-the-.c with shims: stmm_harness.h #includes drivers/firmware/efi/stmm/tee_stmm_efi.c (via -I$(KERNEL)) after shim/prelude_stmm.h (EFI types/status values, efivars, TEE client API, exact-size alloc_pages_exact); linux/efi.h, kernel.h, slab.h, tee_drv.h, ucs2_string.h are empty shims; <linux/tee.h> is the system UAPI header. The harness implements tee_client_invoke_func as a fake StandaloneMM variable store following EDK2 VariableSmm.c's handler rules, asserting every message is well formed."
+
+[[file]]
+path = "drivers/firmware/efi/stmm/tee_stmm_efi.c"
+functions = ["tee_ctx_match", "tee_mm_communicate", "mm_communicate", "setup_mm_hdr", "get_max_payload", "get_property_int", "tee_get_variable", "tee_get_next_variable", "tee_set_variable", "tee_set_variable_nonblocking", "tee_query_variable_info", "tee_stmm_efi_probe"]
+loc = 597
+
+[[file]]
+path = "drivers/firmware/efi/stmm/mm_communication.h"
+functions = ["(struct layouts: efi_mm_communicate_header, smm_variable_access, smm_variable_getnext, smm_variable_var_check_property, smm_variable_query_info)"]
+loc = 236
+
+[[test]]
+file = "test_var_roundtrip.c"
+targets = ["tee_set_variable", "tee_get_variable", "tee_get_next_variable", "tee_query_variable_info", "get_property_int", "setup_mm_hdr", "tee_mm_communicate"]
+property = "random Set/Get/enumerate/Query sequence vs an in-test UEFI variable-store model: set/delete/WRITE_PROTECTED semantics, exact data and attributes, BUFFER_TOO_SMALL with needed size and untouched buffer, enumeration lists every variable once, query passthrough, no leaked buffers, well-formed messages"
+kind = "model"
+bug_classes = ["oob-write", "leak", "logic"]
+shims = ["fake StandaloneMM store", "exact-size comm buffers"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_payload_limits.c"
+targets = ["tee_set_variable", "tee_get_variable", "get_property_int"]
+property = "requests admitted by the driver's own size rule (40 + name + data <= max_payload) succeed; longer names give INVALID_PARAMETER; BUFFER_TOO_SMALL reports a needed size larger than the caller's buffer"
+kind = "boundary"
+bug_classes = ["header-size-mismatch", "contract"]
+shims = ["fake StandaloneMM store"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Expected red on two separate assert lines: (1) property-lookup failure for names in (max_payload-48, max_payload-40] (GET) or with data_size < 8 (SET); (2) BUFFER_TOO_SMALL whose 'needed' size <= supplied, when a variable fits the caller's buffer but not the payload next to its name."
+
+[[test]]
+file = "test_size_overflow.c"
+targets = ["tee_set_variable", "tee_get_variable"]
+property = "SET with data_size near ULONG_MAX is rejected before any copy; GET with *data_size near ULONG_MAX sends a self-consistent message and succeeds for a small variable"
+kind = "boundary"
+bug_classes = ["integer-overflow", "heap-overflow"]
+shims = ["fake StandaloneMM store"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Hardening, not a reachable path: kernel callers pass real buffer sizes. SET run expects an ASan crash in memcpy (wrapped payload_size passes the max_payload check); GET run trips the fake's message-consistency assert. Two runs in one binary."
+
+[[test]]
+file = "test_probe_status.c"
+targets = ["tee_stmm_efi_probe", "get_max_payload", "tee_mm_communicate", "mm_communicate", "tee_query_variable_info"]
+property = "probe ok iff firmware payload >= 40+0x20 and GET_PAYLOAD_SIZE succeeds, max_payload = size-2, max_buffer = headers + max_payload, ops registered only on success; transport/SPM status mapping; outputs untouched on failure; no leaks"
+kind = "contract"
+bug_classes = ["error-path", "status-mapping"]
+shims = ["transport failure injection"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_get_next_limits.c"
+targets = ["tee_get_next_variable"]
+property = "cap < size(current) or oversized current name -> INVALID_PARAMETER; next name returned exactly when it fits cap and payload, else BUFFER_TOO_SMALL with its size; needed size > cap; no write past cap (exact-size buffer)"
+kind = "boundary"
+bug_classes = ["oob-write", "contract"]
+shims = ["fake StandaloneMM store"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Red expected only on the 'needed <= supplied' assert (next name fits the caller's buffer but not the trimmed payload); the rest should hold."
+
+[[suspect]]
+where = "drivers/firmware/efi/stmm/tee_stmm_efi.c:299 and 423 vs 250 (get_property_int)"
+why = "tee_get_variable / tee_set_variable admit names against MM_VARIABLE_ACCESS_HEADER_SIZE (40 bytes) but then call get_property_int, whose header struct smm_variable_var_check_property is 48 bytes: names in a 8-byte band below the payload limit make an otherwise valid Get/SetVariable fail with INVALID_PARAMETER (GET after the data was already read)"
+test = "test_payload_limits.c"
+
+[[suspect]]
+where = "drivers/firmware/efi/stmm/tee_stmm_efi.c:304-307 (tee_get_variable), 371-373 (tee_get_next_variable)"
+why = "the output size is silently trimmed to what fits the payload; when the variable (or next name) fits the caller's buffer but not the trimmed payload, StMM answers BUFFER_TOO_SMALL with a needed size <= the caller's, which the caller cannot satisfy by growing its buffer (UEFI says BUFFER_TOO_SMALL means the supplied size is too small)"
+test = "test_payload_limits.c"
+
+[[suspect]]
+where = "drivers/firmware/efi/stmm/tee_stmm_efi.c:423-425 and 458 (tee_set_variable); 304 (tee_get_variable)"
+why = "MM_VARIABLE_ACCESS_HEADER_SIZE + name_size + data_size and name_size + *data_size are not overflow-checked; for sizes within a few KiB of ULONG_MAX the max_payload_size check passes on the wrapped sum and memcpy runs with the original size (hardening; no in-tree caller passes such sizes)"
+test = "test_size_overflow.c"
+
+[[skipped]]
+what = "tee_stmm_efi_remove, close_context/close_session, tee_set_variable_nonblocking"
+why = "teardown glue and a constant EFI_UNSUPPORTED"

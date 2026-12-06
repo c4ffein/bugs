@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/net/ethernet/qualcomm"
+slug = "drivers__net__ethernet__qualcomm"
+agent = "H22"
+claimed_at = "2026-11-09T20:28"
+draw = ["drivers/net/ethernet/qualcomm", "drivers/pinctrl/spacemit", "drivers/gpu/drm/amd/display/dc/mpc/dcn60", "net/unix", "fs/hfsplus"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Qualcomm Atheros QCA7000 (powerline) Ethernet over SPI (qca_spi.c, qca_7k.c, qca_debug.c) and UART (qca_uart.c); both share qca_7k_common.c, the serial framing: header/footer builders and a byte-at-a-time receive state machine. Subdirectories emac/, ppe/, rmnet/ are separate candidates."
+include_strategy = "include-the-.c + shim: qca_harness.h #includes drivers/net/ethernet/qualcomm/qca_7k_common.c; shim/linux/*.h forward to shim/qca_shim.h (u8/u16/s32, cpu_to_le16 identity, ETH_ZLEN/ETH_HLEN/ETH_DATA_LEN/VLAN_ETH_HLEN, empty module macros); qca_7k_common.h is the real header from the checkout."
+
+[[file]]
+path = "drivers/net/ethernet/qualcomm/qca_7k_common.c"
+functions = ["qcafrm_create_header", "qcafrm_create_footer", "qcafrm_fsm_decode", "qcafrm_fsm_init_spi", "qcafrm_fsm_init_uart"]
+loc = 153
+
+[[test]]
+file = "test_qcafrm_roundtrip.c"
+targets = ["qcafrm_create_header", "qcafrm_create_footer", "qcafrm_fsm_decode", "qcafrm_fsm_init_spi", "qcafrm_fsm_init_uart"]
+property = "1..4 back-to-back encoded frames (UART, or SPI with the 4-byte hw length) decode byte by byte: GATHER until the last byte, which returns the length; buf == payload; decoder back to init; no write outside an exact-size buf"
+kind = "roundtrip"
+bug_classes = ["off-by-one", "oob-write", "state-machine"]
+shims = ["types", "cpu_to_le16"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_qcafrm_differential.c"
+targets = ["qcafrm_fsm_decode"]
+property = "on streams of good, corrupted, truncated frames and random bytes, every return equals an independent reference decoder (phase and remaining count kept apart), returns stay in {GATHER, NOHEAD, NOTAIL, INVLEN, [MIN_LEN, buf_len]}, errors reset to init, decoded bytes equal; run 1 buf_len <= MAX_LEN+64, run 2 buf_len up to 65535"
+kind = "differential"
+bug_classes = ["state-confusion", "oob-write", "integer-range"]
+shims = ["types"]
+build_confidence = "high"
+expected = "red?"
+notes = "run 1 expected green; run 2 expected red (frames >= 0x7FF4 bytes run into the header state values)"
+
+[[test]]
+file = "test_qcafrm_contract.c"
+targets = ["qcafrm_create_header", "qcafrm_create_footer", "qcafrm_fsm_decode"]
+property = "header/footer bytes and return values (0 for NULL); after a header announcing any 16-bit length the 8th byte returns INVLEN iff len < MIN_LEN or len > buf_len (and resets), else the frame decodes; from init after any garbage prefix, a well-formed frame decodes"
+kind = "contract"
+bug_classes = ["boundary", "state-machine"]
+shims = ["types"]
+build_confidence = "high"
+expected = "green"
+
+[[suspect]]
+where = "drivers/net/ethernet/qualcomm/qca_7k_common.c:109-124 (qcafrm_fsm_decode, QCAFRM_WAIT_RSVD_BYTE2 and default)"
+why = "the remaining payload count is stored in the state itself (state = len + 1, counted down in the default case) while the header states are the enum values 0x7FF5..0x8000; any accepted len >= 0x7FF4 (possible: buf_len is a u16 and only len > buf_len is rejected) makes the countdown hit those case labels mid-frame, so payload bytes are parsed as header bytes. Latent: the in-tree callers pass skb_tailroom of an mtu + VLAN_ETH_HLEN skb (about 1.5 KB); a len <= buf_len < 0x7FF4 bound (or QCAFRM_MAX_LEN) would close it"
+test = "test_qcafrm_differential.c"
+
+[[skipped]]
+what = "drivers/net/ethernet/qualcomm/qca_spi.c, qca_7k.c, qca_uart.c, qca_debug.c"
+why = "SPI / serdev / netdev glue (spi_sync messages, register access, skb rings, kthread, ethtool); their framing logic is qca_7k_common.c, tested directly. qca_debug's set_ringparam clamps after ethtool's own tx_pending <= tx_max_pending check, so its u16 truncation is unreachable"

@@ -1,0 +1,227 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "lib/zlib_inflate/inflate.c"
+slug = "lib__zlib_inflate__inflate"
+agent = "W1-06"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:50"
+kernel = "v7.4-rc2"
+summary = "The kernel's inflate (zlib 1.2.3 with static memory): zlib_inflateInit2 / Reset / End, the resumable zlib_inflate() state machine for raw and zlib-wrapped deflate streams with its sliding window in a caller-provided workspace, and two kernel additions for PPP-Deflate: Z_PACKET_FLUSH (zlib_inflateSyncPacket) and zlib_inflateIncomp. It calls zlib_inflate_table() (inftrees.c) for dynamic blocks and inflate_fast() (inffast.c, with a kernel-specific 16-bit match copy) whenever a call has 6 bytes of input and 258 bytes of output space."
+contract_sources = [
+  "include/linux/zlib.h: kernel changes (42-50), z_stream (84-101), zlib_inflate_workspacesize (315-319), inflate (343-438: progress, flush values, Z_BLOCK and data_type 372-391, Z_FINISH 393-402, strm->adler 410-417, return codes 426-438), inflateInit2 windowBits (520-559), inflateReset (561-569), zlib_inflateIncomp (571-577)",
+  "lib/zlib_inflate/inflate.c: comments at 107-119 (window), 153-164 (PPP sync packet), 249-329 (state machine, what flush does), 737-741 (inf_leave), 777-784 (zlib_inflateIncomp)",
+  "lib/zlib_inflate/inflate.h (modes, state), inffast.c:30-66 (inflate_fast entry assumptions), inftrees.c:11-22",
+  "RFC 1950 and RFC 1951, which zlib.h:27-29 names as the data format",
+  "callers: drivers/net/ppp/ppp_deflate.c:321-325,409-506,515-557 (raw, Z_PACKET_FLUSH, zlib_inflateIncomp); lib/decompress_inflate.c:58,86-87,113,131-141,156,171-183 (single call, no window, 'no limit' avail_out, next_in after the end); fs/btrfs/zlib.c:369-389 and fs/jffs2/compr_zlib.c:160-180 (header pre-check, chunked / Z_FINISH loop); fs/squashfs/zlib_wrapper.c:109; crypto/deflate.c:160-175 (calls with avail_out == 0); drivers/block/zram/backend_deflate.c:145-155, fs/pstore/platform.c:612-630, fs/cramfs/uncompress.c:41-48 (Reset + one call); lib/zlib_inflate/infutil.c:9-49 (zlib_inflate_blob)",
+  "lib/zlib_deflate/deflate.c:428-431 and deftree.c:754-761: what the sender emits for Z_PACKET_FLUSH",
+]
+include_strategy = "common.h #includes the kernel's inftrees.c, inffast.c and inflate.c (found through -I$(KERNEL)/lib/zlib_inflate; their own \"inflate.h\" etc. resolve next to them). linux/kernel.h, linux/string.h, linux/kconfig.h come from tools/include. shim/linux/{zlib,zutil,zconf}.h are three-line forwarders that #include the kernel's own include/linux headers by absolute path (-DZT_KERNEL_*_H string macros from the Makefile): no kernel text in the repo, and $(KERNEL)/include is not on the include path."
+config = "CONFIG_ZLIB_DFLTCC off (s390 hardware); INFLATE_STRICT, PKZIP_BUG_WORKAROUND, ASMINF undefined as in the kernel build; CONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS=1 as on x86-64, except test_model_stream_generic_unaligned.c which compiles the get_unaligned16() path; 64-bit little-endian, unsigned long hold"
+build_risks = [
+  "Makefile: three -DZT_KERNEL_*_H='\"abs/path\"' macros used as computed #include operands; a quoting slip loses every test (each shim #errors with a clear message when its macro is missing)",
+  "the kernel .c files put short names in the test's translation unit: enum constants HEAD, TYPE, STORED, COPY, TABLE, LEN, DIST, MATCH, LIT, CHECK, DONE, BAD, MEM, SYNC, CODES, LENS, DISTS, NAME, TIME, OS, EXTRA...; macros BITS, LOAD, RESTORE, UPDATE, BASE, NMAX, MAXBITS, ENOUGH, WS; typedef code; and tools/include/linux/kernel.h defines min/max/clamp. Test code uses zt_/ZT_ names only; a clash would be a compile error, checked by reading",
+  "tools/include/linux/kernel.h pulls linux/compiler.h, build_bug.h (redefines static_assert after <assert.h>: a warning), math.h, panic.h, container_of.h and tools/include/linux/types.h, which needs the system's <asm/types.h> and <asm/posix_types.h> (present under /usr/include/x86_64-linux-gnu on this machine)",
+  "tools/include/linux/string.h redeclares strlcpy, which glibc >= 2.38 also declares: compatible, as the kernel's own tools rely on",
+  "test_nowindow_oneshot.c defines memcpy as a function-like macro before the kernel files are included (ZT_KERNEL_MEMCPY); if a libc header pulled in afterwards used memcpy( in an inline function it would be rerouted too (harmless), and a fortified libc that already defines memcpy as a macro would give a redefinition warning",
+  "the stream generator in common.h (about 450 lines: bit writer, canonical codes, dynamic headers) has never run: a bug in it shows as a red model test, not a build failure. It self-checks table fixed points, code completeness (Kraft sum) and buffer capacity with hegel_health_fail",
+  "cost: test_chunking_differential.c mallocs four 1 MiB buffers per case; the generator makes up to a few thousand draws for a five-block dynamic stream (each a pipe round trip in fork mode)",
+  "hegel_draw_int ranges were checked by reading for min <= max; a miss would be a health failure, not a finding",
+]
+
+[[file]]
+path = "lib/zlib_inflate/inflate.c"
+functions = ["zlib_inflate_workspacesize", "zlib_inflateReset", "zlib_inflateInit2", "zlib_fixedtables", "zlib_updatewindow", "zlib_inflateSyncPacket", "zlib_inflate", "zlib_inflateEnd", "zlib_inflateIncomp"]
+loc = 814
+
+[[file]]
+path = "lib/zlib_inflate/inffast.c"
+functions = ["inflate_fast", "get_unaligned16"]
+loc = 341
+
+[[file]]
+path = "lib/zlib_inflate/inftrees.c"
+functions = ["zlib_inflate_table"]
+loc = 315
+
+[[test]]
+file = "test_model_stream.c"
+targets = ["zlib_inflateInit2", "zlib_inflate", "zlib_updatewindow", "zlib_inflateEnd", "inflate_fast", "zlib_inflate_table"]
+property = "a valid raw or zlib stream whose matches reach at most 2^w back, inflated with windowBits >= w under any input/output chunking, yields exactly the bytes it encodes, Z_STREAM_END, total_in = stream length (trailing bytes untouched), total_out = output length, strm->adler = Adler-32; a further call returns Z_STREAM_END and changes nothing"
+kind = "model"
+contract = "include/linux/zlib.h:343-438, :520-534; callers fs/btrfs/zlib.c:389, fs/squashfs/zlib_wrapper.c:109, lib/decompress_inflate.c:156,183"
+would_catch = "a window copy starting at the wrong offset after the window wrapped; the 16-bit match copy mishandling distance 1/2 or an odd length; bits lost when a state runs out of input mid-field; dependence on stale workspace bytes; input consumed past the end of the stream"
+build_confidence = "medium"
+expected = "green"
+notes = "Expected output comes from the generator in common.h, which shares no code or table with the decoder. Output chunks sit at the end of a scratch buffer scribbled between calls, so matches into earlier output must come from the window. Windows of 256..32768 bytes all wrap (up to 80 KB of output). If red on the first block with Z_DATA_ERROR, suspect the generator before the kernel."
+
+[[test]]
+file = "test_model_stream_generic_unaligned.c"
+targets = ["inflate_fast", "get_unaligned16", "zlib_inflate"]
+property = "the same model property with inffast.c built without CONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS"
+kind = "differential"
+contract = "lib/zlib_inflate/inffast.c:18,257-260; include/linux/zlib.h:343-438"
+would_catch = "the generic 16-bit copy (what arm, mips, riscv... run) disagreeing with the direct one"
+build_confidence = "medium"
+expected = "green"
+notes = "Same body (prop_model_stream.h), ZT_GENERIC_UNALIGNED defined first. Still little-endian."
+
+[[test]]
+file = "test_chunking_differential.c"
+targets = ["zlib_inflate", "inflate_fast", "zlib_inflate_table", "zlib_updatewindow"]
+property = "for arbitrary or mutated input, one call with everything and drawn-chunk calls give the same verdict, output, error message, and consumed bytes at end of stream; a smaller window gives the same or Z_DATA_ERROR after a prefix of the same output; nothing is read or written out of bounds"
+kind = "differential"
+contract = "lib/zlib_inflate/inflate.c:320-323; include/linux/zlib.h:78-79, :343-361, :531-533"
+would_catch = "inflate_fast and the LEN..MATCH states disagreeing on a corrupt code; a distance check that depends on the call boundary; stale extra/length/offset after a resume; an out-of-bounds table access reached through invalid code lengths"
+build_confidence = "medium"
+expected = "green"
+notes = "Input is untrusted (on-disk / on-wire). Equality is only claimed at windowBits 15, where reachable history does not depend on chunking. Output capped at 1 MiB per run; capped runs compare the common prefix only."
+
+[[test]]
+file = "test_exact_output.c"
+targets = ["zlib_inflate", "inflate_fast"]
+property = "one Z_FINISH call into a buffer of exactly S bytes: S >= N gives Z_STREAM_END and the N bytes; S < N gives Z_BUF_ERROR and the first S bytes; no byte past S is written, none past the stream read"
+kind = "boundary"
+contract = "include/linux/zlib.h:393-402, :433; lib/zlib_inflate/inflate.c:320-328; lib/zlib_inflate/infutil.c:34-38; callers fs/pstore/platform.c:630, fs/cramfs/uncompress.c:48, bnx2x_main.c:6645"
+would_catch = "inflate_fast writing into the last 257 bytes; a match copy ignoring `left`; Z_STREAM_END with output missing; Z_OK under Z_FINISH"
+build_confidence = "medium"
+expected = "green"
+notes = "Both buffers are exact-size mallocs. S is N + d, d in -3..3 or -300..300."
+
+[[test]]
+file = "test_block_stops.c"
+targets = ["zlib_inflate", "inflate_fast"]
+property = "with Z_BLOCK and the whole stream available, inflate stops after the zlib header and after each block and nowhere else (unless the output chunk is full); at each stop total_in, total_out and data_type (128, +64 on the final block, + unused bits of the last byte) match the bit positions the generator recorded; then Z_STREAM_END with data_type 64"
+kind = "contract"
+contract = "include/linux/zlib.h:372-391; lib/zlib_inflate/inflate.c:409, :757-758; lib/zlib_inflate/inffast.c:310-314"
+would_catch = "inflate_fast handing back one byte too many or too few; a block boundary missed when the end-of-block code is decoded by the fast path; bit 6 off by one block; the header stop missing"
+build_confidence = "medium"
+expected = "green"
+notes = "No kernel caller passes Z_BLOCK: a failure is a broken documented interface. It is also the only test that pins the decoder's bit position exactly."
+
+[[test]]
+file = "test_ppp_packets.c"
+targets = ["zlib_inflate", "zlib_inflateSyncPacket", "zlib_inflateIncomp", "zlib_updatewindow"]
+property = "a PPP-Deflate session (raw, windowBits -9..-15): each compressed packet (blocks + 3-bit stored header, byte-padded) inflates with Z_PACKET_FLUSH, in z_decompress()'s call pattern, to exactly its plaintext with every call returning Z_OK; zlib_inflateIncomp() returns Z_OK and consumes its input; later packets may copy from all earlier ones through either path; total_in / total_out count both kinds"
+kind = "model"
+contract = "include/linux/zlib.h:42-50, :571-577; lib/zlib_inflate/inflate.c:153-164, :777-784; drivers/net/ppp/ppp_deflate.c:409-506, :515-557; lib/zlib_deflate/deflate.c:428-431, deftree.c:754-761"
+would_catch = "zlib_inflateIncomp placing bytes wrongly in the window or miscounting whave/write when the data wraps or exceeds the window; zlib_inflateSyncPacket refusing a well-formed packet that ends exactly at the end of the output buffer or whose stored header straddles a byte; trailing bits leaking into the next packet"
+build_confidence = "medium"
+expected = "green"
+notes = "Incompressible packets go up to window size + 300 bytes to reach the copy >= wsize branch. strm->adler deliberately not checked (see suspects)."
+
+[[test]]
+file = "test_zlib_header.c"
+targets = ["zlib_inflate"]
+property = "header CMF/FLG + one stored block + trailer: Z_DATA_ERROR without output when the FCHECK, the method or the window size is wrong; Z_NEED_DICT with strm->adler = dictionary id (big-endian) and 6 bytes consumed when FDICT is set; otherwise the data, then Z_STREAM_END with strm->adler = Adler-32 if the trailer matches and Z_DATA_ERROR if not; under any chunking"
+kind = "contract"
+contract = "include/linux/zlib.h:410-417, :531-533; RFC 1950 2.2; lib/zlib_inflate/inflate.c:365-407, :704-723; fs/jffs2/compr_zlib.c:160-162, fs/btrfs/zlib.c:369-371"
+would_catch = "the window test off by one; FDICT read from the wrong bit; dictionary id or trailer in the wrong byte order or built from stale hold bits when bytes arrive one at a time; a wrong checksum accepted"
+build_confidence = "high"
+expected = "green"
+notes = "Does not use the generator: the stream is written out by hand. total_in is not asserted on the Z_NEED_DICT path (see suspects)."
+
+[[test]]
+file = "test_reset_reuse.c"
+targets = ["zlib_inflateReset", "zlib_inflate"]
+property = "after any earlier use (abandoned, failed or complete stream), zlib_inflateReset() gives total_in = total_out = 0 and msg = NULL; a valid stream then decodes to its bytes with Z_STREAM_END; a stream whose first match starts before its own first byte is refused with Z_DATA_ERROR after only its literals"
+kind = "contract"
+contract = "include/linux/zlib.h:561-569; callers drivers/block/zram/backend_deflate.c:145-155, fs/pstore/platform.c:612-630, fs/cramfs/uncompress.c:41-48, drivers/net/ppp/ppp_deflate.c:368,385"
+would_catch = "a field zlib_inflateReset forgets: last, whave/write (old data satisfies an invalid distance and leaks into the new output), hold/bits, mode"
+build_confidence = "medium"
+expected = "green"
+notes = "The too-far match is invalid by RFC 1951 3.2.3 at every window size and chunking."
+
+[[test]]
+file = "test_nowindow_oneshot.c"
+targets = ["zlib_inflateInit2", "zlib_inflate", "zlib_updatewindow", "inflate_fast"]
+property = "in lib/decompress_inflate.c's single-buffer setup (workspace of sizeof(struct inflate_state), wsize = 0, window = NULL, one call): a complete stream gives Z_STREAM_END, its bytes and next_in just past it; a truncated one gives Z_OK / Z_BUF_ERROR and a prefix; the short workspace is never overrun and the NULL window never used"
+kind = "boundary"
+contract = "lib/decompress_inflate.c:86-87, :133-141, :156, :171-183; lib/zlib_inflate/inflate.c:324-326, :744-746"
+would_catch = "any read or write of the window when all history is in the output buffer; zlib_updatewindow doing more than a zero-length copy at wsize 0; a match refused although its source is in the same buffer"
+build_confidence = "medium"
+expected = "green"
+notes = "Built with ZT_KERNEL_MEMCPY: the kernel files' memcpy skips zero-length calls, because zlib_updatewindow() does memcpy(NULL, p, 0) here, which glibc's nonnull declaration would turn into a UBSan report. Copies of one byte or more are unchanged."
+
+[[test]]
+file = "test_wide_avail.c"
+targets = ["zlib_inflate"]
+property = "avail_in and avail_out (uLong) mean the same above 2^32 as below: with enough of both, one call returns Z_STREAM_END with the output, and avail_in / avail_out have dropped by exactly the bytes consumed / produced"
+kind = "boundary"
+contract = "include/linux/zlib.h:85-90, :352-361; lib/decompress_inflate.c:58,113,131; lib/zlib_dfltcc/dfltcc_inflate.c:75-83"
+would_catch = "the truncation to 32 bits in LOAD()/RESTORE(): an early stop or Z_BUF_ERROR when the low 32 bits are small, and avail_* written back off by a multiple of 2^32"
+build_confidence = "medium"
+expected = "red?"
+notes = "Cases with both high parts 0 are ordinary calls and pass; any case with a high part should fail if the reading is right. Buffers are sized so that neither a truncating nor a correct inflate leaves them (16 spare input bytes, 300 spare output bytes, low parts bounded by the real sizes)."
+
+[[test]]
+file = "test_incomp_workspace_independent.c"
+targets = ["zlib_inflateIncomp", "zlib_inflateInit2", "zlib_inflateReset"]
+property = "two raw streams that differ only in the byte their workspace was filled with before zlib_inflateInit2() show the same return values, total_in, total_out, avail_in and strm->adler after the same zlib_inflateIncomp() calls"
+kind = "differential"
+contract = "include/linux/zlib.h:315-319, :561-565; drivers/net/ppp/ppp_deflate.c:321,325; lib/zlib_inflate/inflate.c:782-783"
+would_catch = "a field read before it is written: state->check on a raw stream (inflate.c:804)"
+build_confidence = "high"
+expected = "red?"
+notes = "Only strm->adler is expected to differ. It has no documented meaning on a raw stream and PPP never reads it: see the suspect for what the finding is and is not."
+
+[[suspect]]
+where = "lib/zlib_inflate/inflate.c:185-204 (LOAD / RESTORE), :336 (unsigned have, left), :360-361"
+why = "z_stream.avail_in and avail_out are uLong (include/linux/zlib.h:86,90), but zlib_inflate() loads them into `unsigned` and writes the 32-bit values back. Breaks 'update next_in and avail_in accordingly' / 'update next_out and avail_out accordingly' for any count >= 2^32: the high bits are dropped on return, and a count whose low 32 bits are small (0 for exactly 4 GiB) makes inflate stop or report Z_BUF_ERROR with space or input available. lib/decompress_inflate.c:58 passes ((size_t)~0) - out_buf as 'no limit' and :113 a long input length; the DFLTCC path (lib/zlib_dfltcc/dfltcc_inflate.c:75-83) keeps size_t. Impact on today's callers looks small (the 'no limit' value mostly truncates to something still large; a >= 4 GiB gzip initramfs would be cut), so this may be judged an undocumented 4 GiB limit of the software path rather than a bug."
+test = "test_wide_avail.c"
+confidence = "medium"
+
+[[suspect]]
+where = "lib/zlib_inflate/inflate.c:804-805 (zlib_inflateIncomp)"
+why = "On a raw stream nothing initialises state->check: zlib_inflateInit2/Reset do not set it and the HEAD state leaves it alone when wrap == 0 (inflate.c:366-369). zlib_inflateIncomp() nevertheless computes zlib_adler32(state->check, ...) over every packet and stores it in strm->adler, where zlib_inflate() guards the same update with state->wrap (inflate.c:753). PPP (the only caller, raw, workspace from vmalloc at ppp_deflate.c:321) therefore reads uninitialised memory and pays an Adler-32 per incompressible packet for a value nobody uses; the function's own comment says 'updated if need be'. Breaks: 'the stream state after init does not depend on old workspace contents'. Not a wrong result on the wire."
+test = "test_incomp_workspace_independent.c"
+confidence = "medium"
+
+[[suspect]]
+where = "lib/zlib_inflate/inffast.c:267 (pat16 = *(sout-1))"
+why = "In the direct-from-output copy, when the match distance is 1, exactly one byte has been produced in this inflate() call and that call's next_out was odd, the alignment step at :246 is skipped and the 16-bit load reads next_out[-1]: one byte before the output buffer the caller passed for this call (its value is then discarded at :272). Breaks 'inflate touches only [next_out, next_out + avail_out)'. A literal followed by a distance-1 run is how every run of equal bytes is coded, so it is reached constantly with odd buffers (ppp_deflate.c passes obuf + 3), but the byte is almost always the caller's own previous byte."
+test = "none: the stray byte cannot be isolated by ASan (it would have to be a poisoned byte at an even address followed by an addressable one inside the same 8-byte shadow granule); test_model_stream.c runs the path with odd chunk addresses and checks the bytes written"
+confidence = "low"
+
+[[suspect]]
+where = "include/linux/zlib.h:419-424, :436-438, :546-550 against lib/zlib_inflate/inflate.c:74-78"
+why = "The header documents gzip decoding (automatic header detection, windowBits + 16 / + 32) and tells callers to use inflateSync() after Z_DATA_ERROR. The kernel's inflate has neither: windowBits above 15 returns Z_STREAM_ERROR, and there is no inflateSync. Documentation that describes upstream zlib, not this file."
+test = "none: documentation mismatch found by reading"
+confidence = "low"
+
+[[suspect]]
+where = "lib/zlib_inflate/inflate.c:400-404 (DICT state)"
+why = "Z_NEED_DICT is returned straight after RESTORE(), bypassing inf_leave, so total_in does not include the six header bytes just consumed ('total nb of input bytes read so far', zlib.h:87). Same as upstream zlib 1.2.3. In the kernel it is also a dead end: there is no inflateSetDictionary, so a stream with FDICT can only ever return Z_NEED_DICT."
+test = "none: test_zlib_header.c checks strm->adler and the consumed bytes on this path and deliberately does not assert total_in"
+confidence = "low"
+
+[[suspect]]
+where = "lib/zlib_inflate/inftrees.c:175-177 (base -= 257; extra -= 257)"
+why = "Forms pointers 257 elements before the start of lbase[] / lext[]: undefined pointer arithmetic that upstream zlib removed after 1.2.8. No out-of-bounds access results (indices are >= 257), and GCC's sanitizers do not flag it."
+test = "none: not observable at run time"
+confidence = "low"
+
+[[skipped]]
+what = "zlib_inflate_blob (lib/zlib_inflate/infutil.c)"
+why = "a different file (needs slab / vmalloc shims and kmalloc_obj); its contract is one raw Z_FINISH call into a sized buffer, which test_exact_output.c checks on zlib_inflate() directly"
+
+[[skipped]]
+what = "CONFIG_ZLIB_DFLTCC hooks (INFLATE_RESET_HOOK, INFLATE_TYPEDO_HOOK, page-aligned window)"
+why = "s390 hardware instruction; cannot run in userspace"
+
+[[skipped]]
+what = "argument checks: NULL strm / NULL state (Z_STREAM_ERROR), zlib_inflateInit2 windowBits domain"
+why = "decided by one comparison each, read rather than tested; the windowBits documentation mismatch is recorded as a suspect"
+
+[[skipped]]
+what = "next_out == NULL with output produced (ppc zImage, inflate.c:349-350) and NULL buffers with zero counts (crypto/deflate.c)"
+why = "userspace cannot map address 0, and glibc's nonnull memcpy would report the zero-length copies; calls with avail_out == 0 and a valid pointer are covered by the chunked driver"
+
+[[skipped]]
+what = "zlib_inflate_table() and inflate_fast() called directly with arbitrary arguments"
+why = "their preconditions (lens[] in 0..15, bits < 8, 6 bytes in, 258 bytes out) are established only by inflate.c; they are exercised through zlib_inflate() with valid and corrupt streams"
+
+[[skipped]]
+what = "big-endian builds"
+why = "the test machine is little-endian; the union uu pattern for distance 1 (inffast.c:268-274) reads the same on both by inspection"

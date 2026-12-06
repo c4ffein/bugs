@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+#
+# The findings of this session, one [[finding]] each, for `bun run intake`
+# (hunts/INTAKE.md).  REPORT.md is the account; this is the list.
+#   tier   bug (reproduced, cause identified) | suspect (reproduced, cause or
+#          blame not settled) | finding (an observation worth a record)
+# Every repro is a shell printf on the screen size given; "alone" counts the
+# other emulators of the run (xterm, tmux, libvterm, Alacritty, Ghostty).
+
+[[finding]]
+id      = "mosh-wrap-unknown-sequence"
+tier    = "bug"
+project = "mosh"
+title   = "a sequence mosh does not implement cancels the pending wrap (8 kinds; mosh alone against five emulators)"
+where   = "src/terminal/terminaldispatcher.cc: Dispatcher::dispatch, the unknown-function branch"
+repro   = "2 columns: printf 'aa\\033(Ba'"
+report  = "Bugs, 1"
+notes   = "Known upstream: mobile-shell/mosh #1041, #1295 (open). Pin: pins/wrap_unknown_sequence.conf, red on 1.4.0, green with the patch, by xterm and by tmux."
+
+[[finding]]
+id      = "mosh-wrap-save-cursor"
+tier    = "suspect"
+project = "mosh"
+title   = "save cursor (ESC 7) cancels the pending wrap; xterm keeps it (mosh alone)"
+where   = "src/terminal/: the function registered for ESC 7"
+repro   = "2 columns: printf 'aa\\0337a'"
+report  = "Suspect behaviour, 2"
+
+[[finding]]
+id      = "mosh-wrap-erase-in-line"
+tier    = "suspect"
+project = "mosh"
+title   = "erase in line (CSI 1 K) cancels the pending wrap; xterm, tmux, libvterm and Alacritty keep it"
+where   = "src/terminal/: the function registered for CSI K"
+repro   = "2 columns: printf '\\r\\naaaa\\033[1Ka'"
+report  = "Suspect behaviour, 3"
+
+[[finding]]
+id      = "mosh-wrap-scroll-up"
+tier    = "suspect"
+project = "mosh"
+title   = "scroll up (CSI Ps S) cancels the pending wrap; xterm, tmux, libvterm and Alacritty keep it"
+where   = "src/terminal/: the function registered for CSI S"
+repro   = "2 columns: printf 'aa\\033[0Sa'"
+report  = "Suspect behaviour, 4"
+
+[[finding]]
+id      = "mosh-wrap-one-row-scroll-region"
+tier    = "suspect"
+project = "mosh"
+title   = "a scroll region of one row (CSI 1 ; 1 r) cancels the pending wrap; xterm, tmux, Alacritty and Ghostty keep it"
+where   = "src/terminal/: the function registered for CSI r"
+repro   = "2 columns: printf 'aa\\033[1;1ra'"
+report  = "Suspect behaviour, 5"
+
+[[finding]]
+id      = "tmux-pending-wrap-cursor-past-margin"
+tier    = "suspect"
+project = "tmux"
+title   = "a cursor waiting to wrap is stored one column past the screen: erase characters, erase in display, insert blanks, delete characters, cursor row, cursor back and backspace then act from there, unlike xterm, mosh and most of the others"
+where   = "tmux 3.5a, the screen as capture-pane and cursor_x show it"
+repro   = "make explore ORACLE=tmux in hunts/terminals (7 kinds)"
+report  = "Other findings: tmux is the odd one out at the right margin"
+notes   = "Seen on Debian's 3.5a with history-limit 0; not rechecked on tmux master or with default options."
+
+[[finding]]
+id      = "tmux-one-row-pane-scroll"
+tier    = "suspect"
+project = "tmux"
+title   = "a pane of one row mis-scrolls: abc on 2 columns x 1 row leaves cb"
+where   = "tmux 3.5a"
+repro   = "2 columns x 1 row: printf 'abc'"
+report  = "Other findings: tmux mis-scrolls a one-row pane"
+notes   = "Seen with history-limit 0, which may be part of it; not rechecked on tmux master."
+
+[[finding]]
+id      = "xterm-checksum-after-insert-delete"
+tier    = "finding"
+project = "xterm"
+title   = "DECRQCRA without checksum-extension bit 4 reports a blank where the window shows a letter, after insert or delete characters"
+where   = "xterm 398, screen.c: xtermCheckRect (sums charSeen unless csBYTE)"
+repro   = "CSI 7 # y, then printf '\\033[1;2Ha\\033[1;1H\\033[0P', then the checksum of cell 1,1"
+report  = "What ran: reading xterm's screen"
+notes   = "The cause is a hypothesis from one function; the window itself was not looked at, only the four other emulators."
+
+[[finding]]
+id      = "ghostty-zero-count-is-zero"
+tier    = "finding"
+project = "ghostty"
+title   = "a count of 0 is taken as zero, not as the default 1, for scroll up, scroll down, insert lines and delete lines"
+where   = "libghostty-vt 1.0.2"
+repro   = "printf 'a\\033[0M' leaves the text"
+report  = "Other findings: xterm and Ghostty take a zero count as zero"
+notes   = "xterm does the same for scroll down only. Not checked against a specification."

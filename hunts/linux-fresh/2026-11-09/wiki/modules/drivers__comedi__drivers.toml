@@ -1,0 +1,822 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/comedi/drivers"
+slug = "drivers__comedi__drivers"
+agent = "H10"
+claimed_at = "2026-11-09T19:30"
+draw = ["drivers/comedi/drivers", "kernel/events", "drivers/media/platform/rockchip/rkisp1", "drivers/nvdimm", "drivers/phy/microchip"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "The comedi data-acquisition board drivers (131 .c files): shared chip helpers (8254 timer, 8255 PPI), NI routing tables and counter/DMA engines (ni_routes, ni_tio, mite), and per-board drivers whose testable logic is timing-divisor math and cmdtest argument checking. Split: H10 the 8254/8255 helpers, H10.a ni_routes + ni_routing tables, H10.b ni_tio/ni_tiocmd/mite, H10.c board-driver helpers."
+include_strategy = "mixed, per author (Makefile: per-test CPPFLAGS_<test> from flags_*.mk, default -I shim): every test #includes the kernel .c from the checkout. H10 (shim/): stand-in linux/*.h, a bus model behind in/out/read/write, forwarders to the kernel's own include/linux/math.h, uapi const.h, comedi_8254.h, comedi_8255.h and uapi comedi.h; comedi core helpers as behavioural stand-ins (comedi_core_stubs.h). H10.a (shim_a/), H10.b (shim_b/), H10.c (shim_c/): their own stand-ins, types/errno chained to glibc with #include_next where needed."
+
+# ---------------------------------------------------------------- H10
+[[file]]
+path = "drivers/comedi/drivers/comedi_8254.c"
+functions = ["comedi_8254_status", "comedi_8254_read", "comedi_8254_write", "comedi_8254_set_mode", "comedi_8254_load", "comedi_8254_pacer_enable", "comedi_8254_update_divisors", "comedi_8254_cascade_ns_to_timer", "comedi_8254_ns_to_timer", "comedi_8254_set_busy", "comedi_8254_insn_read", "comedi_8254_insn_write", "comedi_8254_insn_config", "comedi_8254_subdevice_init", "__i8254_init", "comedi_8254_io_alloc", "comedi_8254_mm_alloc", "i8254_io{8,16,32}_cb", "i8254_mmio{8,16,32}_cb"]
+loc = 729
+
+[[file]]
+path = "drivers/comedi/drivers/comedi_8255.c"
+functions = ["subdev_8255_io", "subdev_8255_mmio", "subdev_8255_insn", "subdev_8255_do_config", "subdev_8255_insn_config", "__subdev_8255_init", "subdev_8255_io_init", "subdev_8255_mm_init", "subdev_8255_cb_init", "subdev_8255_regbase"]
+loc = 264
+
+[[test]]
+file = "test_8254_regio.c"
+targets = ["comedi_8254_set_mode", "comedi_8254_write", "comedi_8254_read", "comedi_8254_status", "comedi_8254_load", "i8254_*_cb"]
+property = "against an 8254 datasheet model, every bus flavour (port/MMIO, 8/16/32-bit, regshift 0..4): accesses hit the 4 registers; alloc resets counters to mode 0; set_mode/load program the asked control word and reject bad counter/mode with no access; write/read round-trip the count (wide-register upper bits ignored); status returns the chip's status byte"
+kind = "model"
+bug_classes = ["wrong-result", "oob-access"]
+shims = ["bus model", "kzalloc"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_8254_alloc.c"
+targets = ["comedi_8254_io_alloc", "comedi_8254_mm_alloc", "__i8254_init"]
+property = "bad iosize -> -EINVAL, no allocation, no access; allocation failure -> -ENOMEM; success -> handle fields, osc_base default 10 MHz, three control writes putting each counter in mode 0"
+kind = "contract"
+bug_classes = ["error-path"]
+shims = ["failable kzalloc", "bus model"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_8254_ns_to_timer.c"
+targets = ["comedi_8254_ns_to_timer"]
+property = "osc 1..65535, request <= UINT_MAX - osc: divisor in [2, 65536], period = divisor * osc, round down/up/nearest within one/one/half osc inside the reachable range, clamped outside"
+kind = "contract"
+bug_classes = ["rounding", "off-by-one"]
+shims = ["kernel math.h (DIV_ROUND_CLOSEST)"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_8254_ns_to_timer_edge.c"
+targets = ["comedi_8254_ns_to_timer"]
+property = "requests within 65536 of UINT_MAX, and the slow time bases I8254_OSC_BASE_10KHZ/_1KHZ: divisor in range, period = divisor * osc without wrap, a request above 65536 * osc gets the maximum divisor"
+kind = "boundary"
+bug_classes = ["integer-overflow"]
+shims = ["kernel math.h"]
+build_confidence = "medium"
+expected = "red"
+notes = "DIV_ROUND_CLOSEST/DIV_ROUND_UP add before dividing in unsigned int; 65536 * 100000 wraps 32 bits. No in-tree driver calls comedi_8254_ns_to_timer (exported API only)"
+
+[[test]]
+file = "test_8254_cascade_diff.c"
+targets = ["comedi_8254_cascade_ns_to_timer", "comedi_8254_update_divisors"]
+property = "4..5000 periods: result equals the brute-force best achievable period (largest/smallest composite multiple, nearest with ties down); divisors in [2, 65536]; asking again for the result is a fixed point; update_divisors copies the masked next divisors"
+kind = "differential"
+bug_classes = ["wrong-result", "rounding"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_8254_cascade_large.c"
+targets = ["comedi_8254_cascade_ns_to_timer"]
+property = "5000 periods .. UINT_MAX/2: divisors in range, exact period, round down/up/nearest within (d+2)*osc of the request, idempotent"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_8254_cascade_small.c"
+targets = ["comedi_8254_cascade_ns_to_timer"]
+property = "0..8 periods: divisors in [2, 65536], period never 0, a request below 4*osc gets 4*osc"
+kind = "boundary"
+bug_classes = ["off-by-one", "zero-divisor"]
+shims = []
+build_confidence = "medium"
+expected = "red"
+notes = "below 4*osc the search finds nothing (divisors 0, period 0 -> the counter's longest period) or d2 = 1; drivers usually clamp convert_arg min first, so reachability depends on each cmdtest"
+
+[[test]]
+file = "test_8254_cascade_extreme.c"
+targets = ["comedi_8254_cascade_ns_to_timer"]
+property = "UINT_MAX/2 .. UINT_MAX: divisors in range, exact non-zero period; round down <= request; round up >= request when an achievable period exists"
+kind = "boundary"
+bug_classes = ["integer-overflow"]
+shims = []
+build_confidence = "medium"
+expected = "red"
+notes = "osc * d1 * d2 wraps in the search; no upper bound found -> round up / nearest return d1 = d2 = 0 and 0 ns. Reachable from user cmd args (scan_begin_arg/convert_arg) in drivers whose cmdtest sets no max"
+
+[[test]]
+file = "test_8254_pacer.c"
+targets = ["comedi_8254_pacer_enable", "comedi_8254_update_divisors"]
+property = "bad or equal counters: no access; else both counters mode 2 (enable) / mode 0 (disable) binary, counter2 loaded before counter1 with the 16-bit-masked divisors, third counter untouched"
+kind = "model"
+bug_classes = ["ordering", "wrong-result"]
+shims = ["bus model"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_8254_subdev.c"
+targets = ["comedi_8254_subdevice_init", "comedi_8254_insn_read", "comedi_8254_insn_write", "comedi_8254_insn_config", "comedi_8254_set_busy"]
+property = "subdevice fields; busy channel -> -EBUSY with no access; read fills n counts; write loads data[n-1]; config RESET/SET_COUNTER_MODE/READ_STATUS per the chip model; unknown ids to the driver hook or -EINVAL"
+kind = "model"
+bug_classes = ["wrong-result", "oob-write"]
+shims = ["bus model"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_8255_init.c"
+targets = ["subdev_8255_io_init", "subdev_8255_mm_init", "subdev_8255_cb_init", "subdev_8255_regbase", "__subdev_8255_init"]
+property = "allocation failure -> -ENOMEM, NULL callback -> -EINVAL, both without access; success -> 24-channel DIO subdevice, regbase/context returned, one control write 0x9b (mode 0, all inputs) on the chip"
+kind = "contract"
+bug_classes = ["error-path"]
+shims = ["comedi core stand-ins", "8255 bus model"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_8255_dio.c"
+targets = ["subdev_8255_insn", "subdev_8255_insn_config", "subdev_8255_do_config"]
+property = "config INPUT/OUTPUT switch the channel's whole group and the control word encodes io_bits; QUERY answers without access; other ids -EINVAL; insn_bits updates state with the 24-bit mask, writes exactly the ports with mask bits, returns the chip's pins/latches"
+kind = "model"
+bug_classes = ["wrong-result"]
+shims = ["comedi core stand-ins", "8255 bus model"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_8255_modeset.c"
+targets = ["subdev_8255_insn_config", "subdev_8255_do_config"]
+property = "with the datasheet's latch reset on mode set, the chip's driven outputs equal s->state after every instruction"
+kind = "model"
+bug_classes = ["state-desync"]
+shims = ["8255 model with latch reset"]
+build_confidence = "medium"
+expected = "red?"
+notes = "a direction change rewrites the mode word and the 8255 clears its output latches; do_config does not rewrite the ports, so outputs read 0 while s->state says 1 until the next insn_bits on that port. May be accepted behaviour"
+
+[[suspect]]
+where = "drivers/comedi/drivers/comedi_8254.c:comedi_8254_cascade_ns_to_timer"
+why = "ns = osc_base * d1 * d2 in unsigned int wraps for requests near UINT_MAX; with no upper bound found d1_lub = d2_lub = 0 and round-up/nearest return 0 ns with zero divisors (nearest: ns_high - *nanosec wraps too)"
+test = "test_8254_cascade_extreme.c"
+
+[[suspect]]
+where = "drivers/comedi/drivers/comedi_8254.c:comedi_8254_cascade_ns_to_timer"
+why = "for requests below 4 * osc_base the loop never runs (or picks d2 = 1), giving divisors 0 / 1 and a 0 ns period"
+test = "test_8254_cascade_small.c"
+
+[[suspect]]
+where = "drivers/comedi/drivers/comedi_8254.c:comedi_8254_ns_to_timer"
+why = "DIV_ROUND_CLOSEST / DIV_ROUND_UP overflow for *nanosec near UINT_MAX (divisor 2 instead of 65536); *nanosec = divisor * osc_base wraps for the 10 kHz / 1 kHz bases the header defines"
+test = "test_8254_ns_to_timer_edge.c"
+
+[[skipped]]
+what = "drivers/comedi/drivers/comedi_test.c, comedi_isadma.c, comedi_bond.c, comedi_parport.c, 8255.c, 8255_pci.c"
+why = "H10's share, not reached: comedi_test (waveform generator) needs timers, comedi_buf and the driver core shimmed; isadma is ISA DMA register glue; bond/parport/8255.c are attach glue over helpers already tested"
+
+# ---------------------------------------------------------------- H10.a (ni_routes, ni_routing/)
+[[file]]
+path = "drivers/comedi/drivers/ni_routes.c"
+functions = ["ni_assign_device_routes", "ni_count_valid_routes", "ni_get_valid_routes", "ni_is_cmd_dest", "ni_sort_device_routes", "ni_find_route_set", "ni_route_set_has_source", "ni_lookup_route_register", "ni_route_to_register", "ni_find_route_source"]
+loc = 558
+
+[[file]]
+path = "drivers/comedi/drivers/ni_routes.h"
+functions = ["route_is_valid", "ni_rtsi_route_requires_mux", "channel_is_pfi", "channel_is_rtsi", "channel_is_ctr", "route_register_is_valid", "ni_get_reg_value_roffs", "ni_check_trigger_arg_roffs"]
+loc = 329
+
+[[file]]
+path = "drivers/comedi/drivers/ni_routing/ (ni_route_values*, ni_device_routes*, 3 family + 20 device tables)"
+functions = ["ni_all_route_values", "ni_device_routes_list"]
+
+[[test]]
+file = "test_niroutes_table_invariants.c"
+targets = ["ni_sort_device_routes", "ni_find_route_set", "ni_route_set_has_source", "tables"]
+property = "after init: counts match terminators; dests and srcs strictly increasing (unique); all names in range; bsearch == linear; set cells carry the 0x80 mark"
+kind = "model"
+bug_classes = ["table-duplicate", "oob-read"]
+shims = ["sort->qsort", "bsearch->libc", "module_init"]
+build_confidence = "medium"
+expected = "green"
+notes = "red here = a table defect (duplicate dest or src). Author H10.a"
+
+[[test]]
+file = "test_niroutes_route_model.c"
+targets = ["ni_route_to_register", "route_is_valid", "ni_lookup_route_register", "ni_is_cmd_dest", "channel_is_*"]
+property = "kernel == linear-search model for any int src/dest, including negative and huge values"
+kind = "differential"
+bug_classes = ["oob-read", "sign/unsigned-compare"]
+shims = ["same"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.a"
+
+[[test]]
+file = "test_niroutes_get_routes.c"
+targets = ["ni_count_valid_routes", "ni_get_valid_routes"]
+property = "count == model; get(0) == count; get(k) writes min(k,count) pairs in model order, none past them; every pair passes route_is_valid"
+kind = "contract"
+bug_classes = ["oob-write", "off-by-one"]
+shims = ["same"]
+build_confidence = "medium"
+expected = "green"
+notes = "buffer malloc'd at exactly 2*k so ASan sees overruns. H10.a"
+
+[[test]]
+file = "test_niroutes_source_roundtrip.c"
+targets = ["ni_find_route_source", "ni_lookup_route_register", "ni_get_reg_value"]
+property = "lookup r -> find_route_source(r) gives a source with the same r; -EINVAL or an in-range name for any u8/int; -EINVAL with NULL route_values"
+kind = "roundtrip"
+bug_classes = ["oob-read"]
+shims = ["same"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.a"
+
+[[test]]
+file = "test_niroutes_regval_unique.c"
+targets = ["ni_find_route_source", "family tables"]
+property = "for each set cell, find_route_source(lookup(src,dest),dest) == src (register value unique per dest)"
+kind = "roundtrip"
+bug_classes = ["table-alias"]
+shims = ["same"]
+build_confidence = "medium"
+expected = "red?"
+notes = "a red may be an intentional alias; check against NI docs. H10.a"
+
+[[test]]
+file = "test_niroutes_regval_alias.c"
+targets = ["ni_find_route_source", "ni_get_reg_value_roffs", "ni_check_trigger_arg_roffs"]
+property = "a direct register value is accepted only if it is a 7-bit value the table holds for dest; result == src+off"
+kind = "contract"
+bug_classes = ["truncation", "validation-bypass"]
+shims = ["same"]
+build_confidence = "medium"
+expected = "red?"
+notes = "two halves, each with its own origin. H10.a"
+
+[[test]]
+file = "test_niroutes_sort_model.c"
+targets = ["ni_sort_device_routes", "ni_find_route_set", "ni_route_set_has_source"]
+property = "on generated tables: counts set; sets permuted with their own src arrays; sorted permutations; find/has_source == linear"
+kind = "model"
+bug_classes = ["comparator-overflow", "miscount"]
+shims = ["same"]
+build_confidence = "medium"
+expected = "green"
+notes = "uses INT_MIN/INT_MAX and duplicates. H10.a"
+
+[[test]]
+file = "test_niroutes_assign.c"
+targets = ["ni_assign_device_routes"]
+property = "return value and both pointers match a linear model; board takes precedence over alt; stale fields cleared"
+kind = "contract"
+bug_classes = ["stale-pointer"]
+shims = ["same"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.a"
+
+[[test]]
+file = "test_niroutes_reachable.c"
+targets = ["ni_device_routes_list", "ni_assign_device_routes", "module init"]
+property = "every device table the build compiles can be selected by its name and was sorted by init"
+kind = "contract"
+bug_classes = ["dead-table"]
+shims = ["same"]
+build_confidence = "medium"
+expected = "red"
+notes = "pxie-6535 and pxie-6738 are not in ni_device_routes_list. H10.a"
+
+[[test]]
+file = "test_niroutes_rtsi_mux.c"
+targets = ["ni_route_to_register", "ni_rtsi_route_requires_mux"]
+property = "for TRIGGER_LINE dests, BIT(6) set iff only RTSI_BRD routes exist, then r == 0x40; direct/RGOUT0 values never have BIT(6)"
+kind = "contract"
+bug_classes = ["ambiguous-encoding"]
+shims = ["same"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.a"
+
+[[suspect]]
+where = "drivers/comedi/drivers/ni_routes.h:ni_get_reg_value_roffs"
+why = "src+off converted to u8 for the validity check but returned as s8: CR_CHAN arg 0x105 (or 0x7fff with off 1) is accepted as register 5 (or 0); kernel-doc says -1 for a non-register value (H10.a)"
+test = "test_niroutes_regval_alias.c"
+
+[[suspect]]
+where = "drivers/comedi/drivers/ni_routes.c:ni_find_route_source"
+why = "compares the cell with V(reg); V masks to 7 bits, so reg 0x80|x is reported valid as x (kernel-doc: -EINVAL when not valid) (H10.a)"
+test = "test_niroutes_regval_alias.c"
+
+[[suspect]]
+where = "drivers/comedi/drivers/ni_routing/ni_device_routes.c:ni_device_routes_list"
+why = "pxie-6535 and pxie-6738 are built and declared in all.h but not listed: unreachable and never sorted (no board names them today, low severity) (H10.a)"
+test = "test_niroutes_reachable.c"
+
+[[skipped]]
+what = "drivers/comedi/drivers/ni_routing/tools/*"
+why = "userspace Python and C generators, not kernel code (H10.a)"
+
+[[skipped]]
+what = "drivers/comedi/drivers/tests/ni_routes_test.c"
+why = "upstream unit test, read only for the API (H10.a)"
+
+# ---------------------------------------------------------------- H10.b (ni_tio, ni_tiocmd, mite)
+[[file]]
+path = "drivers/comedi/drivers/ni_tio.c"
+functions = ["ni_tio_insn_config", "ni_tio_set_clock_src", "ni_tio_get_clock_src", "ni_tio_set_gate_src", "ni_tio_get_gate_src", "ni_tio_set_counter_mode", "ni_tio_arm", "ni_tio_get_routing", "ni_tio_set_routing", "ni_tio_unset_routing", "ni_tio_insn_read", "ni_tio_insn_write", "ni_gpct_device_construct", "ni_tio_init_counter"]
+loc = 1830
+
+[[file]]
+path = "drivers/comedi/drivers/ni_tiocmd.c"
+functions = ["ni_tio_cmdtest", "ni_tio_cmd", "ni_tio_cancel"]
+loc = 499
+
+[[file]]
+path = "drivers/comedi/drivers/mite.c"
+functions = ["mite_attach", "mite_request_channel", "mite_request_channel_in_range", "mite_release_channel", "mite_buf_change", "mite_init_ring_descriptors", "mite_sync_dma", "mite_prep_dma", "mite_dma_arm", "mite_done"]
+loc = 926
+
+[[test]]
+file = "test_nitio_clock_roundtrip.c"
+targets = ["ni_tio_set_clock_src", "ni_tio_get_clock_src"]
+property = "SET then GET clock returns the same word and period (period <= 4294967 ns); another counter does not disturb it"
+kind = "roundtrip"
+bug_classes = ["logic"]
+shims = ["fake regbus"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.b"
+
+[[test]]
+file = "test_nitio_clock_period.c"
+targets = ["ni_tio_set_clock_src"]
+property = "user-supplied clock period survives SET/GET for any u32 ns"
+kind = "roundtrip"
+bug_classes = ["integer-overflow"]
+shims = ["fake regbus"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.b"
+
+[[test]]
+file = "test_nitio_sync_mode.c"
+targets = ["ni_tio_set_sync_mode"]
+property = "alt-sync bit set iff quadrature/sync-src mode or 0 < true period < 25 ns"
+kind = "contract"
+bug_classes = ["integer-overflow"]
+shims = ["fake regbus"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.b"
+
+[[test]]
+file = "test_nitio_gate_roundtrip.c"
+targets = ["ni_tio_set_gate_src", "ni_tio_get_gate_src"]
+property = "every documented gate selection plus invert/edge/disabled reads back; the other gate is untouched"
+kind = "roundtrip"
+bug_classes = ["logic"]
+shims = ["fake regbus"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.b"
+
+[[test]]
+file = "test_nitio_gate_reject.c"
+targets = ["ni_tio_set_gate_src"]
+property = "unsupported gate selection gives -EINVAL and leaves the gate unchanged"
+kind = "contract"
+bug_classes = ["partial-update"]
+shims = ["fake regbus"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.b"
+
+[[test]]
+file = "test_nitio_clock_reject.c"
+targets = ["ni_tio_set_clock_src"]
+property = "unknown selection or prescale 0x30000000 gives -EINVAL and leaves the clock unchanged"
+kind = "contract"
+bug_classes = ["partial-update"]
+shims = ["fake regbus"]
+build_confidence = "medium"
+expected = "red?"
+notes = "bad-prescale branch only. H10.b"
+
+[[test]]
+file = "test_nitio_routing_roundtrip.c"
+targets = ["ni_tio_set_routing", "ni_tio_get_routing"]
+property = "get_routing after set_routing is >= 0 and equals what was set (gate/aux/A/B/Z)"
+kind = "roundtrip"
+bug_classes = ["sign"]
+shims = ["fake regbus"]
+build_confidence = "medium"
+expected = "red?"
+notes = "CR_INVERT makes the returned int negative. H10.b"
+
+[[test]]
+file = "test_nitio_routing_oob.c"
+targets = ["ni_tio_get_routing", "ni_tio_set_routing", "ni_tio_unset_routing"]
+property = "dest naming a counter index >= num_counters gives -EINVAL, no OOB access, no register write"
+kind = "robustness"
+bug_classes = ["oob-read"]
+shims = ["fake regbus"]
+build_confidence = "medium"
+expected = "red?"
+notes = "reachability depends on board routing tables. H10.b"
+
+[[test]]
+file = "test_nitio_counter_mode.c"
+targets = ["ni_tio_set_counter_mode"]
+property = "register bits follow the NI_GPCT mode word; clock and gates unchanged"
+kind = "model"
+bug_classes = ["logic"]
+shims = ["fake regbus"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.b"
+
+[[test]]
+file = "test_nitio_arm.c"
+targets = ["ni_tio_arm"]
+property = "arm/disarm trigger encodings accepted or rejected per variant; correct CMD/HW-arm bits; clock intact"
+kind = "contract"
+bug_classes = ["logic"]
+shims = ["fake regbus"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.b"
+
+[[test]]
+file = "test_nitio_insn_rw.c"
+targets = ["ni_tio_insn_read", "ni_tio_insn_write"]
+property = "model of load A/B and count writes (load, pulse, restore) and reads"
+kind = "model"
+bug_classes = ["logic"]
+shims = ["fake regbus"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.b"
+
+[[test]]
+file = "test_nitio_cmdtest.c"
+targets = ["ni_tio_cmdtest", "ni_tio_cmd"]
+property = "cmdtest idempotent; steps >= 3 only fix args; an accepted cmd (non-EXT start) is accepted by ni_tio_cmd"
+kind = "contract"
+bug_classes = ["validation-mismatch"]
+shims = ["mite stubs", "fake ni_route_to_register/ni_find_route_source"]
+build_confidence = "medium"
+expected = "red?"
+notes = "raw gate args are checked as register values (u8-truncated) but applied as generic selections. H10.b"
+
+[[test]]
+file = "test_mite_ring_descs.c"
+targets = ["mite_buf_change", "mite_init_ring_descriptors"]
+property = "closed ring of ceil(n/PAGE) links covers exactly nbytes; -ENOMEM above the ring size"
+kind = "model"
+bug_classes = ["off-by-one"]
+shims = ["fake PCI BARs", "dma_alloc_coherent"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.b"
+
+[[test]]
+file = "test_mite_ring_small.c"
+targets = ["mite_init_ring_descriptors"]
+property = "nbytes == 0 does not crash"
+kind = "robustness"
+bug_classes = ["null-deref"]
+shims = ["fake PCI BARs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.b"
+
+[[test]]
+file = "test_mite_channels.c"
+targets = ["mite_attach", "mite_request_channel*", "mite_release_channel"]
+property = "channel allocation matches a model; a returned index is < num_channels"
+kind = "model"
+bug_classes = ["oob-read", "unsigned-underflow"]
+shims = ["fake PCI BARs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "only when CSIGR reports 0 channels. H10.b"
+
+[[test]]
+file = "test_mite_sync_input.c"
+targets = ["mite_sync_dma"]
+property = "write_count/overflow/BLOCK follow comedi_buf rules across the 2^32 wrap"
+kind = "model"
+bug_classes = ["wraparound"]
+shims = ["comedi_buf accounting"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.b"
+
+[[test]]
+file = "test_mite_sync_output.c"
+targets = ["mite_sync_dma"]
+property = "read_count monotone, <= read_alloc, <= stop bytes; regeneration frees nothing"
+kind = "model"
+bug_classes = ["wraparound"]
+shims = ["comedi_buf accounting"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.b"
+
+[[test]]
+file = "test_mite_prep_dma.c"
+targets = ["mite_prep_dma", "mite_dma_arm", "mite_done"]
+property = "CHCR/MCR/DCR/LKCR/LKAR/DAR match the kernel-doc widths; invalid widths warn; DONE is acknowledged"
+kind = "contract"
+bug_classes = ["logic"]
+shims = ["fake PCI BARs"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.b"
+
+[[suspect]]
+where = "drivers/comedi/drivers/ni_tio.c ni_tio_set_clock_src: counter->clock_period_ps = period_ns * 1000"
+why = "u32 multiply wraps for user periods > 4294967 ns: wrong GET period and wrong alt-sync decision (H10.b)"
+test = "test_nitio_clock_period.c"
+
+[[suspect]]
+where = "drivers/comedi/drivers/ni_tio.c ni_tio_get_gate_src_raw / ni_tio_get_routing"
+why = "CR_INVERT (0x80000000) in the returned int makes it negative; get_output_select_source then treats a connected inverted gate as unconnected (H10.b)"
+test = "test_nitio_routing_roundtrip.c"
+
+[[suspect]]
+where = "drivers/comedi/drivers/ni_tio.c ni_tio_get_routing / ni_tio_set_routing"
+why = "ctr_index from dest % NI_MAX_COUNTERS is never checked against num_counters (H10.b)"
+test = "test_nitio_routing_oob.c"
+
+[[suspect]]
+where = "drivers/comedi/drivers/ni_tio.c ni_tio_set_gate_src / ni_tio_set_clock_src"
+why = "gate disabled, or input-select rewritten, before validation; the error path leaves the counter changed (H10.b)"
+test = "test_nitio_gate_reject.c"
+
+[[suspect]]
+where = "drivers/comedi/drivers/mite.c mite_init_ring_descriptors"
+why = "nbytes == 0 leaves desc NULL, then dereferences it (H10.b)"
+test = "test_mite_ring_small.c"
+
+[[suspect]]
+where = "drivers/comedi/drivers/mite.c mite_request_channel"
+why = "num_channels == 0 makes max_channel UINT_MAX: hands out channel 0, walks past channels[7] (H10.b)"
+test = "test_mite_channels.c"
+
+[[suspect]]
+where = "drivers/comedi/drivers/ni_tiocmd.c ni_tio_cmdtest vs ni_tio_cmd_setup (via ni_routes.h ni_get_reg_value_roffs)"
+why = "raw gate arg validated as a u8-truncated register value, then applied as a generic gate selection (H10.b)"
+test = "test_nitio_cmdtest.c"
+
+[[skipped]]
+what = "drivers/comedi/drivers/ni_mio_common.c (ni_ns_to_timer, ni_ai_cmdtest, ni_mseries_get_pll_parameters, ni_cmd_set_mite_transfer)"
+why = "only compiles as part of ni_pcimio/ni_atmio (ni_private, STC regmaps, 8255, IRQ, routing tables); a buildable shim was not realistic without a compiler, and copying the helpers is forbidden. Read only: PLL input is range-checked 50..1000 ns (H10.b)"
+
+[[skipped]]
+what = "ni_tio_handle_interrupt / ni_tio_acknowledge"
+why = "status-to-ack bit mapping; a model would only restate the code (H10.b)"
+
+# ---------------------------------------------------------------- H10.c (board-driver helpers)
+# all H10.c tests: shims = kshim.h + comedi_stubs.h (shim_c/), build_confidence medium
+# (large hand shim); "convergence" = a cmd cmdtest accepts comes back unchanged, a cmd
+# fixed at step 3/4 settles when retested (shim_c/h10c_cmd.h).
+[[file]]
+path = "drivers/comedi/drivers/amplc_pci230.c"
+functions = ["pci230_divide_ns", "pci230_choose_clk_count", "pci230_ns_to_single_timer", "pci230_ai_cmdtest", "pci230_ai_check_chanlist", "pci230_ao_cmdtest", "pci230_ao_check_chanlist"]
+loc = 2573
+[[file]]
+path = "drivers/comedi/drivers/amplc_pci224.c"
+functions = ["pci224_ao_cmdtest", "pci224_ao_check_chanlist", "pci224_ao_munge"]
+loc = 1140
+[[file]]
+path = "drivers/comedi/drivers/dt282x.c"
+functions = ["dt282x_ns_to_timer", "dt282x_ai_cmdtest", "dt282x_ao_cmdtest"]
+loc = 1175
+[[file]]
+path = "drivers/comedi/drivers/das1800.c"
+functions = ["das1800_ai_cmdtest", "das1800_ai_fixup_paced_timing", "das1800_ai_fixup_burst_timing", "das1800_ai_check_chanlist"]
+loc = 1361
+[[file]]
+path = "drivers/comedi/drivers/cb_pcidas64.c"
+functions = ["ai_cmdtest", "check_adc_timing", "get_divisor", "cb_pcidas64_ai_check_chanlist", "ao_cmdtest"]
+loc = 4112
+[[file]]
+path = "drivers/comedi/drivers/ni_labpc_common.c"
+functions = ["labpc_ai_cmdtest", "labpc_adc_timing", "labpc_ai_scan_mode", "labpc_ai_check_chanlist"]
+loc = 1362
+[[file]]
+path = "drivers/comedi/drivers/adl_pci9118.c"
+functions = ["pci9118_ai_cmdtest", "pci9118_ai_check_chanlist"]
+loc = 1735
+[[file]]
+path = "drivers/comedi/drivers/jr3_pci.c"
+functions = ["read_idm_word", "jr3_check_firmware", "jr3_write_firmware", "jr3_download_firmware"]
+loc = 802
+
+[[test]]
+file = "test_drv_pci230_ns_timer.c"
+targets = ["pci230_choose_clk_count", "pci230_ns_to_single_timer"]
+property = "fastest clock with count <= 65536, rounding per flag, *ns == count*timebase exactly (no 32-bit wrap), UP >= ns, DOWN <= ns"
+kind = "differential"
+bug_classes = ["integer-overflow", "rounding"]
+shims = ["kshim", "comedi_stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.c"
+
+[[test]]
+file = "test_drv_pci230_ai_cmdtest.c"
+targets = ["pci230_ai_cmdtest"]
+property = "convergence; convert_arg >= board min; scan >= len*convert (64-bit); TRIG_EXT convert fix-up keeps CR_INVERT"
+kind = "contract"
+bug_classes = ["logic", "overflow"]
+shims = ["kshim", "comedi_stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.c"
+
+[[test]]
+file = "test_drv_pci230_ai_chanlist.c"
+targets = ["pci230_ai_check_chanlist"]
+property = "every list the stated scan rules allow is accepted (diff channels 0..n/2-1); a list with mixed arefs is rejected"
+kind = "contract"
+bug_classes = ["off-by-one"]
+shims = ["kshim", "comedi_stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.c"
+
+[[test]]
+file = "test_drv_pci230_ao_cmdtest.c"
+targets = ["pci230_ao_cmdtest", "pci230_ao_check_chanlist"]
+property = "convergence; fixed scan >= MAX_SPEED_AO; ROUND_UP never shortens, ROUND_DOWN never lengthens; increasing chanlist accepted, decreasing rejected"
+kind = "contract"
+bug_classes = ["integer-overflow", "rounding"]
+shims = ["kshim", "comedi_stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.c"
+
+[[test]]
+file = "test_drv_pci224_ao_cmdtest.c"
+targets = ["pci224_ao_cmdtest"]
+property = "convergence; scan >= max(2500, len*625); accepted TRIG_EXT args are trigger 0 with allowed flags only"
+kind = "contract"
+bug_classes = ["logic"]
+shims = ["kshim", "comedi_stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.c"
+
+[[test]]
+file = "test_drv_pci224_chanlist_munge.c"
+targets = ["pci224_ao_check_chanlist", "pci224_ao_munge"]
+property = "chanlist accepted iff no duplicate channel and same range group; munge gives v << shift (-32768 if bipolar), decodes back, monotonic"
+kind = "roundtrip"
+bug_classes = ["logic", "encoding"]
+shims = ["kshim", "comedi_stubs"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.c"
+
+[[test]]
+file = "test_drv_dt282x_timer.c"
+targets = ["dt282x_ns_to_timer", "dt282x_ai_cmdtest", "dt282x_ao_cmdtest"]
+property = "TMRCTR decodes to the reported period; DOWN/UP equal brute-force best; NEAREST within half a step; both cmdtests converge"
+kind = "differential"
+bug_classes = ["rounding", "encoding"]
+shims = ["kshim", "comedi_stubs"]
+build_confidence = "medium"
+expected = "green"
+notes = "H10.c"
+
+[[test]]
+file = "test_drv_das1800_ai_cmdtest.c"
+targets = ["das1800_ai_cmdtest", "das1800_ai_fixup_burst_timing", "das1800_ai_fixup_paced_timing"]
+property = "convergence; accepted TRIG_NOW has start_arg 0; step 3 never rewrites a TRIG_EXT start_arg; convert >= ai_speed"
+kind = "contract"
+bug_classes = ["typo", "non-convergence"]
+shims = ["kshim", "comedi_stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.c"
+
+[[test]]
+file = "test_drv_pcidas64_cmdtest.c"
+targets = ["ai_cmdtest", "check_adc_timing", "ao_cmdtest"]
+property = "periods are multiples of 25 ns within 24-bit counter limits; scan >= len*convert in 64-bit; AI and AO convergence"
+kind = "contract"
+bug_classes = ["integer-overflow", "truncation"]
+shims = ["kshim", "comedi_stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.c"
+
+[[test]]
+file = "test_drv_labpc_ai_cmdtest.c"
+targets = ["labpc_ai_cmdtest", "labpc_ai_check_chanlist"]
+property = "convergence; single/interval/down lists accepted, scan-up only where ai_scan_up; mixed-range lists rejected"
+kind = "contract"
+bug_classes = ["logic", "missing-check"]
+shims = ["kshim", "comedi_stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.c"
+
+[[test]]
+file = "test_drv_pci9118_ai_cmdtest.c"
+targets = ["pci9118_ai_cmdtest", "pci9118_ai_check_chanlist"]
+property = "convergence; burst scan >= len*convert (64-bit); any diff channel >= 8 rejected wherever it sits; mixed arefs rejected"
+kind = "contract"
+bug_classes = ["missing-check", "integer-overflow"]
+shims = ["kshim", "comedi_stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.c"
+
+[[test]]
+file = "test_drv_jr3_firmware.c"
+targets = ["jr3_check_firmware", "jr3_write_firmware"]
+property = "well-formed IDM images write exactly lo/hi[addr+j]; any accepted image writes only inside program_lo/program_hi"
+kind = "robustness"
+bug_classes = ["oob-write", "unsigned-underflow"]
+shims = ["kshim", "comedi_stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "H10.c"
+
+[[suspect]]
+where = "amplc_pci230.c:671 pci230_ns_to_single_timer"
+why = "count*timebase wraps in 32 bits at 1 kHz (ns >= 4294000001 ROUND_UP, >= 4294500000 NEAREST): 32704 ns reported, ROUND_UP shortens (H10.c)"
+test = "test_drv_pci230_ns_timer.c"
+
+[[suspect]]
+where = "amplc_pci230.c:1406,1420 pci230_ai_check_chanlist"
+why = "max_diff_chan = n/2-1 and 'chan >= max_diff_chan' rejects diff channel 7; the message says 0..7 and insn_read accepts it (H10.c)"
+test = "test_drv_pci230_ai_chanlist.c"
+
+[[suspect]]
+where = "amplc_pci230.c pci230_ai_cmdtest, TRIG_EXT convert fix-up"
+why = "COMBINE(cmd->start_arg, ...) should be convert_arg: CR_INVERT dropped despite the 'preserve CR_INVERT' comment (H10.c)"
+test = "test_drv_pci230_ai_cmdtest.c"
+
+[[suspect]]
+where = "amplc_pci224.c pci224_ao_cmdtest step 3, stop_src TRIG_EXT"
+why = "flag bits cleared without err: returns 0 with a changed stop_arg (H10.c)"
+test = "test_drv_pci224_ao_cmdtest.c"
+
+[[suspect]]
+where = "das1800.c das1800_ai_cmdtest step 3"
+why = "'if (cmd->start_arg == TRIG_NOW)' should test start_src (H10.c)"
+test = "test_drv_das1800_ai_cmdtest.c"
+
+[[suspect]]
+where = "das1800.c das1800_ai_fixup_burst_timing"
+why = "rounds to whole us below ai_speed 6250 (6000), step 3 restores 6250: cmdtest never settles (H10.c)"
+test = "test_drv_das1800_ai_cmdtest.c"
+
+[[suspect]]
+where = "cb_pcidas64.c check_adc_timing + ai_cmdtest step 3"
+why = "ull min_scan_divisor truncated to unsigned, scan_divisor*25 and convert_arg*chanlist_len wrap: scan shorter than len*convert (H10.c)"
+test = "test_drv_pcidas64_cmdtest.c"
+
+[[suspect]]
+where = "ni_labpc_common.c labpc_ai_check_chanlist"
+why = "board->ai_scan_up never read: scan-up lists accepted on lab-pc+, where SCANUP cannot be set (H10.c)"
+test = "test_drv_labpc_ai_cmdtest.c"
+
+[[suspect]]
+where = "adl_pci9118.c pci9118_ai_check_chanlist"
+why = "the len==1 early return and the loop from i=1 never check chanlist[0]: a diff channel >= 8 is accepted (H10.c)"
+test = "test_drv_pci9118_ai_cmdtest.c"
+
+[[suspect]]
+where = "adl_pci9118.c pci9118_ai_cmdtest steps 3/4"
+why = "convert_arg*chanlist_len and ai_ns_min*(scan_end_arg+2) 32-bit overflow; TIMER/TIMER with scan_end_arg 1 rewrites srcs without err (may be deliberate) (H10.c)"
+test = "test_drv_pci9118_ai_cmdtest.c"
+
+[[suspect]]
+where = "jr3_pci.c jr3_write_firmware / jr3_check_firmware"
+why = "addr unchecked (>= 0x8000, or a 16-bit record crossing 0x8000) writes outside program_lo; odd 24-bit count underflows count-=2 and swallows the ffff terminator (H10.c)"
+test = "test_drv_jr3_firmware.c"
+
+[[skipped]]
+what = "dt282x_munge, das1800_ai_munge, pci9118_ai_munge"
+why = "thin wrappers over comedi_offset_munge (H10.c)"
+
+[[skipped]]
+what = "rtd520, me4000, adv_pci1710, pcl8xx, das16/das08/das800, cb_pcidas and the other board drivers; attach/interrupt/DMA paths"
+why = "not reached; hardware glue (H10.c)"

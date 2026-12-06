@@ -1,0 +1,172 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "rust/helpers"
+slug = "rust__helpers"
+agent = "H12"
+claimed_at = "2026-11-09T19:22"
+draw = ["rust/helpers", "drivers/media/platform/ti/omap", "drivers/usb/serial", "arch/riscv/kernel/vdso", "fs/iomap"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = """C wrappers (rust_helper_*) that expose kernel inline functions and macros to Rust: \
+one forwarding function per inline, ~70 files.  They hold no logic of their own, so the tests \
+call the helpers and test what they forward to (inline headers + the lib/ .c behind them), \
+compiled from the checkout exactly as the helper sees them."""
+include_strategy = """mixed: -include shim/kshim.h (libc first, then a from-scratch kernel \
+compiler/types/WARN vocabulary); -I shim with stand-ins only for names glibc never includes \
+(compiler.h, bug.h, atomic.h, spinlock*.h, mutex.h, rcupdate.h, minmax.h, bitops.h, asm/div64.h \
+-> the real x86 or asm-generic one, ...); -iquote $(KERNEL) to #include the helper .c and the lib \
+.c; -idirafter $(KERNEL)/include so real kernel headers (rbtree.h, list.h, refcount.h, \
+math64.h, err.h, errname.h, container_of.h, args.h, poison.h) are used, after the system's uapi \
+ones.  tools/include deliberately not used.  -fwrapv (kernel -fno-strict-overflow)."""
+
+[[file]]
+path = "rust/helpers/math.c"
+functions = ["rust_helper_mul_u64_add_u64_div_u64"]
+loc = 8
+
+[[file]]
+path = "lib/math/div64.c"
+functions = ["mul_u64_add_u64_div_u64 (generic, int128 and 32-bit-chunk products, BITS_PER_ITER 32/16)", "iter_div_u64_rem"]
+loc = 348
+
+[[file]]
+path = "include/linux/math64.h + include/vdso/math64.h + arch/x86/include/asm/div64.h"
+functions = ["mul_u64_add_u64_div_u64 (x86 asm)", "mul_u64_u32_div (x86 + generic)", "mul_u64_u64_shr", "mul_u64_u32_shr", "mul_u64_u32_add_u64_shr", "mul_s64_u64_shr", "mul_u64_u64_div_u64_roundup"]
+loc = 448
+
+[[file]]
+path = "rust/helpers/rbtree.c"
+functions = ["rust_helper_rb_link_node", "rust_helper_rb_first", "rust_helper_rb_last"]
+loc = 21
+
+[[file]]
+path = "lib/rbtree.c + include/linux/rbtree.h + include/linux/rbtree_augmented.h"
+functions = ["rb_insert_color", "rb_erase", "rb_erase_linked", "rb_next", "rb_prev", "rb_replace_node", "rb_first_postorder", "rb_next_postorder", "rb_add", "rb_add_cached", "rb_add_linked", "rb_erase_cached", "rb_replace_node_cached", "rb_find", "rb_find_add", "rb_find_add_cached", "rb_find_first", "rb_next_match"]
+loc = 1147
+
+[[file]]
+path = "rust/helpers/refcount.c"
+functions = ["rust_helper_REFCOUNT_INIT", "rust_helper_refcount_set", "rust_helper_refcount_inc", "rust_helper_refcount_dec", "rust_helper_refcount_dec_and_test"]
+loc = 28
+
+[[file]]
+path = "include/linux/refcount.h + lib/refcount.c"
+functions = ["refcount_add", "refcount_add_not_zero", "refcount_inc_not_zero", "refcount_sub_and_test", "__refcount_add (oldp)", "refcount_inc_not_zero_acquire", "refcount_add_not_zero_acquire", "__refcount_add_not_zero_limited_acquire", "refcount_warn_saturate", "refcount_dec_if_one", "refcount_dec_not_one", "refcount_dec_and_lock", "refcount_dec_and_lock_irqsave", "refcount_dec_and_mutex_lock"]
+loc = 681
+
+[[file]]
+path = "rust/helpers/err.c + include/linux/err.h"
+functions = ["rust_helper_ERR_PTR", "rust_helper_IS_ERR", "rust_helper_PTR_ERR", "IS_ERR_OR_NULL", "PTR_ERR_OR_ZERO", "ERR_CAST"]
+loc = 153
+
+[[file]]
+path = "rust/helpers/build_bug.c + lib/errname.c"
+functions = ["rust_helper_errname", "errname"]
+loc = 233
+
+[[file]]
+path = "rust/helpers/list.c + include/linux/list.h + lib/list_debug.c"
+functions = ["rust_helper_INIT_LIST_HEAD", "rust_helper_list_add_tail", "list_add", "list_del", "list_del_init", "list_move", "list_move_tail", "list_replace", "list_replace_init", "list_swap", "list_rotate_left", "list_rotate_to_front", "list_bulk_move_tail", "list_cut_position", "list_cut_before", "list_splice*", "list_empty_careful", "list_count_nodes", "hlist_add_head", "hlist_add_before", "hlist_add_behind", "hlist_del", "hlist_del_init", "hlist_move_list", "hlist_splice_init", "__list_add_valid_or_report", "__list_del_entry_valid_or_report"]
+loc = 1356
+
+[[test]]
+file = "test_math_mul_add_div_x86.c"
+targets = ["rust_helper_mul_u64_add_u64_div_u64 (x86 asm)", "mul_u64_add_u64_div_u64 generic BITS_PER_ITER 32 and 16", "mul_u64_u32_div (x86)"]
+property = "x86 asm == generic(32) == generic(16) == (a*b+c)/d by __int128 when the quotient fits; generic returns ~0 on overflow; roundup form is the ceiling; also on constructed q*d+r inputs up to q = U64_MAX"
+kind = "differential"
+bug_classes = ["wrong-result", "carry/borrow", "overflow"]
+shims = ["kshim.h", "asm/div64.h -> arch/x86 div64.h", "linux/bitops.h", "linux/log2.h"]
+build_confidence = "medium"
+expected = "green"
+notes = "Includes lib/math/div64.c twice with the renaming trick of lib/math/test_mul_u64_u64_div_u64.c; asm called only when the quotient fits (it traps otherwise)."
+
+[[test]]
+file = "test_math_generic.c"
+targets = ["rust_helper_mul_u64_add_u64_div_u64 (generic, int128 + BITS_PER_ITER 32)", "mul_u64_u64_shr", "mul_u64_u32_shr", "mul_u64_u32_add_u64_shr", "mul_s64_u64_shr", "mul_u64_u32_div (generic)", "iter_div_u64_rem", "mul_u64_u64_div_u64_roundup"]
+property = "each against an unsigned __int128 oracle; this is the arm64/riscv production configuration of the helper, which the in-kernel self-test never compiles; the shr helpers in their portable (no ARCH_SUPPORTS_INT128) form"
+kind = "differential"
+bug_classes = ["wrong-result", "shift edge", "carry"]
+shims = ["kshim.h", "asm/div64.h -> asm-generic div64.h (KSHIM_GENERIC_DIV64)"]
+build_confidence = "medium"
+expected = "green"
+notes = "mul_u64_u32_shr / _add_u64_shr drawn with shift <= 32 only (their portable form shifts by 32 - shift)."
+
+[[test]]
+file = "test_rbtree_model.c"
+targets = ["rust_helper_rb_link_node", "rust_helper_rb_first", "rust_helper_rb_last", "rb_insert_color", "rb_erase", "rb_add", "rb_find_add", "rb_replace_node", "rb_find", "rb_find_first", "rb_next_match", "rb_next", "rb_prev", "rb_first_postorder", "rb_next_postorder"]
+property = "random op sequence vs sorted-array model (key, insertion seq): RB rules, parent links, count, first/last, in-order and reverse walks, postorder visits each node once after its children, rb_add keeps ties in insertion order, rb_find_add never inserts a present key, rb_find_first is the leftmost match and rb_next_match enumerates all matches"
+kind = "model"
+bug_classes = ["wrong-result", "structural corruption", "uaf (ASan)"]
+shims = ["kshim.h", "rcupdate.h", "minmax.h", "export.h", "compiler.h", "build_bug.h"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_rbtree_cached_linked.c"
+targets = ["rb_add_cached", "rb_erase_cached", "rb_replace_node_cached", "rb_find_add_cached", "rb_add_linked", "rb_erase_linked", "rb_link_linked_node"]
+property = "leftmost-cached and the newer linked (prev/next threaded) trees in lockstep with a model: return values (new leftmost / non-empty) as documented, rb_first_cached and rb_leftmost are the minimum, the prev/next list equals the in-order walk both ways, erased linked nodes come back cleared and can be reinserted"
+kind = "model"
+bug_classes = ["wrong-result", "stale pointer", "structural corruption"]
+shims = ["kshim.h", "rcupdate.h", "minmax.h"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_refcount_model.c"
+targets = ["rust_helper_REFCOUNT_INIT", "rust_helper_refcount_set", "rust_helper_refcount_inc", "rust_helper_refcount_dec", "rust_helper_refcount_dec_and_test", "refcount_add", "refcount_sub_and_test", "refcount_inc_not_zero", "refcount_add_not_zero", "refcount_dec_if_one", "refcount_dec_not_one", "refcount_dec_and_lock", "refcount_dec_and_lock_irqsave", "refcount_dec_and_mutex_lock", "__refcount_add"]
+property = "random op sequence from values 0, 1, small, near INT_MAX, saturated, against a kernel-doc model: exact in range, WARN + saturate on 0-increment / overflow / dec-to-0 / underflow, saturated never moves, *_and_test true exactly on ->0, *_not_zero fail exactly on 0, dec_and_lock true-and-holding exactly on 1->0; value and WARN count compared each step"
+kind = "model"
+bug_classes = ["wrong-result", "saturation", "lock imbalance"]
+shims = ["kshim.h (WARN counter, non-fatal here)", "atomic.h", "spinlock.h", "mutex.h"]
+build_confidence = "medium"
+expected = "green"
+notes = "WARN_ONCE counts every call in the shim, so the model can count."
+
+[[test]]
+file = "test_refcount_acquire.c"
+targets = ["refcount_inc_not_zero_acquire", "refcount_add_not_zero_acquire", "__refcount_add_not_zero_limited_acquire"]
+property = "the _acquire forms return, leave and WARN exactly like the plain forms (kernel-doc: 'similar ... but acquire ordering', 'will saturate and WARN, false only if 0'); the limited form on its documented in-range use"
+kind = "differential"
+bug_classes = ["contract mismatch", "signed overflow"]
+shims = ["kshim.h", "atomic.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Expected to diverge at start INT_MAX (acquire refuses, returns false, no saturation/WARN) and at REFCOUNT_SATURATED (INT_MAX - old wraps, acquire returns false where plain returns true). Doc-vs-code disagreement; may be intended by the mm/mmap_lock.c limited design, report as found."
+
+[[test]]
+file = "test_err_errname.c"
+targets = ["rust_helper_ERR_PTR", "rust_helper_IS_ERR", "rust_helper_PTR_ERR", "IS_ERR_OR_NULL", "PTR_ERR_OR_ZERO", "rust_helper_errname", "errname"]
+property = "ERR_PTR/PTR_ERR round-trip, IS_ERR exactly on -4095..-1 (real pointers, 0, just-below and random longs not); errname on any int incl. INT_MIN stays in its tables (ASan), returns E.../-E..., and errname(-e) == '-' + errname(e); every errno glibc names 1..133 has a kernel name equal to glibc's up to EAGAIN/EWOULDBLOCK, EDEADLK/EDEADLOCK, EOPNOTSUPP/ENOTSUP"
+kind = "contract"
+bug_classes = ["oob-read", "missing table entry", "sign"]
+shims = ["kshim.h", "include/linux/errno.h included explicitly for the 512+ codes"]
+build_confidence = "medium"
+expected = "green"
+notes = "needs glibc >= 2.32 (strerrorname_np)."
+
+[[test]]
+file = "test_list_model.c"
+targets = ["rust_helper_INIT_LIST_HEAD", "rust_helper_list_add_tail", "list.h ops (see file list)", "lib/list_debug.c checks", "hlist ops"]
+property = "two lists driven by random ops (add/add_tail/del/del_init/move/move_tail/replace/swap/rotate/rotate_to_front/bulk_move_tail/cut_position/cut_before/splice*) vs array models, with LIST_HARDENED + DEBUG_LIST: walks both ways, emptiness/singular/count/first/last predicates, and no corruption report on valid use; hlist the same (add_head/before/behind, del, del_init twice, move_list, splice_init)"
+kind = "model"
+bug_classes = ["structural corruption", "false-positive hardening report", "wrong-result"]
+shims = ["kshim.h (struct list_head, CHECK_DATA_CORRUPTION -> fatal WARN)", "asm/barrier.h", "rculist.h"]
+build_confidence = "medium"
+expected = "green"
+
+[[skipped]]
+what = "rust/helpers/bitmap.c, bitops.c, cpumask.c (bitmap_copy_and_extend, find_*_bit, cpumask_*)"
+why = "worth testing (lib/find_bit.c, lib/bitmap.c) but the real <linux/bitops.h>/<linux/bitmap.h> chain pulls the x86 asm bitops, cleanup.h, overflow.h; deferred for build risk, time went to modules 2 and 3"
+
+[[skipped]]
+what = "rust/helpers/atomic.c, atomic_ext.c, barrier.c, spinlock.c, mutex.c, rcu.c, srcu.c, sync.c, wait.c, completion.c, workqueue.c, cpu.c, processor.c"
+why = "concurrency / scheduling primitives: single-threaded userspace shims would only test the shims"
+
+[[skipped]]
+what = "rust/helpers/xarray.c, maple_tree.c"
+why = "only xa_init_flags / mt_init_flags / lock wrappers; the real data structures need the radix-tree / maple test harness environment, out of scope here"
+
+[[skipped]]
+what = "rust/helpers/{auxiliary,blk,clk,cpufreq,cred,device,dma,dma_fence,dma-resv,drm,drm_gpuvm,fs,fwctl,gpu,interrupt,io,irq,jump_label,kunit,mm,of,page,pci,pid_namespace,platform,poll,property,pwm,regulator,scatterlist,security,serdev,signal,slab,task,time,uaccess,usb,vmalloc,net/genetlink}.c"
+why = "forwarders to device / mm / scheduler / hardware APIs with no userspace-reachable logic"

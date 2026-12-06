@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/gpu/drm/amd/display/dc/dml/dcn10"
+slug = "drivers__gpu__drm__amd__display__dc__dml__dcn10"
+agent = "H11"
+claimed_at = "2026-11-09T19:59"
+draw = ["drivers/gpu/drm/amd/display/dc/dml/dcn10", "drivers/infiniband/hw/qedr", "drivers/vdpa/solidrun", "init", "drivers/extcon"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "The DCN 1.0 (Raven) display-mode-lib parameter tables (IP and SoC bounding box) and dcn10_resource_construct_fp, which patches the DCN/DML parameters for DCN 1.01 and RV1 F0 parts and derives the DRAM channel count (and single-channel bandwidths) from the VRAM width. Small: one function with real logic plus two constant tables."
+include_strategy = "include-the-.c: shim/dcn10_world.h reduces struct dc and what it points to (context, dcn_soc_bounding_box, dcn_ip_params, display_mode_lib, debug options) to the touched fields between guard bytes, counts ASSERT, models dc_assert_fp_enabled with an FP-depth counter; the real dml/display_mode_structs.h and include/dal_asic_id.h are included by path; the .c's dcn10/dcn10_resource.h and resource.h land on shims, its dcn10_fpu.h is the real one."
+
+[[file]]
+path = "drivers/gpu/drm/amd/display/dc/dml/dcn10/dcn10_fpu.c"
+functions = ["dcn10_resource_construct_fp", "dcn1_0_ip (table)", "dcn1_0_soc (table)"]
+loc = 158
+
+[[test]]
+file = "test_dcn10_frame.c"
+targets = ["dcn10_resource_construct_fp"]
+property = "from any (byte-drawn) state, only the documented fields change; the context is read-only"
+kind = "contract"
+bug_classes = ["stray-write", "wrong-field"]
+shims = ["struct dc with guard bytes"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_dcn10_channels.c"
+targets = ["dcn10_resource_construct_fp"]
+property = "for VRAM widths 0..191: channels = width/64 or 2 for the old-sbios 0 case, no ASSERT; single channel gets voltage-ordered bandwidths (20.80 on RV1 F0); dual channel leaves vnom/vmid/vmin; RV1 F0 / DCN 1.01 overrides applied"
+kind = "contract"
+bug_classes = ["wrong-result", "boundary"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = "RV1 F0 = hw_internal_rev in [0xF0, 0xFF) per the real ASICREV_IS_RV1_F0"
+
+[[test]]
+file = "test_dcn10_idempotent.c"
+targets = ["dcn10_resource_construct_fp"]
+property = "running it twice gives byte-identical state to running it once"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_dcn10_fp_guard.c"
+targets = ["dcn10_resource_construct_fp"]
+property = "the public entry checks FP protection exactly once; the check ASSERTs iff the FP depth is 0"
+kind = "contract"
+bug_classes = ["missing-check"]
+shims = ["dc_assert_fp_enabled"]
+build_confidence = "medium"
+expected = "green"
+notes = "the file's DOC comment makes this a rule for every public function"
+
+[[test]]
+file = "test_dcn10_wide_vram.c"
+targets = ["dcn10_resource_construct_fp"]
+property = "for any u32 width the channel ASSERT fires exactly when width/64 >= 3, and number_of_channels is never < 1"
+kind = "boundary"
+bug_classes = ["off-by-one", "overflow"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = "widths >= 192 keep 3+ channels after the ASSERT (no clamp); that is firmware garbage, not flagged as a bug"
+
+[[test]]
+file = "test_dcn10_tables.c"
+targets = ["dcn1_0_ip", "dcn1_0_soc"]
+property = "table sanity as DML consumes it: positive latencies/sizes, sr enter+exit >= exit, percentages in range, scaler limits >= 1, max_num_dpp >= the 1.01 override, line buffer whole bytes, non-fixed bpp marked"
+kind = "contract"
+bug_classes = ["bad-constant"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = "no draws; run with 1 case"
+
+[[skipped]]
+what = "the DML formulas that consume these tables"
+why = "they live in other directories (dml/calcs, dml/display_mode_*), separate candidates"

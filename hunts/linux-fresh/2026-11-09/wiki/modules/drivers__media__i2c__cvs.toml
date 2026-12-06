@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+module = "drivers/media/i2c/cvs"
+slug = "drivers__media__i2c__cvs"
+agent = "H06"
+claimed_at = "2026-11-09T19:49"
+draw = ["drivers/media/i2c/cvs", "drivers/usb/cdns3", "tools/testing/selftests/net/af_unix", "drivers/accel/habanalabs/common/mmu", "drivers/gpu/drm/nouveau/nvkm/subdev/top"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Intel Computer Vision Sensing (CVS) bridge: an I2C sub-device that talks a small framed protocol to a vision-sensing microcontroller (state, caps, MIPI link config, firmware loader). The tested slice is the protocol plumbing: the additive checksum, the MIPI config packet builder, the prefix-stripping I2C read, and the VID/PID quirk lookup."
+include_strategy = "reproduce-the-static-helpers: core.c includes icvs.h, which pulls media-entity / v4l2-ctrls / v4l2-subdev plus i2c/acpi/gpio/pm, so #include-ing core.c to reach its `static` helpers is infeasible in one session. cvs_repro.h therefore copies the four self-contained helpers (cvs_checksum, cvs_read_i2c, cvs_write_i2c, cvs_config_mipi, cvs_set_quirks) and the exact struct / quirk-table definitions VERBATIM from core.c + icvs.h, under their GPL-2.0 SPDX with a modification notice (the only change is a reduced `struct icvs` and cvs_dev()->NULL), over shim/kcvs.h (types, kmalloc + __free(kfree), WARN_ON_ONCE as a counter, and a fake I2C master the test drives). The alignment sanitizer is off because the real helpers read u32s from __packed members (benign on the driver's x86 targets)."
+
+[[file]]
+path = "drivers/media/i2c/cvs/core.c"
+functions = ["cvs_checksum", "cvs_read_i2c", "cvs_write_i2c", "cvs_config_mipi", "cvs_set_quirks"]
+loc = 1045
+
+[[file]]
+path = "drivers/media/i2c/cvs/icvs.h"
+functions = ["struct icvs_link_cfg", "struct icvs_mipi_data_packet", "struct icvs_cmd", "struct icvs_vid_pid", "cvs_quirk_table layout"]
+loc = 493
+
+[[test]]
+file = "test_checksum.c"
+targets = ["cvs_checksum"]
+property = "WARN+return-0 on a non-dword length; else equals the 32-bit-wrapping sum of the dwords (independent reference); order-independent; additive over concatenation"
+kind = "differential"
+bug_classes = ["wrong-result", "overflow", "missing-guard"]
+shims = ["WARN_ON_ONCE counter"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_mipi_packet.c"
+targets = ["cvs_config_mipi", "cvs_checksum", "cvs_write_i2c"]
+property = "the packet written to the bus carries cmd_id unchanged, size==sizeof(conf), conf byte-identical and crc==checksum(conf); the NO_MIPI_CONFIG quirk suppresses the write and returns 0"
+kind = "roundtrip"
+bug_classes = ["wrong-result", "framing"]
+shims = ["fake i2c master"]
+build_confidence = "high"
+expected = "green"
+notes = "A receiver re-validating pkt.crc against pkt.conf is the real end-to-end contract."
+
+[[test]]
+file = "test_read_i2c.c"
+targets = ["cvs_read_i2c"]
+property = "either fails cleanly (EINVAL on !resp/size==0; propagates send/recv short or error) or delivers the payload with the 4-byte prefix stripped, byte-for-byte, without overrunning a tight destination buffer (ASan); cmd_id is always put on the bus first"
+kind = "robustness"
+bug_classes = ["oob-read", "oob-write", "off-by-one", "error-path"]
+shims = ["fake i2c master (programmable short/err)", "kmalloc + __free(kfree)"]
+build_confidence = "high"
+expected = "green"
+notes = "prefix_size handling (ctx->prefix) is the interesting edge: a wrong strip offset would corrupt every response."
+
+[[test]]
+file = "test_set_quirks.c"
+targets = ["cvs_set_quirks"]
+property = "ctx->quirks is the matching table entry's flags, or 0 when no entry matches (verified against an independent scan); never a partial or stale value, even on a near-miss (right vid, wrong pid)"
+kind = "model"
+bug_classes = ["wrong-result", "stale-state"]
+shims = []
+build_confidence = "high"
+expected = "green"
+
+[[suspect]]
+where = "drivers/media/i2c/cvs/core.c:198 (cvs_checksum) with the __packed icvs_cmd / icvs_mipi_data_packet layouts"
+why = "cvs_checksum casts its argument to const u32 * and reads dwords, but its callers pass &c->param.conf (offset 2 in a __packed icvs_cmd) and build a packet whose conf is at offset 10 - both unaligned. Benign on x86/arm64, but a genuinely unaligned access; flagged by UBSan's alignment check (disabled here). Portability nit, not a functional bug on supported arches, so not treated as red."
+test = "test_mipi_packet.c"
+
+[[skipped]]
+what = "cvs_send, cvs_hw_init, cvs_get_device_state/caps, cvs_recv, cvs_schedule_and_wait, cvs_wait_wake_or_sleep, cvs_reset, cvs_configure_dev_caps, probe/PM paths, all of v4l2.c"
+why = "These need the completion / workqueue / gpio / runtime-PM machinery and (v4l2.c) the subdev framework - a much larger shim than one session allows. cvs_send is the natural next target: its per-command status logic (the ICVS_DEV_STATE_* bit tests, e.g. FW_LOADER_END inverting the DOWNLOAD bit) is pure once the device state and completion are modelled, and worth a stateful model test."

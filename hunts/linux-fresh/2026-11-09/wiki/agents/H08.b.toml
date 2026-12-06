@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H08.b"
+parent = "H08"
+started = "2026-11-09T19:34"
+finished = "2026-11-09T19:58"
+module = "drivers/net/wireless/realtek/rtlwifi/rtl8192ee"
+files = ["rtl8192ee/hw.c", "rtl8192ee/fw.c"]
+tests = [
+  "test_hw_chnl_group.c",
+  "test_hw_txpower_prom.c",
+  "test_hw_txpower_hwpg.c",
+  "test_hw_eeprom_info.c",
+  "test_hw_rate_mask.c",
+  "test_hw_set_key.c",
+  "test_hw_hw_reg.c",
+  "test_hw_fw_clock.c",
+  "test_fw_write_fw.c",
+  "test_fw_h2c_mailbox.c",
+  "test_fw_c2h_ra_report.c",
+  "test_fw_pwrmode.c",
+  "test_fw_rsvdpage.c",
+]
+shim_files = ["shim/extra_hw.h", "shim/extra_fw.h"]
+kshim_edits = []
+notes = """No code run (brief rule 1). Module assigned by parent H08; no pick.
+extra_hw.h compiles hw.c + pwrseq.c (tables) and stubs rtl92ee_fill_h2c_cmd,
+the rtl_cam_* layer and rtl_get_hwinfo (from efuse.c's contract), plus
+generated channel5g[]/channel5g_80m[]. extra_fw.h compiles fw.c and stubs
+rtl_fill_dummy / rtl_fw_page_write (efuse.c), rtl_cmd_send_packet (core.c),
+rtl92ee_dm_dynamic_arfb_select (dm.c) and the btcoexist ops; its write8 hook
+reconstructs the firmware image offset of each 0x1000-window write.
+Suspect: rtl92ee_c2h_ra_report_handler reads cmd_buf[3] with no length check
+(test_fw_c2h_ra_report.c, ASan)."""

@@ -1,0 +1,206 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/net/can/flexcan"
+slug = "drivers__net__can__flexcan"
+agent = "H02"
+claimed_at = "2026-11-09T19:39"
+draw = ["drivers/net/can/flexcan", "drivers/accel/ivpu", "tools/usb/ffs-aio-example/simple/device_app", "samples/workqueue/stall_detector", "sound/soc/apple"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "NXP/Freescale FlexCAN CAN / CAN-FD controller driver: core (mailbox layout, RX offload via mailboxes or FIFO, bittiming registers, error IRQs) and an ethtool part (priv flag rx-rtr choosing the RX path, ring parameters)."
+include_strategy = "mixed, two groups with separate shim dirs (Makefile puts shim/ or shim_core/ first per target): test_ethtool_*.c (H02) #include flexcan-ethtool.c through shim/flexcan_eth_harness.h, its <linux/...> headers being one-line shims to shim/flexcan_eshim.h; test_core_*.c (H02.a) #include flexcan-core.c with shim_core/. The real flexcan.h is used by both. No tools/include, no __KERNEL__."
+
+[[file]]
+path = "drivers/net/can/flexcan/flexcan-ethtool.c"
+functions = ["flexcan_get_ringparam", "flexcan_get_strings", "flexcan_get_priv_flags", "flexcan_set_priv_flags", "flexcan_get_sset_count"]
+loc = 110
+
+[[file]]
+path = "drivers/net/can/flexcan/flexcan.h"
+functions = ["flexcan_supports_rx_mailbox", "flexcan_supports_rx_mailbox_rtr", "flexcan_supports_rx_fifo", "flexcan_active_rx_rtr"]
+loc = 171
+
+[[test]]
+file = "test_ethtool_priv_flags.c"
+targets = ["flexcan_set_priv_flags", "flexcan_get_priv_flags", "flexcan_active_rx_rtr", "flexcan_supports_rx_mailbox_rtr", "flexcan_supports_rx_fifo", "flexcan_supports_rx_mailbox"]
+property = "set_priv_flags only touches USE_RX_MAILBOX; stopped: returns 0, lands in a supported RX path, rx-rtr on gives an RTR-capable path whenever one exists, rx-rtr off prefers mailboxes; running: -EBUSY iff the mode would change, and then nothing changes; get_priv_flags reports rx-rtr exactly when the active path receives RTR"
+kind = "contract"
+bug_classes = ["logic", "state"]
+shims = ["net_device/netdev_priv/netif_running", "netdev_info counter"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_ethtool_priv_flags_idempotent.c"
+targets = ["flexcan_set_priv_flags", "flexcan_get_priv_flags"]
+property = "from a devtype-table-like start and after any sequence of stopped sets, writing back get_priv_flags() (or repeating the last set) on a running interface returns 0 and changes nothing"
+kind = "model"
+bug_classes = ["idempotence"]
+shims = ["net_device"]
+build_confidence = "high"
+expected = "green"
+notes = "an arbitrary start state (FIFO mode on a device with mailbox RTR support) would fail set(get()) with -EBUSY, but no devtype table starts there and no set reaches it"
+
+[[test]]
+file = "test_ethtool_strings_ring.c"
+targets = ["flexcan_get_sset_count", "flexcan_get_strings", "flexcan_get_priv_flags", "flexcan_get_ringparam"]
+property = "priv-flag strings fit an exact count*ETH_GSTRING_LEN buffer and are NUL-terminated; get_priv_flags never returns an unnamed bit; other string sets: -EOPNOTSUPP and nothing written; ringparam: max = mb_count, tx 1, rx = mailbox range length or FIFO depth 6"
+kind = "contract"
+bug_classes = ["oob-write", "consistency"]
+shims = ["ethtool_ops/ringparam structs"]
+build_confidence = "high"
+expected = "green"
+
+# ---- flexcan-core.c, by sub-agent H02.a (details in wiki/agents/H02.a.toml) ----
+[[file]]
+path = "drivers/net/can/flexcan/flexcan-core.c"
+functions = ["flexcan_get_mb", "flexcan_rx_offload_setup", "flexcan_mailbox_read", "flexcan_start_xmit", "flexcan_set_bittiming_ctrl", "flexcan_set_bittiming_cbt", "flexcan_irq_state", "flexcan_irq_bus_err", "flexcan_chip_start"]
+loc = 2456
+
+[[test]]
+file = "test_core_get_mb.c"
+targets = ["flexcan_get_mb"]
+property = "every mailbox index < mb_count maps inside regs->mb, at the hardware position, never straddling a 512-byte bank, no overlap; index >= mb_count -> NULL with one WARN"
+kind = "contract"
+bug_classes = ["oob", "layout"]
+shims = ["shim_core/flexcan_core_kshim.h"]
+build_confidence = "high"
+expected = "green"
+notes = "by H02.a; configurations = the driver's 13 devtypes x ethtool rx-rtr x endianness x ctrlmode"
+
+[[test]]
+file = "test_core_rx_offload_setup.c"
+targets = ["flexcan_rx_offload_setup"]
+property = "mb_size, mb_count, TX / reserved TX mailbox and RX range consistent and in range; rx_mask and tx_mask disjoint"
+kind = "invariant"
+bug_classes = ["off-by-one", "overlap"]
+shims = ["can_rx_offload_add_* recording stubs"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_core_mailbox_read.c"
+targets = ["flexcan_mailbox_read"]
+property = "decoded frame (id, len, flags, data, timestamp, overrun stats) matches a model, one IFLAG acknowledge, reads stay inside the mailbox; busy/drop/alloc-fail paths"
+kind = "model"
+bug_classes = ["decode", "oob-read"]
+shims = ["recording priv->read", "alloc_can(fd)_skb"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_core_mailbox_read_edl.c"
+targets = ["flexcan_mailbox_read"]
+property = "same as test_core_mailbox_read with EDL set while FD is off: reads stay inside the 16-byte mailbox"
+kind = "robustness"
+bug_classes = ["oob-read"]
+shims = ["includes test_core_mailbox_read.c with KH_NO_MAIN"]
+build_confidence = "medium"
+expected = "red?"
+notes = "hardening only (trusts hardware EDL bit); make clean before rebuilding if only the base file changed"
+
+[[test]]
+file = "test_core_xmit_roundtrip.c"
+targets = ["flexcan_start_xmit", "flexcan_mailbox_read"]
+property = "a transmitted frame read back from the mailbox is unchanged (len rounded up to a valid DLC); writes stay in the TX mailbox, control word written last"
+kind = "roundtrip"
+bug_classes = ["encode/decode", "ordering"]
+shims = ["sk_buff stubs"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_core_bittiming_calc.c"
+targets = ["flexcan_set_bittiming_ctrl", "flexcan_set_bittiming_cbt"]
+property = "register fields decode back to the bittiming for values shaped like can_calc_bittiming output"
+kind = "roundtrip"
+bug_classes = ["truncation"]
+shims = ["FIELD_PREP/FIELD_GET"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_core_bittiming_manual.c"
+targets = ["flexcan_set_bittiming_ctrl", "flexcan_set_bittiming_cbt"]
+property = "register fields decode back to the bittiming for any prop_seg/phase_seg1 split the CAN core accepts"
+kind = "roundtrip"
+bug_classes = ["truncation"]
+shims = ["FIELD_PREP/FIELD_GET"]
+build_confidence = "high"
+expected = "red?"
+
+[[test]]
+file = "test_core_tdcoff.c"
+targets = ["flexcan_set_bittiming_cbt"]
+property = "the TDC offset is never left enabled with a value wrapped by the 5-bit TDCOFF field"
+kind = "boundary"
+bug_classes = ["truncation"]
+shims = ["FIELD_PREP"]
+build_confidence = "high"
+expected = "red?"
+
+[[test]]
+file = "test_core_irq_state.c"
+targets = ["flexcan_irq_state"]
+property = "CAN error-state decoding from ESR/ECR matches a model"
+kind = "model"
+bug_classes = ["logic"]
+shims = ["can_change_state recording stub"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_core_irq_state_nomem.c"
+targets = ["flexcan_irq_state"]
+property = "a state change (bus-off included) is still applied when the error frame cannot be allocated"
+kind = "contract"
+bug_classes = ["lost state"]
+shims = ["includes test_core_irq_state.c with KH_NO_MAIN"]
+build_confidence = "high"
+expected = "red?"
+
+[[test]]
+file = "test_core_irq_bus_err.c"
+targets = ["flexcan_irq_bus_err"]
+property = "bus-error frame and statistics match a model of ESR bits"
+kind = "model"
+bug_classes = ["logic"]
+shims = ["alloc_can_err_skb"]
+build_confidence = "high"
+expected = "green"
+
+[[test]]
+file = "test_core_chip_start.c"
+targets = ["flexcan_chip_start"]
+property = "registers end as expected, FDCTRL mailbox size equals mb_size, every write hits a real register or a valid mailbox"
+kind = "invariant"
+bug_classes = ["config", "oob-write"]
+shims = ["many static inline stubs"]
+build_confidence = "medium"
+expected = "green"
+
+[[suspect]]
+where = "drivers/net/can/flexcan/flexcan-core.c:1211-1215"
+why = "3-bit PROPSEG/PSEG1 fields silently truncate a manually set prop_seg/phase_seg1 split (or prop_seg = 0) (H02.a)"
+test = "test_core_bittiming_manual.c"
+
+[[suspect]]
+where = "drivers/net/can/flexcan/flexcan-core.c:1240-1250, 1270-1286"
+why = "only an oversized phase_seg1 is rebalanced; an oversized or zero prop_seg is truncated by FIELD_PREP (H02.a)"
+test = "test_core_bittiming_manual.c"
+
+[[suspect]]
+where = "drivers/net/can/flexcan/flexcan-core.c:1313-1317"
+why = "TDCOFF is 5 bits: an offset > 31 wraps mod 32 with TDC still enabled (e.g. 40/80 MHz clock at 1 Mbit/s data) (H02.a)"
+test = "test_core_tdcoff.c"
+
+[[suspect]]
+where = "drivers/net/can/flexcan/flexcan-core.c:926-928"
+why = "if the error skb allocation fails, the state change (bus-off included) is dropped before can_change_state/can_bus_off (H02.a)"
+test = "test_core_irq_state_nomem.c"
+
+[[suspect]]
+where = "drivers/net/can/flexcan/flexcan-core.c:1020-1056"
+why = "hardening: EDL trusted, up to 64 bytes read from a 16-byte classic mailbox (H02.a)"
+test = "test_core_mailbox_read_edl.c"

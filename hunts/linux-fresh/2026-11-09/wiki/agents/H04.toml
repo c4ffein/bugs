@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+id = "H04"
+parent = "lead"
+started = "2026-11-09T19:20"
+finished = "2026-11-09T20:03"
+modules = ["drivers/iio/common/scmi_sensors", "arch/x86/tools", "drivers/gpu/drm/amd/display/modules/freesync"]
+rule_note = "One slip: an accidental `python3 -` with empty stdin (no script, exited at once) while editing test_misc.c; nothing else was run besides pick.py and read-only navigation. Sub-agent H04.a records one read-only awk grep of its own."
+
+[[pick]]
+draw = ["drivers/iio/common/scmi_sensors", "drivers/dma/xilinx", "tools/testing/selftests/exec", "arch/loongarch/pci", "tools/testing/selftests/powerpc/pmu/ebb"]
+chosen = "drivers/iio/common/scmi_sensors"
+skipped = []
+
+[[pick]]
+draw = ["arch/x86/tools", "drivers/scsi/arm", "drivers/firmware/coreboot", "drivers/pci/controller/mobiveil", "crypto/asymmetric_keys"]
+chosen = "arch/x86/tools"
+skipped = []
+
+[[pick]]
+draw = ["drivers/gpu/drm/amd/display/modules/freesync", "arch/sparc/net", "security/selinux/ss", "drivers/media/platform/synopsys/hdmirx", "drivers/gpu/drm/nouveau/nvkm/subdev/instmem"]
+chosen = "drivers/gpu/drm/amd/display/modules/freesync"
+skipped = []
+
+[[spawned]]
+id = "H04.a"
+brief = "arch/x86/tools: insn_sanity.c + insn_decoder_test.c (and the decoder they include); tests named test_insn*, helpers insn_*.h"
+modules = ["arch/x86/tools"]
+
+[[spawn_failed]]
+id = "H04.b"
+brief = "arch/x86/tools: vdso2c.c/vdso2c.h"
+why = "concurrent sub-agent limit reached; H04 wrote the vdso2c tests itself"

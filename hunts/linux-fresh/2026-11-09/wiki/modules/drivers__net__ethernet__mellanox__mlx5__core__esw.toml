@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/net/ethernet/mellanox/mlx5/core/esw"
+slug = "drivers__net__ethernet__mellanox__mlx5__core__esw"
+agent = "H19"
+claimed_at = "2026-11-09T20:14"
+draw = ["drivers/net/ethernet/mellanox/mlx5/core/esw", "drivers/gpu/drm/amd/display/dc/resource/dcn315", "drivers/mtd/nand/spi", "drivers/crypto/intel/keembay", "tools/power/cpupower/lib"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "mlx5 E-Switch rate limiting / QoS. qos.c builds the firmware scheduling-element tree (root TSAR, vports TSARs, per-vport nodes, TC arbiters, rate limiters) behind the devlink rate API and the legacy per-VF min/max rate; vporttbl.c is a refcounted per-vport FDB flow-table cache. Tested: the bw_share arithmetic, the tree/refcount/firmware invariants under rate and tc-bw operations, and the vporttbl get/put refcount."
+include_strategy = "include-the-.c: each test #includes esw/qos.c or esw/vporttbl.c whole. shim/eswitch.h (found before the driver's because shim/ is first on the include path) provides a fake firmware scheduling-element table that records misuse (reference to a non-live element, non-TSAR parent, destroy with live children), counting kzalloc/kfree/mutex/refcount, lists, a hashtable, flow tables, and caps/device structs; shim/{lib/mlx5.h,en/port.h,diag/qos_tracepoint.h} are empty. shim/qos_world.h (after qos.c) sets up one device+eswitch+vports and the tree/firmware invariant checker. Failure injection: mlx5_shim_fw_fail_at / _alloc_fail_at / no_fdb_ns."
+
+[[file]]
+path = "drivers/net/ethernet/mellanox/mlx5/core/esw/qos.c"
+functions = ["esw_qos_calc_bw_share", "esw_qos_calculate_tc_bw_divider", "esw_qos_tc_bw_disabled", "esw_qos_calculate_min_rate_divider", "esw_qos_normalize_min_rate", "esw_qos_set_tc_arbiter_bw_shares", "mlx5_esw_qos_set_vport_rate", "mlx5_esw_qos_get_vport_rate", "mlx5_esw_qos_vport_disable", "mlx5_esw_devlink_rate_leaf_tc_bw_set", "mlx5_esw_devlink_rate_node_new", "mlx5_esw_devlink_rate_node_del", "mlx5_esw_devlink_rate_node_tx_share_set", "mlx5_esw_devlink_rate_node_tx_max_set", "mlx5_esw_devlink_rate_leaf_tx_share_set"]
+loc = 2066
+
+[[file]]
+path = "drivers/net/ethernet/mellanox/mlx5/core/esw/vporttbl.c"
+functions = ["mlx5_esw_vporttbl_get", "mlx5_esw_vporttbl_put", "flow_attr_to_vport_key", "esw_vport_tbl_lookup"]
+loc = 150
+
+[[test]]
+file = "test_qos_bw_share_math.c"
+targets = ["esw_qos_calc_bw_share", "esw_qos_calculate_tc_bw_divider", "esw_qos_tc_bw_disabled"]
+property = "calc_bw_share = 0 if divider 0 else min(fw_max, max(ceil(value/divider), 1)) in exact 64-bit; the tc_bw divider is the exact sum of the eight u32 values with no WARN when any is non-zero; tc_bw_disabled iff all eight are 0"
+kind = "contract"
+bug_classes = ["integer-overflow", "u32-wraparound"]
+shims = ["WARN_ON (counter)"]
+build_confidence = "high"
+expected = "red?"
+notes = "DIV_ROUND_UP and the tc_bw sum are u32; large inputs wrap. Three runs in one binary."
+
+[[test]]
+file = "test_qos_leaf_tc_bw.c"
+targets = ["mlx5_esw_devlink_rate_leaf_tc_bw_set", "esw_qos_set_tc_arbiter_bw_shares"]
+property = "devlink leaf tc-bw: a value on an absent traffic class -> -EOPNOTSUPP with no state; all-zero -> success with no state; otherwise success, consistent tree, and each TC's share equals min(fw_max, max(1, ceil(tc_bw[tc]*fw_max/sum))) in exact arithmetic"
+kind = "model"
+bug_classes = ["integer-overflow", "proportion", "resource-leak"]
+shims = ["firmware table", "refcount", "allocation counting"]
+build_confidence = "medium"
+expected = "red?"
+notes = "tc_bw[tc]*fw_max and the divider sum are u32 (qos.c:625,397): large tc_bw values make the shares disproportionate or hit WARN_ON."
+
+[[test]]
+file = "test_qos_vport_rates.c"
+targets = ["mlx5_esw_qos_set_vport_rate", "mlx5_esw_qos_get_vport_rate", "mlx5_esw_qos_vport_disable"]
+property = "random (max,min) rates across several vports: set succeeds, get reads back exactly; tree consistent with firmware; bw_share monotone in min_rate among siblings and bounded by fw_max; disabling every vport leaves no firmware element, allocation, root or reference"
+kind = "model"
+bug_classes = ["refcount-leak", "resource-leak", "share-ordering"]
+shims = ["firmware table", "refcount", "mutex", "allocation counting"]
+build_confidence = "medium"
+expected = "green"
+notes = "disable path wrapped in state_lock as esw_vport_cleanup does."
+
+[[test]]
+file = "test_qos_no_bw_share_cap.c"
+targets = ["esw_qos_calculate_min_rate_divider", "esw_qos_normalize_min_rate", "mlx5_esw_qos_set_vport_rate", "mlx5_esw_devlink_rate_leaf_tx_share_set"]
+property = "on a device that schedules but has max_tsar_bw_share == 0 and/or esw_bw_share == 0, setting a min rate returns 0 or -EOPNOTSUPP, never crashes, and programs no non-zero bw_share"
+kind = "robustness"
+bug_classes = ["division-by-zero"]
+shims = ["firmware table", "refcount"]
+build_confidence = "medium"
+expected = "red?"
+notes = "esw_qos_calculate_min_rate_divider divides by max_tsar_bw_share (qos.c:338) before any cap check: 0 with a non-zero min rate is a divide-by-zero (UBSan/SIGFPE)."
+
+[[test]]
+file = "test_qos_node_lifecycle.c"
+targets = ["mlx5_esw_devlink_rate_node_new", "mlx5_esw_devlink_rate_node_del", "mlx5_esw_devlink_rate_node_tx_share_set", "mlx5_esw_devlink_rate_node_tx_max_set"]
+property = "random new/del/share/max over several rate nodes: each op succeeds, firmware holds the set value, tree consistent with firmware, refcount == live-node count, shares monotone in min_rate; deleting every node leaves nothing"
+kind = "model"
+bug_classes = ["refcount-leak", "resource-leak"]
+shims = ["firmware table", "refcount", "mutex", "allocation counting"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_vporttbl_model.c"
+targets = ["mlx5_esw_vporttbl_get", "mlx5_esw_vporttbl_put", "flow_attr_to_vport_key", "esw_vport_tbl_lookup"]
+property = "get/put over a small key space (two namespaces) against a refcount model, with namespace/create/alloc failures and an optional degenerate hash: get on a live key returns the same table and adds a ref; a new key returns a new table or an ERR_PTR with no residue; distinct keys never share a table; put drops a ref and destroys on the last; live tables == live keys; emptying leaves no table or allocation"
+kind = "model"
+bug_classes = ["refcount", "hash-collision", "resource-leak", "error-path"]
+shims = ["flow tables", "allocation counting", "jhash (FNV-1a or degenerate)"]
+build_confidence = "medium"
+expected = "green"
+notes = "flow_attr_to_vport_key keys on the raw struct incl. a pointer field (vport_ns); the degenerate-hash arm checks the memcmp key compare alone distinguishes entries."
+
+[[suspect]]
+where = "drivers/net/ethernet/mellanox/mlx5/core/esw/qos.c:347-355 (esw_qos_calc_bw_share) and 390-402 (esw_qos_calculate_tc_bw_divider)"
+why = "DIV_ROUND_UP(value, divider) and the eight-way tc_bw sum are computed in u32; large devlink-supplied values (per-TC bandwidth, min rates in Mbps times fw_max) overflow, giving disproportionate bw_share or a sum that wraps to 0 and trips WARN_ON(!total)."
+test = "test_qos_bw_share_math.c"
+
+[[suspect]]
+where = "drivers/net/ethernet/mellanox/mlx5/core/esw/qos.c:325-345 (esw_qos_calculate_min_rate_divider)"
+why = "divides max_guarantee by fw_max_bw_share (max_tsar_bw_share) with no guard; a device advertising esw_scheduling but max_tsar_bw_share == 0, with any vport min_rate set, divides by zero. The cap check that would reject bw_share lives further down in esw_qos_sched_elem_config, after the divider is computed."
+test = "test_qos_no_bw_share_cap.c"
+
+[[skipped]]
+what = "esw_qos_vport_update_parent / node parent-set paths, cross-esw scheduling, TC-arbiter enable/disable across nodes (esw_qos_node_enable/disable_tc_arbitration, esw_qos_switch_*)"
+why = "reachable only through the devlink parent-set ops with a second eswitch / shared devlink and multi-level hierarchies; a faithful model of devlink core's rate-object bookkeeping (net/devlink/rate.c) was started as test_qos_devlink_model.c but not finished this session — left out rather than shipped half-built. A strong follow-up target."
+
+[[skipped]]
+what = "esw/bridge.c, bridge_mcast.c, legacy.c, ipsec.c, adj_vport.c, devlink_port.c, acl/*, indir_table.c, ipsec_fs.c"
+why = "out of scope for one session; qos.c + vporttbl.c already give a full module's worth of property tests. bridge.c (FDB/mdb state machine) and indir_table.c are the next richest."

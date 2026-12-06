@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/fwctl"
+slug = "drivers__fwctl"
+agent = "H24"
+claimed_at = "2026-11-09T20:18"
+draw = ["drivers/fwctl", "drivers/usb/phy", "drivers/staging/iio/adc", "drivers/staging/media/atomisp/pci/isp/kernels/de/de_1.0", "fs/autofs"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "The fwctl core (drivers/fwctl/main.c): a char device per firmware-control driver with two extensible-struct ioctls, FWCTL_INFO and FWCTL_RPC, per-FD contexts, and hot-unplug that orphans open FDs. The per-driver subdirectories (mlx5, pds, bnxt) are separate candidates and were not touched."
+include_strategy = "mixed: h24_fwctl.h #includes drivers/fwctl/main.c from the checkout; the real include/linux/fwctl.h and include/uapi/fwctl/fwctl.h are used (kernel include/ and root via -idirafter, i.e. after the system headers, so <linux/types.h>/<linux/ioctl.h> are the system uapi ones); every other kernel header main.c needs is a stand-in in shim/ (h24_kshim.h: counted allocations, state-tracked mutex/rwsem with guard()/scoped_guard()/__free() via __attribute__((cleanup)), refcounted struct device calling class->dev_release at zero, an IDA, memcpy-backed user access with an optional faulting range, copy_struct_from_user per its kernel-doc). A fake driver (fwctl_ops) records what the core passes it."
+
+[[file]]
+path = "drivers/fwctl/main.c"
+functions = ["ucmd_respond", "copy_to_user_zero_pad", "fwctl_cmd_info", "fwctl_cmd_rpc", "fwctl_fops_ioctl", "fwctl_fops_open", "fwctl_destroy_uctx", "fwctl_fops_release", "fwctl_device_release", "fwctl_devnode", "_alloc_device", "_fwctl_alloc_device", "fwctl_register", "fwctl_unregister", "fwctl_init", "fwctl_exit"]
+loc = 421
+
+[[test]]
+file = "test_ioctl_dispatch.c"
+targets = ["fwctl_fops_ioctl"]
+property = "only the exact FWCTL_INFO / FWCTL_RPC numbers dispatch; every other u32 (and near misses: other type, size/dir bits, nr+-1) is -ENOIOCTLCMD before user memory is read or a driver op runs"
+kind = "contract"
+bug_classes = ["dispatch", "oob-index"]
+shims = ["h24_kshim.h (all)"]
+build_confidence = "medium"
+expected = "green"
+notes = "arg points into a faulting range: a wrong dispatch shows as -EFAULT"
+
+[[test]]
+file = "test_ioctl_struct_size.c"
+targets = ["fwctl_fops_ioctl", "ucmd_respond", "fwctl_cmd_info", "fwctl_cmd_rpc"]
+property = "size < struct -> -EINVAL; size > struct with a non-zero tail -> -E2BIG; otherwise success and the reply writes exactly min(size, sizeof struct) bytes into a user buffer of exactly `size` bytes; nothing written on errors"
+kind = "contract"
+bug_classes = ["oob-write", "extensible-struct"]
+shims = ["copy_struct_from_user per kernel-doc"]
+build_confidence = "medium"
+expected = "green"
+notes = "sizes 0..64 mostly, up to 70000 one draw in ten"
+
+[[test]]
+file = "test_info.c"
+targets = ["fwctl_cmd_info", "copy_to_user_zero_pad"]
+property = "flags != 0 -> -EOPNOTSUPP, nothing written; with info(): user buffer = first min(len, device_data_len) driver bytes then zeros, nothing beyond, device_data_len = driver length, out_device_type = ops->device_type; info() ERR_PTR propagated; no info(): buffer zeroed, length 0; no leaks"
+kind = "model"
+bug_classes = ["oob-write", "zero-padding", "leak"]
+shims = ["h24_kshim.h (all)"]
+build_confidence = "medium"
+expected = "green"
+notes = "device_data_len >= 1 here"
+
+[[test]]
+file = "test_info_size_query.c"
+targets = ["fwctl_cmd_info"]
+property = "an INFO call with device_data_len 0 ('Maybe 0 on input') reports the driver's data size on output, and a second call with that size returns the data"
+kind = "contract"
+bug_classes = ["contract-mismatch"]
+shims = ["h24_kshim.h (all)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "ops->info() is only called when device_data_len != 0, so the zero-length query always reports 0"
+
+[[test]]
+file = "test_info_length_in.c"
+targets = ["fwctl_cmd_info"]
+property = "ops->info() receives *length == the user's device_data_len on input, as include/linux/fwctl.h documents"
+kind = "contract"
+bug_classes = ["contract-mismatch"]
+shims = ["h24_kshim.h (all)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "core passes a local initialised to 0; in-tree drivers ignore the input so nothing breaks today; doc vs code"
+
+[[test]]
+file = "test_rpc.c"
+targets = ["fwctl_cmd_rpc"]
+property = "model of RPC: EMSGSIZE / EOPNOTSUPP / EPERM gates before the driver, taint exactly once for DEBUG_WRITE*, driver sees scope/in_len/in bytes/out_len, user out gets min(out_len, driver len) bytes and nothing beyond, reply out_len = driver len, faults -> -EFAULT, in-place replies and new replies freed exactly once"
+kind = "model"
+bug_classes = ["oob-write", "double-free", "leak", "permission-gate"]
+shims = ["h24_kshim.h (all)", "capable(CAP_SYS_RAWIO) drawn"]
+build_confidence = "medium"
+expected = "green"
+notes = "1-3 RPCs per case on one FD"
+
+[[test]]
+file = "test_lifecycle.c"
+targets = ["fwctl_fops_open", "fwctl_fops_release", "fwctl_unregister", "fwctl_destroy_uctx", "_fwctl_alloc_device", "fwctl_register", "fwctl_device_release"]
+property = "random open/close/ioctl/unregister on 1-2 devices: open/ioctl after unregister -> -ENODEV, close_uctx exactly once per opened FD, no op after unregister, device released exactly once after driver put and last FD close, IDA id freed, no leaks, lock discipline (shim-checked)"
+kind = "model"
+bug_classes = ["use-after-free", "double-close", "refcount", "leak", "deadlock"]
+shims = ["h24_kshim.h (all)", "cdev_device_add failure drawn"]
+build_confidence = "medium"
+expected = "green"
+notes = "single-threaded: races between unregister and in-flight ioctls are out of reach"
+
+[[test]]
+file = "test_alloc_fail.c"
+targets = ["_alloc_device", "_fwctl_alloc_device", "fwctl_fops_open", "fwctl_cmd_info", "fwctl_cmd_rpc"]
+property = "one injected allocation failure anywhere in alloc/open/INFO/RPC/RPC: each step succeeds or returns -ENOMEM (NULL), a failed open takes no device reference, nothing leaks, device released once, IDA id freed"
+kind = "robustness"
+bug_classes = ["leak", "error-path"]
+shims = ["h24_kshim.h: h_fail_alloc_at"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[suspect]]
+where = "drivers/fwctl/main.c:69-82 (fwctl_cmd_info)"
+why = "ops->info() is only called when device_data_len != 0, so the size query the uapi doc allows ('Maybe 0 on input', output = size of device_data) always returns 0"
+test = "test_info_size_query.c"
+
+[[suspect]]
+where = "drivers/fwctl/main.c:60,71 (fwctl_cmd_info)"
+why = "info() is passed &driver_info_len initialised to 0, while include/linux/fwctl.h says 'On input length indicates the size of the user buffer'"
+test = "test_info_length_in.c"
+
+[[skipped]]
+what = "fwctl_devnode, fwctl_exit"
+why = "a kasprintf and class/chrdev teardown with nothing to check beyond the shim"
+
+[[skipped]]
+what = "concurrency (unregister vs. in-flight ioctl / open)"
+why = "the rwsem protocol needs threads and the real lock semantics; the shim checks single-threaded lock discipline only"

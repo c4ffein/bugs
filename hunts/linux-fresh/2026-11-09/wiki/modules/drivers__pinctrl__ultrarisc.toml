@@ -1,0 +1,103 @@
+module = "drivers/pinctrl/ultrarisc"
+slug = "drivers__pinctrl__ultrarisc"
+agent = "H30"
+claimed_at = "2026-11-09T20:28"
+draw = ["drivers/pinctrl/ultrarisc", "drivers/vfio/pci/hisilicon", "drivers/vfio/pci/nvgrace-gpu", "drivers/iio/imu/st_lsm6dsx", "drivers/gpu/drm/amd/display/dc/link/protocols"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Pin controller for the UltraRISC DP1000 SoC: a generic core (pinctrl-ultrarisc.c) that maps generic pinconf params onto a 4-bit per-pin conf nibble (pull in bits 3:2, drive-strength index in 1:0) and pinmux groups onto per-port FUNC_0/FUNC_1 mode bits through a function->route table; pinctrl-dp1000.c supplies the 53-pin, 5-port tables. Tested by probing the real driver over a fake register file with a userspace model of the pinctrl core's generic groups/functions."
+include_strategy = "mixed: include-the-.c (both driver files via ur_harness.h) + own shims in shim/linux/ first + the kernel's own <linux/pinctrl/*.h> and drivers/pinctrl/{core,pinconf,pinmux,devicetree}.h via -idirafter $(KERNEL)/include and $(KERNEL); no tools/include. CONFIG_GENERIC_PINCONF, _GENERIC_PINCTRL_GROUPS, _GENERIC_PINMUX_FUNCTIONS defined; PINMUX/PINCONF/DEBUG_FS/OF/GENERIC_PINCTRL off (their inline stubs used)."
+
+[[file]]
+path = "drivers/pinctrl/ultrarisc/pinctrl-ultrarisc.c"
+functions = ["ur_get_pin_port", "ur_get_pin_conf_offset", "ur_read_pin_conf", "ur_write_pin_conf", "ur_set_pin_mux", "ur_set_pin_mux_by_num", "ur_hw_to_config", "ur_config_to_hw", "ur_find_group_route", "ur_get_group_function", "ur_resolve_group_mux", "ur_function_is_gpio", "ur_gpio_request_enable", "ur_set_mux", "ur_pin_config_get", "ur_pin_config_set", "ur_pin_config_group_get", "ur_pin_config_group_set", "ur_pinctrl_probe"]
+loc = 517
+
+[[file]]
+path = "drivers/pinctrl/ultrarisc/pinctrl-dp1000.c"
+functions = ["ur_dp1000_pinctrl_probe", "tables: ur_dp1000_routes, ur_dp1000_ports, ur_dp1000_pins"]
+loc = 168
+
+[[test]]
+file = "test_conf_roundtrip.c"
+targets = ["ur_pin_config_set", "ur_pin_config_get", "ur_config_to_hw", "ur_hw_to_config", "ur_read_pin_conf", "ur_write_pin_conf"]
+property = "set(pin,{param,arg}) then get(pin,param) returns arg (1 for bias, mA for drive); a bias write keeps the drive bits and vice versa; drive strength always reads as 20/27/33/40"
+kind = "roundtrip"
+bug_classes = ["wrong-shift", "wrong-mask", "field-clobber"]
+shims = ["readl_relaxed/writel_relaxed (bounded fake MMIO)", "scoped_guard", "pinctrl core registration", "FIELD_*", "field_get/field_prep"]
+build_confidence = "medium"
+expected = "green"
+notes = "every test probes the real driver (ur_dp1000_pinctrl_probe) first; any MMIO outside 0x2c0-0x2d3 / 0x310-0x32b, misaligned, or written outside the lock fails the case"
+
+[[test]]
+file = "test_conf_model.c"
+targets = ["ur_pin_config_set", "ur_pin_config_get", "ur_pin_config_group_set", "ur_pin_config_group_get", "ur_read_pin_conf", "ur_write_pin_conf"]
+property = "random op sequences (pins 0..63, mixed supported/unsupported config lists, groups incl. empty and unregistered pins) match a whole-register-file model: return codes, no write on a failed per-pin set, only the target nibble changes, get agrees with the model"
+kind = "model"
+bug_classes = ["partial-update", "neighbour-clobber", "wrong-errno", "missing-validation"]
+shims = ["fake MMIO", "generic groups model (ur_add_group)"]
+build_confidence = "medium"
+expected = "green"
+notes = "group_set is modelled as the kernel's sequential semantics (stop at the first failing pin, earlier pins stay written); a group with an unregistered pin can only come from a bad DT since pinconf doesn't pin_request"
+
+[[test]]
+file = "test_mux_model.c"
+targets = ["ur_set_mux", "ur_resolve_group_mux", "ur_find_group_route", "ur_set_pin_mux_by_num", "ur_set_pin_mux", "ur_gpio_request_enable"]
+property = "set_mux succeeds iff exactly one route of the group's function covers all its pins (and each port supports the mode), then sets exactly those pins' FUNC bits; gpio_request_enable succeeds iff the pin is registered, GPIO-capable and gpio-routed, then clears its mode bits; conf regs never change"
+kind = "model"
+bug_classes = ["wrong-shift", "ambiguous-route", "partial-update", "bit-clobber"]
+shims = ["fake MMIO", "generic groups/functions model"]
+build_confidence = "medium"
+expected = "green"
+notes = "pins in groups are registered ones only (pinmux_enable_setting pin_requests every pin before .set_mux, so unregistered pins never reach the driver); pins drawn near route boundaries"
+
+[[test]]
+file = "test_route_lookup.c"
+targets = ["ur_find_group_route", "ur_get_pin_port", "ur_dp1000_routes table"]
+property = "kernel-doc contract: 0 and the unique covering route iff exactly one route of that function covers the mask, else -EINVAL with *route_out unwritten (any name, any 64-bit mask); and the DP1000 table: every route pin is registered, on a port supporting the route's mode, and singleton groups are never ambiguous"
+kind = "contract"
+bug_classes = ["ambiguous-table", "table-inconsistency"]
+shims = ["fake MMIO"]
+build_confidence = "medium"
+expected = "green"
+notes = "suite of two tests, 100 cases each (default)"
+
+[[test]]
+file = "test_config_codec.c"
+targets = ["ur_config_to_hw", "ur_hw_to_config"]
+property = "encode/decode match a reference from the register description over any packed config and any 32-bit conf; error codes limited to 0/-EINVAL/-ENOTSUPP/-EOPNOTSUPP; errors leave the output untouched; success changes only the param's field; decode-then-encode reproduces every nibble with a valid pull field"
+kind = "roundtrip"
+bug_classes = ["wrong-errno", "field-clobber", "output-on-error"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = "suite of three tests"
+
+[[test]]
+file = "test_function_is_gpio.c"
+targets = ["ur_function_is_gpio", "ur_get_group_function"]
+property = "true iff every group of the function resolves, has a pin, and its function string is \"gpio\"; false for a selector with no function; no OOB read of the group arrays"
+kind = "contract"
+bug_classes = ["oob-read", "null-deref", "wrong-predicate"]
+shims = ["generic groups/functions model"]
+build_confidence = "medium"
+expected = "green"
+notes = "a function with zero groups is reported GPIO (vacuous loop); the reference follows the code, not flagged as a bug since DT-built functions always have >= 1 group"
+
+[[test]]
+file = "test_layout.c"
+targets = ["ur_get_pin_port", "ur_get_pin_conf_offset", "ur_read_pin_conf", "ur_write_pin_conf", "ur_set_pin_mux_by_num", "ur_set_pin_mux"]
+property = "for any two registered pins: each sits in its port's range with offset < 16 (WARN_ON unreachable), a conf write flips exactly one 4-bit field inside the conf window and never aliases another pin's, a mux write flips one bit of the port's func register and never another pin's; unsupported modes and unregistered pins (53..255) are refused with no write"
+kind = "boundary"
+bug_classes = ["register-alias", "wrong-offset", "missing-validation"]
+shims = ["fake MMIO"]
+build_confidence = "medium"
+expected = "green"
+
+[[skipped]]
+what = "ur_pinctrl_ops.dt_node_to_map / dt_free_map"
+why = "the core's pinctrl_generic_pins_function_dt_node_to_map (drivers/pinctrl/pinctrl-generic.c) needs OF; CONFIG_GENERIC_PINCTRL is off so the inline stub is linked; the groups it would build are modelled by ur_add_group"
+
+[[skipped]]
+what = "pinconf_generic_dump_config (dbg_show)"
+why = "debugfs only; CONFIG_DEBUG_FS off"

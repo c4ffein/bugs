@@ -1,0 +1,81 @@
+module = "tools/perf/ui/browsers"
+slug = "tools__perf__ui__browsers"
+agent = "H25"
+claimed_at = "2026-11-09T20:20"
+draw = ["tools/wmi", "tools/testing/selftests/riscv/abi", "tools/perf/ui/browsers", "arch/mips/sgi-ip32", "drivers/video/console"]
+draw_rank = 3
+kernel = "v7.4-rc2"
+summary = "perf's TUI (slang) browsers: hists, annotation, the header-info viewer, the res-sample and script menus. Heavily coupled to the perf build tree; the userspace-testable surface is a few self-contained string/parsing helpers."
+include_strategy = "reproduce-verbatim: each browser .c reaches the whole perf build via quoted relative #includes (\"../../util/util.h\" etc.), which cannot be satisfied in isolation, so #include-ing the .c is impossible here. shim/perf_repro.h reproduces the self-contained functions verbatim (or extracts embedded logic unchanged), keeping their GPL-2.0 SPDX line + a modification notice per CLAUDE.md; the hegel-c harness files stay MIT. Perf constants taken from tools/include/uapi/linux/perf_event.h."
+
+[[file]]
+path = "tools/perf/ui/browsers/scripts.c"
+functions = ["attr_to_script", "add_script_option", "scripts_config", "find_scripts", "list_scripts", "run_script", "script_browse"]
+loc = 273
+
+[[file]]
+path = "tools/perf/ui/browsers/header.c"
+functions = ["ui_browser__argv_write", "list_menu__run", "ui__list_menu", "tui__header_window"]
+loc = 128
+
+[[file]]
+path = "tools/perf/ui/browsers/res_sample.c"
+functions = ["res_sample_config", "res_sample_init", "res_sample_browse"]
+loc = 96
+
+[[test]]
+file = "test_attr_to_script.c"
+targets = ["attr_to_script"]
+property = "builds the fragment for each of the five attr bits in order, never writing past the 256-byte buffer the three callers provide; '' when no bit is set"
+kind = "boundary"
+bug_classes = ["buffer-overflow", "strcat-growth"]
+shims = ["reproduced verbatim; perf_event_attr reduced to the two fields read"]
+build_confidence = "high"
+expected = "green"
+notes = "the five fragments total 67 bytes; the test documents the 256-byte headroom and would catch it shrinking below the sum under a future edit"
+
+[[test]]
+file = "test_header_split.c"
+targets = ["tui__header_window (argv split)"]
+property = "for an arbitrary NUL-terminated buffer: argc == count of '\\n'; the BUG_ON invariant i == argc+1 holds; argv[0..argc-1] are the newline-free lines reconstructing the original; argv[argc] is the tail; no OOB access"
+kind = "robustness"
+bug_classes = ["off-by-one", "oob", "BUG_ON-reachable"]
+shims = ["argv-split logic extracted into perf_hdr__split_argv, logic unchanged"]
+build_confidence = "high"
+expected = "green"
+notes = "a reached BUG_ON in the original would be a crash; here the invariant is asserted directly. Expected green: the two loops agree by construction."
+
+[[test]]
+file = "test_argv_write_select.c"
+targets = ["ui_browser__argv_write"]
+property = "the horizontal-scroll offset selects a valid pointer inside the entry, or the empty literal once scrolled past the end; every byte of the result is in-bounds (ASan)"
+kind = "boundary"
+bug_classes = ["off-by-one", "oob-read"]
+shims = ["offset/pointer selection extracted into argv_write_select, logic unchanged"]
+build_confidence = "high"
+expected = "green"
+notes = "offsets include the exact-length boundary and multiples of 10 (list_menu__run's only steps)"
+
+[[test]]
+file = "test_list_scripts_name.c"
+targets = ["list_scripts", "script_browse"]
+property = "the custom-perf command 'perf script <args>' fits script_name[SCRIPT_FULLPATH_LEN] (256)"
+kind = "boundary"
+bug_classes = ["stack-buffer-overflow", "unbounded-sprintf"]
+shims = ["the sprintf reproduced into list_scripts_custom_sprintf, writing a caller-sized buffer; logic unchanged"]
+build_confidence = "high"
+expected = "red?"
+notes = "red when strlen(perf) + 8 + strlen(args) + 1 > 256: perf comes from perf_exe(pbuf[256]) (/proc/self/exe) so can near 255, and args is capped at 49 by the input window. Severity depends on how long the perf install path can be, but the sprintf has no bound at all."
+
+[[suspect]]
+where = "tools/perf/ui/browsers/scripts.c:222 (list_scripts custom-perf branch)"
+why = "sprintf(script_name /*char[256]*/, \"%s script %s\", perf, script_args) with perf up to 255 bytes (perf_exe/pbuf[256]) and script_args up to 49: the formatted string can exceed 256 and overflow script_browse's stack buffer. No length check."
+test = "test_list_scripts_name.c"
+
+[[skipped]]
+what = "hists.c, annotate.c, annotate-data.c, c2c-function.c, map.c"
+why = "TUI event loops and rendering bound to slang, perf sessions, symbol/evsel state; no self-contained logic reachable in userspace within this session"
+
+[[skipped]]
+what = "find_scripts, list_scripts buf layout, res_sample_browse command build"
+why = "need readdir / perf_exe / timestamp__scnprintf_nsec / asprintf against perf internals; not reproducible as small verbatim units without dragging the perf build. res_sample's trange two-part scnprintf was read and looked in-bounds for realistic nsec widths."

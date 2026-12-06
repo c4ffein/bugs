@@ -1,0 +1,178 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "fs/afs/addr_list.c"
+slug = "fs__afs__addr_list"
+agent = "W1-02"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:45"
+kernel = "v7.4-rc2"
+summary = "AFS server address lists: a refcounted, RCU-freed array of rxrpc peers (IPv4 entries first, then IPv6, each run sorted by peer pointer, at most 64), built by afs_merge_fs_addr4/6. Also the text parser for VL server addresses (afs_parse_text_addrs: the address part of /proc/fs/afs/cells and rootcell=, and the text form of the DNS upcall's answer), afs_dns_query, and afs_set_peer_appdata, which moves a server's back-pointer from the peers of its old list to those of its new one."
+contract_sources = [
+  "fs/afs/addr_list.c comments: :56 (allocate), :80 (parse 'a text string consisting of delimited addresses'), :247 (DNS query), :280 and :324 (merge an IPv4/IPv6 entry), :366 and :389-392 (set the app data; 'The two lists are ordered by pointer to peer record')",
+  "fs/afs/internal.h:98-123 (struct afs_address, struct afs_addr_list, AFS_MAX_ADDRESSES), :1009-1027 (prototypes)",
+  "callers: fs/afs/cell.c:181 (afs_parse_text_addrs, strlen() bytes, delimiter ':'), fs/afs/cell.c:485 (afs_dns_query), fs/afs/fs_probe.c:266-267 and fs/afs/server.c:488 (afs_set_peer_appdata), fs/afs/vlclient.c:203-227 and :463-510 and fs/afs/vl_list.c:97-130 (afs_alloc_addrlist + merges; :463-510 mixes IPv4 and IPv6 in wire order)",
+  "what relies on the app data: fs/afs/server.c:24 afs_find_server(), used for incoming calls at fs/afs/rxrpc.c:795",
+  "net/rxrpc/af_rxrpc.c:77-125 (rxrpc_validate_address), :263-288 (rxrpc_kernel_lookup_peer kernel-doc), :305-314 (put); net/rxrpc/peer_object.c:80-110 (what makes two addresses one peer), :295 (the whole sockaddr is copied into the peer), :434 (NULL put), :533-560 (peer app data)",
+  "net/dns_resolver/dns_query.c:45-56 and :119-129 (result is a kmemdup_nul() copy the caller frees; returns its length)",
+  "net/core/utils.c:107-119 and :173-185 (in4_pton / in6_pton kernel-doc)",
+  "net/ipv6/udp.c:1575-1595 (udpv6_sendmsg reads sin6_flowinfo and sin6_scope_id of the destination), net/rxrpc/output.c:259/:386/:669 (msg_name = &peer->srx.transport)",
+]
+include_strategy = "The tests include common.h, which includes the kernel file as \"ksrc/addr_list.c\": a SYMLINK the Makefile creates to $(KERNEL)/fs/afs/addr_list.c. Reason: the file says #include \"internal.h\", a quoted include looks in the including file's directory first, and from the checkout that is the real 1900-line fs/afs/internal.h (no include guard to pre-empt it); GCC takes that directory from the path the file was opened by, so through ksrc/ the include falls to shim/internal.h. in4_pton()/in6_pton() are the kernel's: the Makefile cuts net/core/utils.c lines 76-300 into ksrc/inet_pton.inc with sed (the rest of utils.c needs sk_buff, net devices, checksums). ksrc/ is a build product (.gitignore, removed by make clean). Headers: tools/include (linux/types.h, linux/compiler.h, linux/err.h, linux/container_of.h) + shim/afs_shim_base.h (allocator, refcount, RCU queue, debug macros, isdigit, hex_to_bin), shim/internal.h and shim/linux/{rxrpc,dns_resolver}.h (struct layouts, upstream SPDX + modification notice), shim/afs_vl_list_standin.h (the four vl_list.c functions addr_list.c calls), shim/linux/{slab,ctype,inet}.h, shim/keys/rxrpc-type.h, shim/afs_fs.h (forwarders or empty)."
+config = "No CONFIG_* in the file. _enter/_leave/_debug as the !AFS_DEBUG no_printk variants (fs/afs/internal.h:1889). 64-bit little-endian (htons is a byte swap). CONFIG_INIT_STACK_ALL_ZERO is NOT modelled: plain C semantics for locals, which is what test_merge6_srx_init.c is about."
+build_risks = [
+  "nothing was compiled: every include and symbol was traced by reading",
+  "ksrc/addr_list.c symlink: relies on GCC resolving #include \"internal.h\" against the directory part of the path the including file was opened by (libcpp's dir_name_of_file), not the symlink's target. If a compiler resolved symlinks first, the real fs/afs/internal.h would be pulled in and the build would fail on its first #include",
+  "ksrc/inet_pton.inc: sed range '/^#define IN6PTON_XDIGIT/,/^EXPORT_SYMBOL(in6_pton);/' on net/core/utils.c; the rule checks that both function headers are in the output and fails otherwise",
+  "tools/include/linux/compiler-gcc.h defines `noinline` as a macro (and compiler.h __packed, fallthrough...): hegel_c.h is included before any tools header everywhere, and shim attributes are spelled __noinline__/__noipa__ (SHIM_NOINLINE)",
+  "tools/include/linux/types.h needs <asm/types.h> and <asm/posix_types.h> from linux-libc-dev (present under /usr/include/x86_64-linux-gnu/asm); the chain reaches tools/include/asm-generic/bitsperlong.h, which includes <uapi/asm-generic/bitsperlong.h>, found under tools/include",
+  "shim/linux/rxrpc.h defines struct in_addr / in6_addr / sockaddr_in / sockaddr_in6 / sockaddr_rxrpc under macro-renamed tags (afs_shim_*) and AF_INET/AF_INET6/AF_RXRPC/SOCK_DGRAM/htons itself; no libc socket header is included anywhere. A libc header that pulled <netinet/in.h> in AFTER it would be renamed too and clash",
+  "kzalloc_flex(P, FAM, COUNT, ...) in the shim is called with three arguments (empty variadic part): GNU C, as in the kernel",
+  "shim/internal.h: struct afs_vlserver, afs_vlserver_list, afs_net, afs_cell are TRIMMED to the members used; struct afs_addr_list and afs_address are whole (fs/afs/internal.h:98-123); enum afs_alist_trace written out from include/trace/events/afs.h:225-246",
+  "-Wall will print unused-variable style warnings for shim counters in tests that do not read them, and possibly -Wmaybe-uninitialized for `problem` in addr_list.c (only used in the disabled debug printk): warnings, no -Werror",
+  "test_merge6_srx_init.c defines __asan_default_options() (detect_stack_use_after_return=0) and a no_sanitize_address helper; if the ASan runtime ignores the hook the test passes for the wrong reason instead of failing",
+  "GPL-2.0-or-later (WITH Linux-syscall-note) SPDX lines on the four excerpt headers: matters to make check-reuse (licence texts in LICENSES/), not to the build",
+]
+
+[[file]]
+path = "fs/afs/addr_list.c"
+functions = ["afs_free_addrlist", "afs_put_addrlist", "afs_get_addrlist", "afs_alloc_addrlist", "afs_parse_text_addrs", "afs_dns_query", "afs_merge_fs_addr4", "afs_merge_fs_addr6", "afs_set_peer_appdata"]
+loc = 417
+
+[[file]]
+path = "net/core/utils.c"
+functions = ["in4_pton", "in6_pton", "xdigit2bin"]
+loc = 225
+
+[[test]]
+file = "test_parse_terminates.c"
+targets = ["afs_parse_text_addrs"]
+property = "the parser returns for a list with empty elements (a leading delimiter, or two delimiters in a row); the result is the list of the non-empty elements or -EINVAL; nothing stays allocated"
+kind = "robustness"
+contract = "fs/afs/addr_list.c:161-164 (the extraction pass skips an empty element, so the grammar admits them) against :113-114 (the counting pass, same test, `continue` without p++); callers cell.c:181 and addr_list.c:271"
+would_catch = "a pass over the text that does not advance on some byte; the two passes disagreeing on empty elements"
+build_confidence = "medium"
+expected = "red?"
+notes = "Expected to fail by timeout (origin `timeout`, 300 ms per case): `continue` in a do-while jumps to `while (p < end)` with p unchanged, so ',1.2.3.4', '1.2.3.4,,5.6.7.8' and '1.2.3.4,,' never leave the counting loop. With ':' as delimiter the same holds for '1.2.3.4::5.6.7.8'. Elements come from a fixed menu of six well-formed ones (a dozen draws per case) because every replay of a hang during shrinking costs the whole timeout. Cases without an empty element must parse (asserted)."
+
+[[test]]
+file = "test_parse_roundtrip.c"
+targets = ["afs_parse_text_addrs", "afs_merge_fs_addr4", "afs_merge_fs_addr6", "afs_alloc_addrlist", "afs_put_addrlist", "in4_pton", "in6_pton"]
+property = "format -> parse: a well-formed list (IPv4/IPv6, bracketed or not, optional +port, ',' or ':' separated, duplicates in other spellings, 1..8 or 66..90 elements) comes back as one server whose address list is exactly the distinct (address, port) pairs, first come first kept up to min(count, 64), with the list invariants, one reference per peer, and full release on put"
+kind = "roundtrip"
+contract = "fs/afs/addr_list.c:80, :103, :166-217, :66, :290/:334, :304-311; net/core/utils.c:119, :185"
+would_catch = "a mis-decoded address or port, default port not applied, duplicate kept or distinct address dropped, counting and extraction passes disagreeing, memmove off by one, IPv6 filed among IPv4, a list past 64 entries (ASan)"
+build_confidence = "medium"
+expected = "green"
+notes = "The oracle is the generator's structured value. The IPv6 spellings were checked by hand against in6_pton's state machine ('::' for a run of one, at either end, with a dotted-quad tail). Not generated here, on purpose: empty elements (hang, test_parse_terminates.c); a ':'-separated list with no '.' in it, e.g. '[::1]:[::2]', which addr_list.c:103 re-reads as ','-separated and rejects ('weird') although '[::1]:[::2]:1.2.3.4' parses: a wart of the delimiter heuristic, not asserted either way."
+
+[[test]]
+file = "test_parse_robust.c"
+targets = ["afs_parse_text_addrs", "in4_pton", "in6_pton"]
+property = "on malformed text (mutated, truncated and junk elements, any byte, NUL on the DNS path) the parser stays within text[0..len], returns -EINVAL or a list that holds at least one address and keeps its invariants, and leaves no allocation and no peer reference behind"
+kind = "robustness"
+contract = "untrusted input: addr_list.c:258-272 (DNS upcall payload), cell.c:181 (/proc write); error exits addr_list.c:232-244"
+would_catch = "a read past the text when '[' has no ']' after a +port (extraction looks for ']' where counting did not), a port loop off the end, a list overrun when the passes count differently, a leak on one of the error exits, a success with no address"
+build_confidence = "medium"
+expected = "green"
+notes = "The generator is built so that no element is empty and, in ':' lists, no '::' of an IPv6 address is ever outside brackets: either would hit the counting-loop hang and mask everything else. If this test times out, check that reasoning (gen_segment, the `shield` branch) before blaming the kernel. Text is NUL-terminated at [len] as both callers guarantee."
+
+[[test]]
+file = "test_parse_error_paths.c"
+targets = ["afs_parse_text_addrs", "afs_merge_fs_addr4", "afs_merge_fs_addr6", "afs_put_addrlist", "afs_free_addrlist"]
+property = "when one of the three allocations or one peer lookup fails during the parse of a well-formed list, the call returns that error and, after a grace period, no allocation and no peer reference is left; without a failure the same input parses and releases cleanly"
+kind = "error-path"
+contract = "fs/afs/addr_list.c:140-151, :219-224, :240-244, :16-25, :300-302, :344-346; net/rxrpc/af_rxrpc.c:263-287"
+would_catch = "an error exit that skips a put, peers of already-merged addresses not released, a put of a peer never taken, a stale ret, success after a failure"
+build_confidence = "medium"
+expected = "green"
+notes = "fail_alloc (0..2 or none) and fail_lookup (0..n-1 or none) are drawn before the call. The server-list side goes through the vl_list.c stand-ins."
+
+[[test]]
+file = "test_merge_model.c"
+targets = ["afs_alloc_addrlist", "afs_merge_fs_addr4", "afs_merge_fs_addr6", "afs_get_addrlist", "afs_put_addrlist", "afs_free_addrlist"]
+property = "after every merge the list equals a plain-array model: the distinct addresses so far cut at capacity min(nr, 64), IPv4 run then IPv6 run, each sorted by peer pointer, nr_ipv4 exact, one reference per listed peer and none elsewhere; a failed lookup returns its error and changes nothing; the list lives until its last put and then releases everything"
+kind = "model"
+contract = "fs/afs/addr_list.c:56-78, :280-364, :16-54"
+would_catch = "an insert past addrs[] (ASan, exact-size allocation), memmove off by one, IPv6 among IPv4 or nr_ipv4 wrong, a duplicate kept, a peer reference leaked on the duplicate path, a list freed early or never"
+build_confidence = "medium"
+expected = "green"
+notes = "Capacity asked is 0..6 or one of 63/64/65/255; peer pointer order is drawn."
+
+[[test]]
+file = "test_set_peer_appdata.c"
+targets = ["afs_set_peer_appdata", "afs_merge_fs_addr4", "afs_merge_fs_addr6"]
+property = "after afs_set_peer_appdata(server, old, new) every peer of the new list carries the server and every peer only in the old list carries 0, for lists built by the merges with IPv4 and IPv6 addresses and peers in any pointer order"
+kind = "model"
+contract = "fs/afs/addr_list.c:366, :376-387, :389-392; callers fs_probe.c:266-267, server.c:488; consumer server.c:24"
+would_catch = "a simultaneous walk that assumes the lists are sorted as a whole when the merges sort IPv4 and IPv6 as two runs; a tail loop on the wrong list; a common address cleared"
+build_confidence = "medium"
+expected = "red?"
+notes = "Smallest expected counterexample: old = {IPv4 X, IPv6 P}, new = {IPv6 P}, with P's peer pointer below X's. The walk compares P (new[0]) with X (old[0]), sets P, runs out of the new list, then clears the whole old list, P included. The notes print both lists as family#pool-index@peer-slot."
+
+[[test]]
+file = "test_merge6_srx_init.c"
+targets = ["afs_merge_fs_addr6"]
+property = "the sockaddr afs_merge_fs_addr6() passes to rxrpc_kernel_lookup_peer() has sin6_flowinfo == 0 and sin6_scope_id == 0 whatever the stack held before the call"
+kind = "contract"
+contract = "fs/afs/addr_list.c:330-342 (members assigned); net/rxrpc/peer_object.c:295 (whole struct copied into the peer); net/ipv6/udp.c:1575-1595 (both members read on send); net/rxrpc/af_rxrpc.c:97-123 (only the IPv4 tail is zeroed by rxrpc)"
+would_catch = "struct members never assigned reaching rxrpc with stack residue (uninitialised stack)"
+build_confidence = "medium"
+expected = "red?"
+notes = "Deterministic poisoning: a non-instrumented helper fills 2 KB of stack with a drawn non-zero byte before each call, and ASan's fake stack is turned off for this binary. A kernel with CONFIG_INIT_STACK_ALL_ZERO hides the effect at run time; the source still leaves the members unassigned. srx_service is unassigned as well (also in afs_merge_fs_addr4, :286-298) but nothing reads a peer's copy of it: printed, not asserted."
+
+[[test]]
+file = "test_dns_query.c"
+targets = ["afs_dns_query", "afs_parse_text_addrs"]
+property = "a failed upcall is returned as its error; a payload longer than one byte starting with 0x00 goes whole to the binary parser and that result is returned; anything else is parsed as ','-separated text with the VL port; the expiry is the key's or now + 60; the payload copy is freed exactly once on every path"
+kind = "contract"
+contract = "fs/afs/addr_list.c:247-278; net/dns_resolver/dns_query.c:45-56, :119-129; caller fs/afs/cell.c:485"
+would_catch = "the payload leaked on a parse error or freed twice, '\\0' alone read as binary, default expiry applied over a real one or not at all, wrong default port or delimiter"
+build_confidence = "medium"
+expected = "green"
+notes = "dns_query() and afs_extract_vlserver_list() are scripted stand-ins in common.h."
+
+[[suspect]]
+where = "fs/afs/addr_list.c:113-114"
+why = "In the counting loop, `if (*p == delim) continue;` does not advance p; `continue` in a do-while re-tests `p < end`, which still holds, so the loop never ends. Any text with a delimiter first or two delimiters in a row hangs the caller in the kernel: the address part of a /proc/fs/afs/cells line or rootcell= (delimiter ':', e.g. '1.2.3.4::5.6.7.8'), or the text answer of the DNS upcall (','). The extraction loop at :161-164 has the same test with p++."
+test = "test_parse_terminates.c"
+confidence = "high"
+
+[[suspect]]
+where = "fs/afs/addr_list.c:393-416 (with :304-311 and :348-355)"
+why = "afs_set_peer_appdata() walks old and new lists as two sequences sorted by peer pointer, but the merges keep IPv4 entries and IPv6 entries as two separately sorted runs, so a list with both families is not sorted as a whole. When an IPv6 peer has a lower pointer than an IPv4 peer of the other list, a peer present in both lists is not matched: it is set from the new list, then cleared by the tail loop over the old list. Its app data ends as 0 while the server still uses the address, so afs_find_server() (server.c:24) no longer maps calls from that address to the server. Needs a dual-stack server whose endpoint list changes (YFSVL.GetEndpoints, vlclient.c:463-510)."
+test = "test_set_peer_appdata.c"
+confidence = "high"
+
+[[suspect]]
+where = "fs/afs/addr_list.c:330-342"
+why = "afs_merge_fs_addr6() fills a stack `struct sockaddr_rxrpc srx` without zeroing it and never assigns sin6_flowinfo or sin6_scope_id (nor srx_service; afs_merge_fs_addr4 at :286-298 likewise, but rxrpc zeroes the IPv4 tail). rxrpc copies the whole struct into the peer (peer_object.c:295) and sends with it as msg_name; udpv6_sendmsg() uses a non-zero sin6_scope_id as the output interface for link-local destinations and sin6_flowinfo with flow labels (udp.c:1575-1595). Stack residue therefore reaches the IPv6 send path unless the build zero-initialises locals (CONFIG_INIT_STACK_ALL_ZERO)."
+test = "test_merge6_srx_init.c"
+confidence = "medium"
+
+[[suspect]]
+where = "fs/afs/addr_list.c:193-217, :226 (and :166-175)"
+why = "After a '+port' the extraction loop does not require a delimiter: whatever follows is parsed as the next address ('1.2.3.4+7003[::1]', '1.2.3.4+7003fe80::1'). The counting pass saw one element, so the list has room for one and the second address is accepted and silently dropped instead of the string being rejected like other trailing junk ('weird', :213-215). In the same state a '[' with no ']' makes q NULL at :168, and :175 passes `q - p` as a length; the result is -EINVAL only because both callers NUL-terminate the text. No test asserts this: the input is malformed and the outcome is a lenient parse, not memory unsafety (test_parse_robust.c covers the bounds)."
+test = "none"
+confidence = "low"
+
+[[skipped]]
+what = "afs_parse_text_addrs: the `service` argument"
+why = "accepted and never used by the function (addr_list.c:86); nothing to assert"
+
+[[skipped]]
+what = "afs_extract_vlserver_list / afs_alloc_vlserver / afs_put_vlserverlist (fs/afs/vl_list.c)"
+why = "another file: needs the DNS v1 payload structs and cell locking. addr_list.c only calls them; stand-ins in shim/afs_vl_list_standin.h and common.h"
+
+[[skipped]]
+what = "trace_afs_alist reference values"
+why = "a tracepoint; the shim's is empty. The refcounts themselves are checked through the list's lifetime in test_merge_model.c"
+
+[[skipped]]
+what = "concurrency (RCU readers of an address list, concurrent merges)"
+why = "single-threaded userspace build; call_rcu is a queue drained by the test, which only checks that frees are deferred and complete"
+
+[[skipped]]
+what = "afs_parse_text_addrs on text without a NUL at text[len]"
+why = "no caller can produce it (cell.c:181 passes strlen(), dns_query.c:121 is kmemdup_nul()); a test would report the q == NULL read described in the fourth suspect as an overread that cannot happen"

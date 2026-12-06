@@ -3,6 +3,20 @@
 
 # Draft issue for hegeldev/hegel: `FloatChoice::simplest: no valid float for this choice` in a passing run
 
+**Status, 2026-12-06: fixed upstream in libhegel 0.53.3.** The cause was
+simpler than the hypothesis below: the third draw's bounds were
+`[0.0, -0.0]`. The test orders its two drawn bounds with `a < b`, which
+keeps `0.0` as the minimum and `-0.0` as the maximum when a is `-0.0` and b
+is `0.0`; `generate_float` checked bounds with `min_value > max_value`,
+which lets that pair through, and the choice orders `-0.0` below `0.0`, so
+no float was valid. (The fixed pairs tried below did not include
+`[0.0, -0.0]`.) Reported with that cause as hegeldev/hegel#68 (2026-11-08),
+not with this draft; fixed by hegeldev/hegel#124 (ours, merged 2026-12-01),
+which rejects the bounds with `HEGEL_E_INVALID_ARG`. The rest of this file
+is the draft as written on 2026-11-06.
+
+---
+
 Not posted. Found 2026-11-06 through hegel-c's port of a hegel-rust test
 (`tests/from-hegel-rust/test_floats_f64_bounds.c`), which failed `make test`
 once in a while.

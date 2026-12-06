@@ -1,0 +1,16 @@
+# Filed here directly (2026-12-06). `fixes` names bugs by id.
+id = "libhegel-span-mutation-label-order-fix"
+project = "libhegel"
+title = "Take span mutation groups in first-appearance order"
+kind = "patch"
+fixes = ["libhegel-span-mutation-label-order"]
+state = "sent"
+since = "2026-12-06"
+next = "Wait for review of hegeldev/hegel#134. When a release carries it, set the bug to fixed-upstream with fixed_in, and re-run hegel-c's experiments/libhegel-vs-hegel-c (what a seed generates changes once)."
+notes = "hegeldev/hegel#134, for our issue hegeldev/hegel#127 (2026-12-01): the groups of same-label spans are taken in the order their first span appears, plus a regression test and a release note. All CI checks passed on 2026-12-06. The patch as sent is the pull request; no copy is kept here."
+
+[[versions]]
+v = 1
+sent = "2026-12-06"
+patches = 1
+to = "https://github.com/hegeldev/hegel/pull/134"

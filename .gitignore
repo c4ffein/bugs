@@ -5,3 +5,12 @@ site/
 # Build products of the Linux witness kits (make LINUX=... run).
 witnesses/linux/*/repro
 witnesses/linux/*/*.o
+
+# Hunts: everything fetched or checked out, and what the harnesses build.
+hunts/.cache/
+hunts/*/build/
+hunts/*/test_*
+!hunts/*/test_*.c
+hunts/linux-fresh/*/logs/
+hunts/linux-fresh/*/tests/*/test_*
+!hunts/linux-fresh/*/tests/*/test_*.c

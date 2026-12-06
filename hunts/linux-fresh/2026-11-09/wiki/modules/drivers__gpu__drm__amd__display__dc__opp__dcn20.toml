@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/gpu/drm/amd/display/dc/opp/dcn20"
+slug = "drivers__gpu__drm__amd__display__dc__opp__dcn20"
+agent = "H21"
+claimed_at = "2026-11-09T20:02"
+draw = ["drivers/gpu/drm/amd/display/dc/opp/dcn20", "arch/arm/mach-sti", "drivers/gpu/drm/nouveau/nvkm/subdev/instmem", "drivers/infiniband/hw/mlx4", "drivers/media/platform/rockchip/rga"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "AMD DC output pixel processor for DCN 2.0+ (also used by DCN 2.1, 3.x, 3.1x, 3.2, 4.01, 4.2): programs the display pattern generator (test patterns, solid-colour blanking, dimensions), reports blank/pending status, the 4:2:2 left-edge extra pixel, and dumps registers. All logic is register-field programming through the DC REG_* helpers."
+include_strategy = "mixed: dcn20_opp.c #included from the checkout by opp_harness.h; real dcn20_opp.h, dcn10_opp.h, dcn30_opp.h, reg_helper.h and asic_reg dcn_2_0_0_sh_mask.h; shim/ for core_types.h, dm_services.h, opp.h (types; enum constants carry the kernel's values). The generic_reg_* helpers (dc_helper.c, which needs dc.h) are re-implemented in the harness over a fake register file that also records address-0 accesses, zero masks and field truncation. Register addresses come from the driver's own OPP_REG_LIST_DCN20/DCN30 macros with SRI() = __COUNTER__, so a register absent from a list has address 0 as in the driver."
+
+[[file]]
+path = "drivers/gpu/drm/amd/display/dc/opp/dcn20/dcn20_opp.c"
+functions = ["opp2_set_disp_pattern_generator", "opp2_program_dpg_dimensions", "opp2_dpg_set_blank_color", "opp2_dpg_is_blanked", "opp2_dpg_is_pending", "opp2_program_left_edge_extra_pixel", "opp2_get_left_edge_extra_pixel_count", "opp2_read_reg_state", "dcn20_opp_construct"]
+loc = 466
+
+[[file]]
+path = "drivers/gpu/drm/amd/display/dc/opp/dcn20/dcn20_opp.h"
+functions = ["OPP_REG_LIST_DCN20", "OPP_MASK_SH_LIST_DCN20 (macros)"]
+loc = 179
+
+[[test]]
+file = "test_dpg_model.c"
+targets = ["opp2_set_disp_pattern_generator"]
+property = "from arbitrary stale registers and any pattern/colour space/depth/colour/size/offset/flag, the whole register file after the call equals a model of the documented programming (SET vs UPDATE semantics, MSB-aligned bar colours, ramp parameters, video mode zeroing, solid colour, dyn-exp only with the flag); no field value truncated"
+kind = "model"
+bug_classes = ["wrong-field", "clobbered-bits", "field-truncation", "missing-register"]
+shims = ["generic_reg_set_ex/update_ex/get/get2 over a fake register file", "ASSERT -> counter", "opp1_* stubs"]
+build_confidence = "medium"
+expected = "green"
+notes = "model constants for the ramps (384/1920 start, inc+2/inc+4) follow the driver's comments, so a mismatch there is a model/doc disagreement to read, not automatically a bug"
+
+[[test]]
+file = "test_dpg_blank_color.c"
+targets = ["opp2_dpg_set_blank_color", "opp2_set_disp_pattern_generator"]
+property = "for 10-bit tg_color, both slots of each DPG_COLOUR register hold c<<6 (MSB-aligned, read back >>6 == c), no other register written; SOLID_COLOR pattern gives the same colours, EN=1, HORIZONTALBARS, the requested dimensions"
+kind = "contract"
+bug_classes = ["wrong-field", "field-truncation"]
+shims = ["fake register file"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_dpg_status_contract.c"
+targets = ["opp2_dpg_is_blanked", "opp2_dpg_is_pending"]
+property = "blanked == EN && !pending, pending == EN && pending, never both, read-only, from arbitrary register contents"
+kind = "contract"
+bug_classes = ["mask-missing"]
+shims = ["fake register file"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_dpg_is_blanked_pattern.c"
+targets = ["opp2_dpg_is_blanked", "opp2_set_disp_pattern_generator"]
+property = "if dpg_is_blanked() is true the DPG shows the blank pattern (EN, HORIZONTALBARS, colour0 == colour1 per component), as dcn20_init_blank assumes when it skips re-blanking; a latched SOLID_COLOR reads as blanked"
+kind = "contract"
+bug_classes = ["logic-error"]
+shims = ["fake register file"]
+build_confidence = "medium"
+expected = "red?"
+notes = "opp2_dpg_is_blanked reads DPG_MODE and ignores it: any enabled test pattern (colour squares, bars, ramp) reports blanked. Impact is limited to callers that meet a DPG left in a test pattern (dcn20_init_blank, dc.c pipe-split checks)."
+
+[[test]]
+file = "test_left_edge_pixel.c"
+targets = ["opp2_get_left_edge_extra_pixel_count", "opp2_program_left_edge_extra_pixel"]
+property = "count == 1 iff (YCbCr422 or 420) && !primary && !force_chroma_subsampling_1tap; programming writes only that field of FMT_422_CONTROL"
+kind = "contract"
+bug_classes = ["logic-error", "clobbered-bits"]
+shims = ["fake register file", "dc->debug"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_reg_lists.c"
+targets = ["all opp2_* entry points", "dcn20_opp_construct", "OPP_REG_LIST_DCN20", "OPP_REG_LIST_DCN30"]
+property = "every register each entry point accesses is in the register list its resource files construct the opp with (else it hits MMIO offset 0); every field used has a non-zero mask; read_reg_state reports the registers' contents; construct wires funcs/regs/masks"
+kind = "contract"
+bug_classes = ["missing-register", "wrong-mmio-offset"]
+shims = ["SRI() -> unique fake address via __COUNTER__"]
+build_confidence = "medium"
+expected = "red?"
+notes = "expected red on entry 6 (opp2_read_reg_state) for both lists: OPP_PIPE_CRC_CONTROL and DSCRM_DSC_FORWARD_CONFIG are not in OPP_REG_LIST_DCN20 nor OPP_REG_LIST_DCN30"
+
+[[test]]
+file = "test_dpg_dimensions.c"
+targets = ["opp2_program_dpg_dimensions", "opp2_set_disp_pattern_generator"]
+property = "program_dpg_dimensions and the pattern path write identical DPG_DIMENSIONS; fields read back w,h for 0..16383 (and ODM halves); no stale bits; no other register written"
+kind = "differential"
+bug_classes = ["field-truncation", "clobbered-bits"]
+shims = ["fake register file"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_dpg_videomode_restores.c"
+targets = ["opp2_set_disp_pattern_generator"]
+property = "test pattern P then VIDEOMODE leaves FMT_DYNAMIC_EXP_CNTL as it was before P (the dyn-exp setting belongs to opp1_set_dyn_expansion)"
+kind = "roundtrip"
+bug_classes = ["state-not-restored"]
+shims = ["fake register file"]
+build_confidence = "medium"
+expected = "red?"
+notes = "red only with disable_dyn_exp_for_test_pattern = true: VIDEOMODE forces FMT_DYNAMIC_EXP_EN = 1 unconditionally. dc->debug.disable_dynamic_expansion_for_test_pattern is never set in-tree, so this is a latent issue behind a debug option."
+
+[[suspect]]
+where = "drivers/gpu/drm/amd/display/dc/opp/dcn20/dcn20_opp.c:416 (opp2_read_reg_state)"
+why = "reads REG(OPP_PIPE_CRC_CONTROL) and REG(DSCRM_DSC_FORWARD_CONFIG), but neither register is in OPP_REG_LIST_DCN20 (dcn20/dcn21) or OPP_REG_LIST_DCN30 (dcn30/301/303/314/315/316): their offset is 0, so the register-state dump (dcn30_hwseq.c, opp_read_reg_state) reports MMIO offset 0 instead. Same for opp1_read_reg_state in dcn10 (OPP_PIPE_CRC_CONTROL)."
+test = "test_reg_lists.c"
+
+[[suspect]]
+where = "drivers/gpu/drm/amd/display/dc/opp/dcn20/dcn20_opp.c:360 (opp2_dpg_is_blanked)"
+why = "dpg_mode is read but unused: any enabled DPG pattern counts as blanked, while dcn20_init_blank relies on it meaning 'already enabled with the correct one' (solid black)"
+test = "test_dpg_is_blanked_pattern.c"
+
+[[suspect]]
+where = "drivers/gpu/drm/amd/display/dc/opp/dcn20/dcn20_opp.c:103 (VIDEOMODE case of the dyn-exp switch)"
+why = "with disable_dyn_exp_for_test_pattern, returning to video mode sets FMT_DYNAMIC_EXP_EN = 1 regardless of what opp1_set_dyn_expansion had programmed (off for 6bpc, DVI, DYN_EXPANSION_DISABLE) and leaves FMT_DYNAMIC_EXP_MODE stale; and it re-enables even when no 12-bpc pattern disabled it. Debug option unused in-tree."
+test = "test_dpg_videomode_restores.c"
+
+[[skipped]]
+what = "SOLID_COLOR leaving DPG_BIT_DEPTH/VRES/HRES/DYNAMIC_RANGE from a previous pattern"
+why = "both colour slots are equal, so stale bar geometry is invisible; no property to state"
+
+[[skipped]]
+what = "dc_helper.c generic_reg_* (the real implementations)"
+why = "outside the module and needs dc.h/dc_dmub_srv.h; re-implemented in the harness instead (so the va_arg plumbing itself is not tested)"

@@ -1,0 +1,533 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/clk"
+slug = "drivers__clk"
+agent = "H14"
+contributors = ["H14 (test_core_*)", "H14.a (test_div_*)", "H14.b (test_drv_*)"]
+claimed_at = "2026-11-09T19:48"
+draw = ["drivers/scsi/mpi3mr", "drivers/clk", "drivers/media/platform/xilinx", "drivers/phy/samsung", "drivers/thermal/mediatek"]
+draw_rank = 2
+kernel = "v7.4-rc2"
+summary = "The common clock framework's top-level directory: the core (clk.c), the basic clock types (gate, mux, divider, fractional divider, multiplier, fixed factor, composite) and ~80 drivers for individual clock chips (I2C synthesizers, SoC clock controllers). Only the top level was in scope; vendor subdirectories are separate candidates."
+include_strategy = "include-the-.c + shim, one shim dir per file prefix (Makefile pattern-specific SHIMFLAGS): test_core_* #include clk-{mux,gate,multiplier,fixed-factor}.c with shim_core/kcore.h (a model clk core: clk_hw carries flags, parent count, parent and a parent round-rate callback; registers are plain memory); test_div_* (H14.a) clk-divider.c / clk-fractional-divider.c with shim_div/; test_drv_* (H14.b) clk-si544/si514/si570/cs2000-cp.c with shim_drv/drv_kernel.h (regmap on a fake 256-byte register array). -I$(KERNEL)/drivers/clk via core.mk / div.mk / drv.mk."
+
+[[file]]
+path = "drivers/clk/clk-mux.c"
+functions = ["clk_mux_val_to_index", "clk_mux_index_to_val", "clk_mux_get_parent", "clk_mux_set_parent", "__clk_hw_register_mux", "clk_hw_unregister_mux"]
+loc = 285
+
+[[file]]
+path = "drivers/clk/clk-gate.c"
+functions = ["clk_gate_endisable", "clk_gate_enable", "clk_gate_disable", "clk_gate_is_enabled", "__clk_hw_register_gate", "clk_hw_unregister_gate"]
+loc = 259
+
+[[file]]
+path = "drivers/clk/clk-multiplier.c"
+functions = ["__get_mult", "clk_multiplier_recalc_rate", "__is_best_rate", "__bestmult", "clk_multiplier_determine_rate", "clk_multiplier_set_rate"]
+loc = 158
+
+[[file]]
+path = "drivers/clk/clk-fixed-factor.c"
+functions = ["clk_factor_recalc_rate", "clk_factor_determine_rate", "clk_factor_set_rate", "clk_factor_recalc_accuracy", "__clk_hw_register_fixed_factor"]
+loc = 372
+
+[[file]]
+path = "drivers/clk/clk-si544.c"
+functions = ["si544_calc_muldiv", "si544_calc_center_rate", "si544_calc_rate", "si544_get_muldiv", "si544_set_muldiv", "si544_set_delta_m", "si544_max_delta", "si544_calc_delta", "si544_set_rate", "si544_recalc_rate"]
+loc = 557
+
+[[file]]
+path = "drivers/clk/clk-si514.c"
+functions = ["si514_calc_muldiv", "si514_calc_rate", "si514_get_muldiv", "si514_set_muldiv", "si514_set_rate", "si514_recalc_rate", "si514_determine_rate", "si514_is_prepared"]
+loc = 405
+
+[[file]]
+path = "drivers/clk/clk-si570.c"
+functions = ["si570_calc_divs", "si570_get_divs", "si570_update_rfreq", "si570_set_frequency", "si570_set_frequency_small", "si570_set_rate", "si570_recalc_rate", "si570_determine_rate"]
+loc = 536
+
+[[file]]
+path = "drivers/clk/clk-cs2000-cp.c"
+functions = ["cs2000_rate_to_ratio", "cs2000_ratio_to_rate", "cs2000_select_ratio_mode", "cs2000_ratio_set", "cs2000_ratio_get", "cs2000_ratio_select", "__cs2000_set_rate", "cs2000_recalc_rate", "cs2000_determine_rate"]
+loc = 634
+
+# ---- H14: basic clock types ----
+
+[[test]]
+file = "test_core_mux_roundtrip.c"
+targets = ["__clk_hw_register_mux", "clk_mux_set_parent", "clk_mux_get_parent", "clk_mux_index_to_val", "clk_mux_val_to_index"]
+property = "valid mux (plain / INDEX_ONE / INDEX_BIT / shuffled table, HIWORD, BIG_ENDIAN drawn): get_parent(set_parent(i)) == i; bits outside the field untouched (HIWORD: exact mask<<(shift+16)|val<<shift write); registration refuses HIWORD fields beyond bit 15"
+kind = "roundtrip"
+bug_classes = ["bitfield", "endianness", "off-by-one"]
+shims = ["readl/writel/ioread32be on memory", "clk_hw_register (model)", "spinlock"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_core_mux_decode.c"
+targets = ["clk_mux_val_to_index", "clk_mux_index_to_val"]
+property = "val_to_index(v) is -EINVAL or an index whose index_to_val is v; rejected values are encoded by no parent"
+kind = "contract"
+bug_classes = ["lenient-decode"]
+shims = []
+build_confidence = "high"
+expected = "red?"
+notes = "INDEX_BIT: multi-bit values decode as the lowest bit, 0 decodes as parent 0; INDEX_ONE: 0 decodes as parent 0. Possibly intended reset-value tolerance: low severity."
+
+[[test]]
+file = "test_core_gate_model.c"
+targets = ["clk_gate_enable", "clk_gate_disable", "clk_gate_is_enabled", "__clk_hw_register_gate"]
+property = "one-bit model over enable/disable sequences with noise on other bits: is_enabled follows, gate bit = enabled ^ SET_TO_DISABLE, other bits kept (HIWORD: exact write), HIWORD bit_idx > 15 refused"
+kind = "model"
+bug_classes = ["bitfield", "endianness"]
+shims = ["readl/writel on memory"]
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_core_mult_best.c"
+targets = ["clk_multiplier_determine_rate", "__bestmult", "__is_best_rate"]
+property = "CLK_SET_RATE_PARENT: determine_rate's rate equals a brute-force search over every legal multiplier 1..2^width-1 with the same preference (exact match, else smallest >= rate, or closest); rate = parent * legal multiplier"
+kind = "differential"
+bug_classes = ["off-by-one", "loop-bound"]
+shims = ["clk_hw_round_rate -> model parent (step-rounded, ranged)", "abs (kernel signed semantics)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Loop is i < maxmult: the largest multiplier is never tried; width 1 tries nothing and returns rate 0."
+
+[[test]]
+file = "test_core_mult_consistency.c"
+targets = ["clk_multiplier_determine_rate", "clk_multiplier_set_rate", "clk_multiplier_recalc_rate"]
+property = "without SET_RATE_PARENT: determine keeps the parent, reports parent*m with legal m; recalc after set_rate equals the determined rate; set_rate touches only its field"
+kind = "roundtrip"
+bug_classes = ["inconsistent-rounding", "zero-bypass"]
+shims = ["readl/writel on memory"]
+build_confidence = "high"
+expected = "red?"
+notes = "ZERO_BYPASS and rate < parent: determine reports 0 (m = 0) while field 0 means bypass, recalc = parent."
+
+[[test]]
+file = "test_core_fixed_factor.c"
+targets = ["clk_factor_recalc_rate", "clk_factor_determine_rate", "clk_factor_set_rate", "clk_factor_recalc_accuracy", "__clk_hw_register_fixed_factor"]
+property = "recalc = floor(p*mult/div); determine_rate's rate == recalc_rate(best_parent_rate) with and without SET_RATE_PARENT; accuracy passes through"
+kind = "contract"
+bug_classes = ["inconsistent-rounding"]
+shims = ["model parent round", "do_div"]
+build_confidence = "high"
+expected = "red?"
+notes = "determine divides first ((p/div)*mult), recalc multiplies first: parent 11, div 3, mult 2 predicts 6, runs at 7. set_rate's no-op relies on them agreeing."
+
+[[suspect]]
+where = "drivers/clk/clk-multiplier.c __bestmult (for (i = 1; i < maxmult; i++))"
+why = "the SET_RATE_PARENT search never tries the largest legal multiplier 2^width-1; with width 1 it tries none and determine_rate returns rate 0"
+test = "test_core_mult_best.c"
+
+[[suspect]]
+where = "drivers/clk/clk-multiplier.c __bestmult / clk_multiplier_recalc_rate (CLK_MULTIPLIER_ZERO_BYPASS)"
+why = "determine picks multiplier 0 and reports 0 Hz for rate < parent, but field value 0 is bypass and the clock runs at the parent rate"
+test = "test_core_mult_consistency.c"
+
+[[suspect]]
+where = "drivers/clk/clk-fixed-factor.c clk_factor_determine_rate"
+why = "(best_parent_rate / div) * mult differs from recalc_rate's parent * mult / div when parent % div != 0: clk_round_rate does not predict clk_get_rate"
+test = "test_core_fixed_factor.c"
+
+[[suspect]]
+where = "drivers/clk/clk-mux.c clk_mux_val_to_index"
+why = "INDEX_BIT / INDEX_ONE accept field values no parent encodes (0, multi-bit) and map them to a parent (low severity, maybe intended)"
+test = "test_core_mux_decode.c"
+
+# ---- H14.b: chip drivers ----
+
+[[test]]
+file = "test_drv_si544_muldiv_ranges.c"
+targets = ["si544_calc_muldiv", "si544_calc_center_rate"]
+property = "for every valid f: 5<=hs_div<=2046 (fits 11 bits), even when >33 or ls!=0, ls_div_bits<=5, fb_div_int 11 bits, VCO>=FVCO_MIN, center rate == f +-1"
+kind = "contract"
+bug_classes = ["off-by-one", "field-overflow"]
+shims = ["do_div", "regmap", "i2c/of/module stubs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "f=5278592 (=MIN_HSDIV_FREQ) gives hs_div 2047 rounded to even 2048"
+
+[[test]]
+file = "test_drv_si544_set_recalc.c"
+targets = ["si544_set_muldiv", "si544_get_muldiv", "si544_set_rate", "si544_recalc_rate", "si544_calc_delta", "si544_calc_rate"]
+property = "registers round-trip the muldiv fields; set_rate(f1) (delta-M path or full reprogram) then recalc_rate == f1 +-2 Hz"
+kind = "roundtrip"
+bug_classes = ["field-overflow", "div-by-zero"]
+shims = ["regmap fake array", "usleep_range"]
+build_confidence = "medium"
+expected = "red?"
+notes = "same 5278592 edge: hs_div 2048 decodes as 0, recalc would divide by zero; UBSan may print (non-fatal) int-shift reports for reg[3]<<24 in get_muldiv"
+
+[[test]]
+file = "test_drv_si544_vco_max.c"
+targets = ["si544_calc_muldiv"]
+property = "VCO = (f<<ls)*hs_div <= 12.1 GHz, the bound in the driver's own comment"
+kind = "boundary"
+bug_classes = ["range-violation"]
+shims = ["do_div"]
+build_confidence = "medium"
+expected = "red?"
+notes = "f in (1.3444, 1.35) GHz on A grades: hs=9 -> VCO up to 12.15 GHz; the bound comes only from the comment, check the datasheet"
+
+[[test]]
+file = "test_drv_si514_muldiv.c"
+targets = ["si514_calc_muldiv", "si514_calc_rate"]
+property = "hs_div even and in 10..1022, m_int 65..78, m_frac 29 bits, ls<=5, VCO in [2.08, 2.5] GHz, calc_rate == f +-1"
+kind = "contract"
+bug_classes = ["off-by-one", "field-overflow"]
+shims = ["do_div"]
+build_confidence = "medium"
+expected = "red?"
+notes = "f=2035225 (=FVCO_MIN/HS_DIV_MAX) gives hs_div 1024"
+
+[[test]]
+file = "test_drv_si514_set_recalc.c"
+targets = ["si514_set_rate", "si514_set_muldiv", "si514_get_muldiv", "si514_recalc_rate", "si514_is_prepared"]
+property = "set_rate(f): registers read back the computed settings, recalc == f +-1, output-enable bit restored"
+kind = "roundtrip"
+bug_classes = ["field-overflow", "div-by-zero"]
+shims = ["regmap fake array"]
+build_confidence = "medium"
+expected = "red?"
+notes = "1024 = 0x400 does not fit the 10-bit field, decodes as 0, recalc would divide by zero"
+
+[[test]]
+file = "test_drv_si514_determine.c"
+targets = ["si514_determine_rate", "si514_set_rate"]
+property = "determine_rate returning 0 leaves a rate in [MIN,MAX] that is the request +-1 and that set_rate accepts; out-of-range requests must be refused"
+kind = "contract"
+bug_classes = ["error-as-value"]
+shims = ["regmap"]
+build_confidence = "high"
+expected = "red?"
+notes = "out of range it does req->rate = err (-EINVAL as unsigned long) and returns 0"
+
+[[test]]
+file = "test_drv_si570_calc_divs_best.c"
+targets = ["si570_calc_divs"]
+property = "brute force over HS in {4,5,6,7,9,11} and N1 in {1, even<=128}: succeeds iff a legal pair exists, the pair is legal, FDCO is the minimal legal one, rfreq == (fdco<<28)/fxtal and fits 38 bits"
+kind = "differential"
+bug_classes = ["off-by-one", "missed-solution"]
+shims = ["div64"]
+build_confidence = "high"
+expected = "red?"
+notes = "f=970000000 and 1212500000 (=FDCO_MIN/hs exactly): n1=1 is bumped to 2, returns -EINVAL"
+
+[[test]]
+file = "test_drv_si570_set_recalc.c"
+targets = ["si570_set_frequency", "si570_update_rfreq", "si570_get_divs", "si570_recalc_rate"]
+property = "hs_div/n1/rfreq survive the registers; recalc == f +-2 Hz"
+kind = "roundtrip"
+bug_classes = ["field-encoding"]
+shims = ["regmap fake array"]
+build_confidence = "medium"
+expected = "green"
+notes = "assumes calc_divs succeeds; fxtal is drawn as 114.285 MHz +-2000 ppm"
+
+[[test]]
+file = "test_drv_si570_small_change.c"
+targets = ["si570_set_rate", "si570_set_frequency_small", "si570_recalc_rate"]
+property = "a change under 3500 ppm from f0 gives recalc == f1 +-2 Hz"
+kind = "boundary"
+bug_classes = ["u64-overflow"]
+shims = ["regmap"]
+build_confidence = "medium"
+expected = "red?"
+notes = "rfreq (~2^33.6) * frequency (~2^30.4) overflows u64 for f >= ~1.40 GHz"
+
+[[test]]
+file = "test_drv_si570_determine.c"
+targets = ["si570_determine_rate", "si570_set_rate"]
+property = "a rate determine_rate accepts (ret 0, non-zero rate) is accepted by set_rate"
+kind = "contract"
+bug_classes = ["inconsistent-validation"]
+shims = ["regmap"]
+build_confidence = "high"
+expected = "red?"
+notes = "determine_rate never checks SI570_MIN_FREQ or info->max_freq: 3.4-10 MHz, and si598 above 525 MHz"
+
+[[test]]
+file = "test_drv_cs2000_set_recalc.c"
+targets = ["__cs2000_set_rate", "cs2000_select_ratio_mode", "cs2000_rate_to_ratio", "cs2000_ratio_get", "cs2000_recalc_rate"]
+property = "dynamic mode, ratio < 2^20: the ratio survives the registers, the LFRATIO bit matches, 0 <= rate-recalc <= parent/4096+1"
+kind = "roundtrip"
+bug_classes = ["off-by-one", "u32-truncation"]
+shims = ["regmap fake array"]
+build_confidence = "medium"
+expected = "red?"
+notes = "4096 <= rate/parent < 4097 picks 12.20, the ratio >= 2^32 is truncated, recalc is far off"
+
+[[test]]
+file = "test_drv_cs2000_determine.c"
+targets = ["cs2000_determine_rate", "__cs2000_set_rate"]
+property = "after set_rate(r1), determine_rate(r2) returns det <= r2 within one 20.12 step, and programming det reproduces it"
+kind = "contract"
+bug_classes = ["stale-state", "u32-truncation"]
+shims = ["regmap"]
+build_confidence = "medium"
+expected = "red?"
+notes = "determine_rate uses the lf_ratio left by the previous set_rate"
+
+[[suspect]]
+where = "drivers/clk/clk-si544.c:si544_calc_muldiv (HS_DIV round-up)"
+why = "f == MIN_HSDIV_FREQ gives hs_div 2048 > HS_DIV_MAX: it overflows the 11-bit register field and recalc divides by zero"
+test = "test_drv_si544_muldiv_ranges.c"
+
+[[suspect]]
+where = "drivers/clk/clk-si514.c:si514_calc_muldiv (hs_div = DIV_ROUND_UP(...) << 1)"
+why = "f == FVCO_MIN/HS_DIV_MAX (2035225) gives hs_div 1024 > 1022, decodes as 0"
+test = "test_drv_si514_set_recalc.c"
+
+[[suspect]]
+where = "drivers/clk/clk-si514.c:si514_determine_rate"
+why = "req->rate = err; return 0 turns -EINVAL into a huge rate reported as success"
+test = "test_drv_si514_determine.c"
+
+[[suspect]]
+where = "drivers/clk/clk-si570.c:si570_calc_divs ('if (!n1 || (n1 & 1)) n1++')"
+why = "a legal n1 == 1 with fdco == FDCO_MIN is skipped; 970 MHz and 1212.5 MHz return -EINVAL"
+test = "test_drv_si570_calc_divs_best.c"
+
+[[suspect]]
+where = "drivers/clk/clk-si570.c:si570_set_frequency_small / si570_determine_rate"
+why = "data->rfreq * frequency overflows u64 near the top of the Si570 range"
+test = "test_drv_si570_small_change.c"
+
+[[suspect]]
+where = "drivers/clk/clk-si570.c:si570_determine_rate"
+why = "no min/max check, so it accepts rates set_rate rejects"
+test = "test_drv_si570_determine.c"
+
+[[suspect]]
+where = "drivers/clk/clk-cs2000-cp.c:cs2000_select_ratio_mode"
+why = "(rate / parent_rate) > 4096 should be >= 4096: an integer ratio of 4096 overflows the 12.20 u32 ratio"
+test = "test_drv_cs2000_set_recalc.c"
+
+[[suspect]]
+where = "drivers/clk/clk-cs2000-cp.c:cs2000_determine_rate"
+why = "it rounds with a stale priv->lf_ratio, not the mode set_rate will pick"
+test = "test_drv_cs2000_determine.c"
+
+[[skipped]]
+what = "clk-si5351.c, clk-versaclock3/5/7.c, clk-cdce925.c, clk-lmk04832.c, clk-axi-clkgen.c, clk-qoriq.c, clk-xgene.c, clk-k210.c, clk-sp7021.c, clk-loongson2.c"
+why = "H14.b's time budget: four self-contained I2C synthesizers taken first. versaclock3 includes linux/limits.h, which cannot be shimmed safely; si5351 is the richest next target"
+
+[[skipped]]
+what = "drivers/clk/clk.c, clk-composite.c, clkdev.c, the remaining SoC drivers, *_test.c (KUnit)"
+why = "clk.c is the framework core (orphan/reparent/notifier machinery) and needs a full model of itself; composite only delegates to the basic types tested here; KUnit files are tests already"
+
+# ---- H14.a: dividers (appended below) ----
+# H14.a include strategy: include-the-.c (clk-divider.c, clk-fractional-divider.c, lib/math/rational.c via -I$(KERNEL) in div.mk) + shim_div/linux/*.h forwarding to div_kshim.h (kernel types and clk structs; do_div/abs/pow2 helpers with the kernel's x86-64 semantics; fake MMIO register; clk_hw_round_rate calls a PLL model). Assumes a 64-bit build; UBSan shift messages on POW2 edges are non-fatal in this Makefile.
+
+[[file]]
+path = "drivers/clk/clk-divider.c"
+functions = ["divider_recalc_rate", "divider_determine_rate", "divider_ro_determine_rate", "divider_get_val", "clk_divider_bestdiv", "_div_round_up", "_div_round_closest", "_round_up_table", "_round_down_table", "_get_div", "_get_val", "_get_maxdiv", "_get_table_maxdiv", "_get_table_mindiv", "_get_table_div", "_get_table_val", "_is_valid_div", "_is_valid_table_div", "_is_best_div", "_next_div", "clk_divider_recalc_rate", "clk_divider_determine_rate", "clk_divider_set_rate", "clk_div_readl", "clk_div_writel"]
+loc = 639
+
+[[file]]
+path = "drivers/clk/clk-fractional-divider.c"
+functions = ["clk_fractional_divider_general_approximation", "clk_fd_determine_rate", "clk_fd_set_rate", "clk_fd_recalc_rate", "clk_fd_get_div", "clk_fd_readl", "clk_fd_writel"]
+loc = 332
+
+[[file]]
+path = "lib/math/rational.c"
+functions = ["rational_best_approximation"]
+loc = 112
+note = "outside the module, included because clk-fractional-divider.c calls it"
+
+[[test]]
+file = "test_div_recalc_getval.c"
+targets = ["divider_recalc_rate", "divider_get_val", "_get_div", "_get_val"]
+property = "recalc(v) == ceil(p/div(v)) by model, no WARN; get_val(recalc(v)) is accepted and has the same rate"
+kind = "roundtrip"
+bug_classes = ["off-by-one", "rounding", "contract"]
+shims = ["WARN", "clk_hw_get_name"]
+build_confidence = "medium"
+expected = "red?"
+notes = "POW2/table: ceil(p/ceil(p/d)) can be a divisor that isn't valid -> -EINVAL when p < d^2 (e.g. 24 MHz, pow2 2^15). Contract question rather than crash."
+
+[[test]]
+file = "test_div_determine_set.c"
+targets = ["divider_determine_rate", "clk_divider_bestdiv", "divider_get_val"]
+property = "determined rate is achievable, <= request (non-ROUND_CLOSEST), and get_val accepts it and programs exactly it"
+kind = "contract"
+bug_classes = ["rounding", "contract"]
+shims = ["clk_hw_get_flags"]
+build_confidence = "medium"
+expected = "red?"
+notes = "same POW2/table -EINVAL as recalc_getval: clk_set_rate's set_rate step fails"
+
+[[test]]
+file = "test_div_bestdiv_model.c"
+targets = ["clk_divider_bestdiv", "_div_round_up", "_div_round_closest", "_round_up_table", "_round_down_table", "_get_maxdiv"]
+property = "no SET_RATE_PARENT: rate == brute-force best over all valid register values (highest <= req, else lowest; ROUND_CLOSEST: min distance)"
+kind = "differential"
+bug_classes = ["integer-truncation", "overflow", "rounding"]
+shims = ["clk_hw_get_flags"]
+build_confidence = "medium"
+expected = "red?"
+notes = "rate 0/1 with parent > 2^31 on POW2; POW2 width 5 maxdiv 1<<31"
+
+[[test]]
+file = "test_div_closest_above_parent.c"
+targets = ["_div_round_closest"]
+property = "ROUND_CLOSEST, request > parent: no crash, returns the highest achievable rate"
+kind = "robustness"
+bug_classes = ["div-by-zero", "ub-shift"]
+shims = []
+build_confidence = "medium"
+expected = "red?"
+notes = "SIGFPE expected for plain/one_based/max_at_zero/pow2; table survives"
+
+[[test]]
+file = "test_div_set_rate_parent.c"
+targets = ["clk_divider_bestdiv", "_next_div", "_is_best_div", "clk_hw_round_rate"]
+property = "CLK_SET_RATE_PARENT with a PLL model parent: rate == best candidate (or fallback), best_parent_rate producible, rate == ceil(bpr/d) for some valid d"
+kind = "differential"
+bug_classes = ["integer-truncation", "overflow", "loop-bound"]
+shims = ["clk_hw_round_rate (model)", "clk_hw_get_flags"]
+build_confidence = "medium"
+expected = "red?"
+notes = "POW2 width 5: int i wraps at 2^31, skipping divisor 2^31; fallback maxdiv INT_MIN gives a garbage rate. Up to 65536 iterations per case."
+
+[[test]]
+file = "test_div_even_integers.c"
+targets = ["divider_get_val", "_is_valid_div", "_get_val", "clk_divider_bestdiv"]
+property = "EVEN_INTEGERS: get_val gives -EINVAL or exactly ceil(p/rate) (or the clamp); determine->set->recalc consistent"
+kind = "contract"
+bug_classes = ["validation", "underflow"]
+shims = []
+build_confidence = "medium"
+expected = "red?"
+notes = "two runs in one binary (hegel_run_test_result_n); div 1 -> (1>>1)-1 = UINT_MAX -> clamped to the LARGEST divisor"
+
+[[test]]
+file = "test_div_ops_register.c"
+targets = ["clk_divider_ops", "clk_divider_set_rate", "clk_divider_recalc_rate", "clk_div_readl", "clk_div_writel"]
+property = "set_rate keeps bits outside the field (HIWORD: exact mask<<16|val), BE/LE; recalc after set == determined"
+kind = "model"
+bug_classes = ["bitfield", "endianness"]
+shims = ["readl/writel/ioread32be/iowrite32be on a fake register", "spinlock"]
+build_confidence = "medium"
+expected = "green"
+notes = "a set_rate error ends the case (covered by determine_set)"
+
+[[test]]
+file = "test_div_ro_determine.c"
+targets = ["divider_ro_determine_rate", "clk_divider_determine_rate"]
+property = "READ_ONLY: determined == recalc for the same register (ALLOW_ZERO zero divisor included); with SET_RATE_PARENT the parent is asked for sat(rate*div)"
+kind = "contract"
+bug_classes = ["div-by-zero", "overflow"]
+shims = ["clk_hw_round_rate (model)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "recalc handles div==0 as bypass; ro_determine divides by it"
+
+[[test]]
+file = "test_div_rate_above_4g.c"
+targets = ["_div_round_up", "divider_get_val", "divider_determine_rate"]
+property = "parent/request > 2^32 Hz: determined rate matches the model; get_val(recalc(v)) round-trips"
+kind = "boundary"
+bug_classes = ["integer-truncation", "div-by-zero"]
+shims = ["do_div (32-bit divisor, kernel semantics)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "DIV_ROUND_UP_ULL(parent, rate) truncates the divisor to u32; rate == 2^32 -> SIGFPE"
+
+[[test]]
+file = "test_div_rational.c"
+targets = ["rational_best_approximation"]
+property = "n <= max_n, 1 <= d <= max_d, and n/d at least as close as any bounded fraction (exact 128-bit brute force)"
+kind = "differential"
+bug_classes = ["algorithmic", "off-by-one"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = "up to 65536 iterations per case, 1000 cases"
+
+[[test]]
+file = "test_div_frac_set_recalc.c"
+targets = ["clk_fd_set_rate", "clk_fd_recalc_rate", "clk_fd_get_div"]
+property = "set_rate keeps bits outside m/n; fields == rational (m,n) (-1 if ZERO_BASED); recalc == p*m/n"
+kind = "model"
+bug_classes = ["underflow", "bitfield", "endianness"]
+shims = ["fake register"]
+build_confidence = "medium"
+expected = "red?"
+notes = "ZERO_BASED with rate << p/max_n: rational returns 0/1, m-- -> ULONG_MAX corrupts the register"
+
+[[test]]
+file = "test_div_frac_determine_set.c"
+targets = ["clk_fd_determine_rate", "clk_fd_set_rate", "clk_fd_recalc_rate"]
+property = "determined rate is nonzero and <= parent; recalc after set_rate(determined) == determined"
+kind = "contract"
+bug_classes = ["rounding", "contract"]
+shims = ["fake register"]
+build_confidence = "medium"
+expected = "red?"
+notes = "m == 0 -> determined 0 Hz but recalc reads bypass (parent rate); re-approximating floor(p*m/n) may drift"
+
+[[test]]
+file = "test_div_frac_approx.c"
+targets = ["clk_fractional_divider_general_approximation"]
+property = "m <= max_m, 1 <= n <= max_n, parent unchanged; for request >= parent, p*m/n no farther than p"
+kind = "contract"
+bug_classes = ["overflow", "underflow"]
+shims = []
+build_confidence = "medium"
+expected = "red?"
+notes = "PS flag with rate > parent: fls_long(p/rate - 1) = 64 -> rate <<= 64-nwidth wraps; reachable via determine_rate with CLK_SET_RATE_PARENT"
+
+[[suspect]]
+where = "drivers/clk/clk-divider.c:_div_round_closest"
+why = "down = parent_rate / rate is 0 when rate > parent; DIV_ROUND_UP_ULL(parent, 0) divides by zero (pow2: __rounddown_pow_of_two(0) shifts by -1)"
+test = "test_div_closest_above_parent.c"
+
+[[suspect]]
+where = "drivers/clk/clk-divider.c:divider_ro_determine_rate"
+why = "div from _get_div may be 0 (ALLOW_ZERO); recalc treats it as bypass, ro_determine divides by it; req->rate * div wraps unchecked"
+test = "test_div_ro_determine.c"
+
+[[suspect]]
+where = "drivers/clk/clk-divider.c:_div_round_up/_div_round_closest/divider_get_val"
+why = "DIV_ROUND_UP_ULL(parent, rate): do_div truncates a >= 2^32 rate to u32 (rate == 2^32 -> /0)"
+test = "test_div_rate_above_4g.c"
+
+[[suspect]]
+where = "drivers/clk/clk-divider.c:_div_round_up (POWER_OF_TWO)"
+why = "int div > INT_MAX (parent > 2^31, rate 0/1) sign-extends; __roundup_pow_of_two -> 1UL<<64 -> div 1, so the parent rate is returned instead of the lowest"
+test = "test_div_bestdiv_model.c"
+
+[[suspect]]
+where = "drivers/clk/clk-divider.c:_is_valid_div/_get_val (EVEN_INTEGERS)"
+why = "odd divisors accepted; div 1 -> (1>>1)-1 = UINT_MAX -> clamped to the maximum divisor; bestdiv may pick odd divisors"
+test = "test_div_even_integers.c"
+
+[[suspect]]
+where = "drivers/clk/clk-fractional-divider.c:clk_fd_set_rate"
+why = "ZERO_BASED: rational may return m = 0; m-- wraps and ORs ULONG_MAX << mshift into the register"
+test = "test_div_frac_set_recalc.c"
+
+[[suspect]]
+where = "drivers/clk/clk-fractional-divider.c:clk_fractional_divider_general_approximation"
+why = "POWER_OF_TWO_PS with rate > parent: parent/rate - 1 underflows, scale 64, rate shifted and wrapped"
+test = "test_div_frac_approx.c"
+
+[[suspect]]
+where = "drivers/clk/clk-divider.c:_get_maxdiv/clk_divider_bestdiv (POWER_OF_TWO, width 5)"
+why = "1 << 31 in int; loop counter int i wraps at 2^31, so divisor 2^31 is never tried; fallback INT_MIN gives a garbage rate (low severity)"
+test = "test_div_set_rate_parent.c"
+
+[[skipped]]
+what = "divider/fractional-divider register/unregister wrappers, clk_fd_debug_init and debugfs getters"
+why = "framework glue (compiled with stubs only); CONFIG_DEBUG_FS off"
+
+[[skipped]]
+what = "POWER_OF_TWO width >= 6, width 0"
+why = "1 << val with val >= 32 is undefined in int; GENMASK(-1, 0) is undefined"

@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H11"
+parent = "lead"
+started = "2026-11-09T19:22"
+finished = "2026-11-09T20:05"
+notes = "Sub-agents H11.a/b/c (pinctrl-single, pinctrl-rockchip, the I2C expanders) were briefed but could not start: the session's concurrent-subagent limit was reached. One stray command: an empty `python3 - <<EOF` heredoc (no code) was run once by mistake while editing a shim, and one `perl -pi` substitution was used as a text editor on my own test_pinconf_dt_pinmux.c; no kernel or test code was compiled or run."
+
+[[pick]]
+draw = ["sound/spi", "drivers/gpu/drm/amd/display/dc/irq/dce120", "drivers/staging/media/atomisp/pci/runtime/debug/src", "drivers/pmdomain", "tools/testing/selftests/wireguard/qemu"]
+chosen = "sound/spi"
+skipped = []
+
+[[pick]]
+draw = ["drivers/pinctrl", "kernel/bpf/preload/iterators", "drivers/gpu/drm/nouveau/nvkm/engine/bsp", "arch/sh/boards/mach-rsk", "sound/soc/sdw_utils"]
+chosen = "drivers/pinctrl"
+skipped = []
+
+[[pick]]
+draw = ["drivers/gpu/drm/amd/display/dc/dml/dcn10", "drivers/infiniband/hw/qedr", "drivers/vdpa/solidrun", "init", "drivers/extcon"]
+chosen = "drivers/gpu/drm/amd/display/dc/dml/dcn10"
+skipped = []

@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: MIT
+** Copyright (c) 2026 c4ffein
+** Part of hegel-c — see hegel/LICENSE for terms. */
+/* Shim for <linux/clk.h>: everything lives in drv_kernel.h. */
+#ifndef DRV_SHIM_LINUX_CLK_H
+#define DRV_SHIM_LINUX_CLK_H
+#include <drv_kernel.h>
+#endif

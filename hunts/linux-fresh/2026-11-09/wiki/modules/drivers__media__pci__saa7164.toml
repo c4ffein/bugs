@@ -1,0 +1,62 @@
+module = "drivers/media/pci/saa7164"
+slug = "drivers__media__pci__saa7164"
+agent = "H34"
+claimed_at = "2026-11-09T20:40"
+draw = ["drivers/media/pci/saa7164", "drivers/media/radio/si4713", "tools/testing/selftests/filesystems/empty_mntns", "tools/testing/selftests/bpf/benchs", "kernel/events"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "NXP SAA7164 PCIe TV bridge driver. The host talks to the firmware through two memory rings in PCI space (saa7164-bus.c), a command/response layer with sequence numbers and request splitting on top (saa7164-cmd.c), and an API layer that builds commands and parses the firmware's descriptor table (saa7164-api.c)."
+include_strategy = "mixed: each test #includes the driver .c files from the kernel checkout (KSRC on -I); the driver's own saa7164.h/-reg.h/-types.h compile unchanged, with every <linux/*> and <media/*> header resolved to shim/ (one-line files including shim/saa_shim.h). No kernel include/ or tools/include on the path."
+
+[[file]]
+path = "drivers/media/pci/saa7164/saa7164-bus.c"
+functions = ["saa7164_bus_setup", "saa7164_bus_set", "saa7164_bus_get", "saa7164_bus_verify", "saa7164_bus_dump"]
+loc = 467
+
+[[test]]
+file = "test_bus_roundtrip.c"
+targets = ["saa7164_bus_set", "saa7164_bus_get"]
+property = "in loopback (get side reads the set ring and positions), a random sequence of set/get/peek from a random start in [0, RING] behaves as a FIFO: set succeeds iff HDR+size < free space (NO_RESOURCES otherwise, caller msg restored), peek returns the head header without moving, get returns the head payload/header and advances by HDR+size, empty ring peeks SAA_ERR_EMPTY"
+kind = "model"
+bug_classes = ["wraparound off-by-one", "oob-read", "oob-write", "split-copy offsets"]
+shims = ["readl/writel on plain memory", "memcpy_toio/fromio as byte loops", "mdelay hook", "mutex no-op", "BUG -> hegel_fail", "printk formats for real"]
+build_confidence = "medium"
+expected = "green"
+notes = "each ring is an exact-size calloc of 0x1000 so ASan sees any ring overrun; saa_debug = ~0 so every dprintk is formatted"
+
+[[test]]
+file = "test_bus_get_mismatch.c"
+targets = ["saa7164_bus_get"]
+property = "bus_get(peekonly=0) given an expected header that differs from the ring's (id/command/controlselector/seqno) returns SAA_ERR_INVALID_COMMAND and does not consume the message"
+kind = "contract"
+bug_classes = ["dead check", "logic"]
+shims = ["as test_bus_roundtrip.c"]
+build_confidence = "medium"
+expected = "red?"
+notes = "red means the in-function expected-vs-actual check is dead (see suspect)"
+
+[[test]]
+file = "test_bus_get_oversize.c"
+targets = ["saa7164_bus_get"]
+property = "bus_get never copies more than the caller's msg->size bytes into the caller's buffer (exact-size malloc, ASan), and on SAA_OK the returned size is <= the requested size"
+kind = "robustness"
+bug_classes = ["heap-buffer-overflow write", "double fetch"]
+shims = ["as test_bus_roundtrip.c"]
+build_confidence = "medium"
+expected = "red?"
+notes = "models the response changing between saa7164_cmd_send's peek (size checked) and its get (size used)"
+
+[[test]]
+file = "test_bus_get_firmware_ring.c"
+targets = ["saa7164_bus_get"]
+property = "with arbitrary ring bytes and arbitrary positions in [0, RING], the saa7164_cmd_dequeue pattern (peek, then get into a 512-byte tmp) stays in bounds; peek never moves; a successful get advances by exactly HDR+size and never past what was written; a refused get does not move"
+kind = "robustness"
+bug_classes = ["oob-read", "position arithmetic"]
+shims = ["as test_bus_roundtrip.c"]
+build_confidence = "medium"
+expected = "green"
+
+[[suspect]]
+where = "drivers/media/pci/saa7164/saa7164-bus.c:saa7164_bus_get (memcpy(msg, &msg_tmp, sizeof(*msg)) before the 'Check if the command/response matches what is expected' block)"
+why = "msg is overwritten with the ring's header before it is compared with the ring's header, so the mismatch check can never fire and the copy size (buf_size = msg->size) is the ring's size, not the caller's. A response whose size grew between the caller's peek and this get is copied whole into the caller's smaller buffer."
+test = "test_bus_get_mismatch.c, test_bus_get_oversize.c"

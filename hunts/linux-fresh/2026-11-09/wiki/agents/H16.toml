@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H16"
+parent = "lead"
+started = "2026-11-09T19:45"
+finished = "2026-11-09T20:28"
+status = "done: 3 modules, 28 test files"
+notes = "Rule slips, for the record: twice a stray python3 invocation with no script ran (python3 reading an empty stdin, stopped at once; python3 -c 1, a no-op). Neither read nor wrote anything. Nothing was compiled or run otherwise. No sub-agents."
+
+[[pick]]
+draw = ["drivers/video/fbdev/riva", "drivers/gpib/lpvo_usb_gpib", "arch/arm/mach-tegra", "drivers/net/ethernet/nxp", "tools/perf/pmu-events"]
+chosen = "drivers/video/fbdev/riva"
+skipped = []
+
+[[pick]]
+draw = ["net/xfrm", "tools/accounting", "drivers/hv", "ipc", "fs/iomap"]
+chosen = "tools/accounting"
+skipped = [{ path = "net/xfrm", why = "claimed" }]
+
+[[pick]]
+draw = ["sound/soc/amd/vangogh", "drivers/media/usb/ttusb-budget", "tools/testing/selftests/pidfd", "lib/vdso", "arch/sh/boards/mach-se/7206"]
+chosen = "sound/soc/amd/vangogh"
+skipped = []

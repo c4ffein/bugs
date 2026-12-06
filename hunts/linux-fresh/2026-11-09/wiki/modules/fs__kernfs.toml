@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "fs/kernfs"
+slug = "fs__kernfs"
+agent = "H27"
+claimed_at = "2026-11-09T20:09"
+draw = ["fs/kernfs", "drivers/i2c/algos", "drivers/leds/blink", "drivers/firmware/efi/libstub", "net/xdp"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "kernfs, the pseudo filesystem under sysfs and cgroupfs: a hierarchy of kernfs_nodes (dirs, files, symlinks) kept in per-directory rbtrees sorted by (name hash, namespace, name), with refcounts, active references/deactivation, cyclic inode ids, relative path printing, symlink target paths and a hash-keyed readdir that resumes across calls. dir.c and symlink.c are the logic; inode.c/file.c/mount.c are VFS glue."
+include_strategy = "mixed: each test #includes kernfs_harness.h, which #includes the kernel's lib/rbtree.c, fs/kernfs/dir.c and fs/kernfs/symlink.c from the checkout (one TU, statics reachable). shim/ is first on the include path: every <linux/*.h> is a one-line forwarder to shim/kshim.h (written here: counted allocations with one injectable failure, RCU frees queued until kshim_rcu_flush, counting rwsems/spinlocks that fail on self-deadlock or unbalanced release, lockdep_assert_held checked, WARN/BUG -> hegel_fail, wait_event/schedule that would sleep forever -> hegel_fail, a replaceable name hash to force collisions, a list idr with a settable cyclic cursor), except linux/{kernfs,rbtree,rbtree_types,rbtree_augmented}.h, which forward to the real kernel headers via -I$(KERNEL). tools/include is NOT used. Stand-ins for inode.c/file.c/mount.c symbols (kernfs_sops, caches, __kernfs_setattr, kernfs_iop_*, kernfs_get_inode, drain hooks) are in kernfs_harness.h."
+
+[[file]]
+path = "fs/kernfs/dir.c"
+functions = ["kernfs_depth", "kernfs_common_ancestor", "kernfs_path_from_node_locked", "kernfs_name", "kernfs_path_from_node", "pr_cont_kernfs_name", "pr_cont_kernfs_path", "kernfs_get_parent", "kernfs_name_hash", "kernfs_name_compare", "kernfs_sd_compare", "kernfs_link_sibling", "kernfs_unlink_sibling", "kernfs_get_active", "kernfs_put_active", "kernfs_drain", "kernfs_get", "kernfs_put", "__kernfs_new_node", "kernfs_new_node", "kernfs_find_and_get_node_by_id", "kernfs_add_one", "kernfs_find_ns", "kernfs_walk_ns", "kernfs_find_and_get_ns", "kernfs_walk_and_get_ns", "kernfs_create_root", "kernfs_destroy_root", "kernfs_create_dir_ns", "kernfs_create_empty_dir", "kernfs_next_descendant_post", "kernfs_activate", "kernfs_show", "__kernfs_remove", "kernfs_remove", "kernfs_remove_self", "kernfs_remove_by_name_ns", "kernfs_rename_ns", "kernfs_dir_pos", "kernfs_dir_next_pos", "kernfs_fop_readdir"]
+loc = 2066
+
+[[file]]
+path = "fs/kernfs/symlink.c"
+functions = ["kernfs_create_link", "kernfs_get_target_path", "kernfs_getlink", "kernfs_iop_get_link"]
+loc = 166
+
+[[test]]
+file = "test_kernfs_tree_model.c"
+targets = ["kernfs_create_dir_ns", "kernfs_create_empty_dir", "kernfs_new_node", "kernfs_add_one", "kernfs_create_link", "kernfs_remove", "kernfs_remove_by_name_ns", "kernfs_rename_ns", "kernfs_find_and_get_ns", "kernfs_link_sibling", "kernfs_unlink_sibling", "kernfs_put", "kernfs_destroy_root"]
+property = "Random op sequences against a model: every return code is what the model predicts (-EEXIST, -ENOENT under removed/empty dirs, ...); after each step every sibling rbtree is a valid red-black tree sorted by (hash, ns, name) holding exactly the live children, subdirs counts dir children, names/parents/hashes match, every refcount equals base + test ref + children + symlinks targeting it, removed nodes are unlinked/REMOVING/fully deactivated; destroy_root + grace period frees every allocation. Hash drawn among a mixing hash and three colliding ones."
+kind = "model"
+bug_classes = ["refcount-leak", "use-after-free", "wrong-result", "rbtree-corruption", "lock-imbalance"]
+shims = ["kmalloc/kfree (counted)", "call_rcu/kfree_rcu (queued)", "rwsem (counted)", "idr", "name hash", "WARN_ON"]
+build_confidence = "medium"
+expected = "green"
+notes = "Shared harness: kernfs_harness.h + kernfs_gen.h + shim/. All tests build the same way, so a harness build error breaks all of them at once; see the build log first."
+
+[[test]]
+file = "test_kernfs_path_from_node.c"
+targets = ["kernfs_path_from_node", "kernfs_path_from_node_locked", "kernfs_common_ancestor", "kernfs_depth", "kernfs_name", "kernfs_get_parent", "pr_cont_kernfs_path", "pr_cont_kernfs_name"]
+property = "For random (to, from) on a random hierarchy with removed nodes: with a big buffer the result is exactly the documented relative path ('/', '/..' per level up to the common ancestor, '/name' per level down) and its length; for every buflen >= 1 (exactly sized heap buffer) the output is NUL-terminated inside buflen and a prefix of the full path; kernfs_name has strscpy semantics ('/' for the root); kernfs_get_parent returns the model parent."
+kind = "differential"
+bug_classes = ["oob-write", "off-by-one", "wrong-result"]
+shims = ["strscpy", "scnprintf"]
+build_confidence = "medium"
+expected = "green"
+notes = "The return value under truncation is deliberately not checked here (see test_kernfs_path_truncation.c)."
+
+[[test]]
+file = "test_kernfs_path_truncation.c"
+targets = ["kernfs_path_from_node_locked"]
+property = "Contract from include/linux/kernfs.h (kernfs_path): when the path does not fit (len >= buflen) the return value is negative or >= buflen, so truncation is detectable; with buflen == 0 nothing is written."
+kind = "contract"
+bug_classes = ["contract-violation", "oob-write"]
+shims = ["strscpy", "scnprintf"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Expected red on reading: see the two suspects. The buflen==0 case is an edge no in-tree caller uses (all pass PATH_MAX or a real size); the return-value case affects any caller that tests ret >= buflen."
+
+[[suspect]]
+where = "fs/kernfs/dir.c:170 (kernfs_path_from_node_locked, the '/name' loop)"
+why = "len += scnprintf(...) adds only the bytes actually written, so a path truncated inside its name components returns a short positive length that looks like success; kernfs.h documents kernfs_path() as returning the full length (>= buflen on truncation), and the '/..' part of the same function does return -E2BIG. Callers cannot tell a truncated path from a complete one."
+test = "test_kernfs_path_truncation.c"
+
+[[suspect]]
+where = "fs/kernfs/dir.c:153 (kernfs_path_from_node_locked, buf[0] = '\\0')"
+why = "buf[0] is written before any buflen check; with buflen == 0 and kn_from != kn_to this is a one-byte write past a zero-sized buffer (strscpy already handles size 0 for the other branches)."
+test = "test_kernfs_path_truncation.c"
+
+[[skipped]]
+what = "fs/kernfs/inode.c"
+why = "VFS inode glue and xattr handlers over simple_xattr; stubbed (__kernfs_setattr minimal, kernfs_iop_* return 0)."
+
+[[skipped]]
+what = "fs/kernfs/file.c"
+why = "seq_file/mmap/poll/fsnotify plumbing; only __kernfs_create_file is mirrored (kernfs_new_node + kernfs_add_one) to create file nodes; open-file draining stubbed to 'nothing open'."
+
+[[skipped]]
+what = "fs/kernfs/mount.c"
+why = "superblock/dentry/export glue; its globals (kernfs_sops, caches, kernfs_locks) are stand-ins."
+
+[[skipped]]
+what = "kernfs_iop_lookup, kernfs_dop_revalidate, kernfs_iop_mkdir/rmdir/rename"
+why = "thin VFS adapters over the tested functions; need a real dcache."

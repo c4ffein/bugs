@@ -1,0 +1,160 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/clk/cix"
+slug = "drivers__clk__cix"
+agent = "H15"
+claimed_at = "2026-11-09T19:44"
+draw = ["drivers/clk/cix", "sound/aoa/fabrics", "drivers/xen/xenfs", "drivers/pinctrl/freescale", "drivers/soc/starfive/socinfo"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Clock controller for the CIX Sky1 audio subsystem: 41 clocks (3 fixed factors + 38 composites of regmap-backed mux / power-of-two divider / gate) described by a static table, plus probe and runtime-PM suspend/resume that save and restore five CRU registers. Testable logic: the driver's own mux/divider/gate ops (over the kernel's generic clk-mux.c and clk-divider.c helpers), the clock table, probe error unwinding and the PM register save list."
+include_strategy = "include-the-.c: sky1_harness.h includes drivers/clk/clk-mux.c, drivers/clk/clk-divider.c and drivers/clk/cix/clk-sky1-audss.c by path (-I$(KERNEL)); every <linux/*.h> they name is a one-line shim/linux/ file pulling shim/kshim.h (own type definitions with the kernel's field names, kernel-faithful abs() and 32-bit do_div DIV_ROUND_UP_ULL); <dt-bindings/...> comes from the kernel via -idirafter. The fake framework (regmap over a 0x100-byte register file, LIFO devres, runtime PM after drivers/base/power/runtime.c, consumer clk counts, composite registration recording component hws/ops, fail-at-N fault injector) is defined in the harness after the driver. No tools/include, no -D__KERNEL__."
+
+[[file]]
+path = "drivers/clk/cix/clk-sky1-audss.c"
+functions = ["sky1_audss_clk_mux_get_parent", "sky1_audss_clk_mux_set_parent", "sky1_audss_clk_divider_recalc_rate", "sky1_audss_clk_divider_determine_rate", "sky1_audss_clk_divider_set_rate", "sky1_audss_clk_gate_endisable", "sky1_audss_clk_gate_enable", "sky1_audss_clk_gate_disable", "sky1_audss_clk_gate_is_enabled", "sky1_audss_clk_register", "sky1_audss_clks_get", "sky1_audss_clks_enable", "sky1_audss_clks_disable", "sky1_audss_clks_set_rate", "sky1_audss_clk_rpm_cleanup", "sky1_audss_clk_probe", "sky1_audss_clk_runtime_suspend", "sky1_audss_clk_runtime_resume"]
+loc = 1205
+
+[[file]]
+path = "drivers/clk/clk-mux.c"
+functions = ["clk_mux_val_to_index", "clk_mux_index_to_val"]
+loc = 285
+
+[[file]]
+path = "drivers/clk/clk-divider.c"
+functions = ["divider_recalc_rate", "divider_determine_rate", "divider_get_val"]
+loc = 639
+
+[[test]]
+file = "test_mux_roundtrip.c"
+targets = ["sky1_audss_clk_mux_set_parent", "sky1_audss_clk_mux_get_parent", "clk_mux_val_to_index", "clk_mux_index_to_val"]
+property = "set_parent(i) then get_parent() == i, field holds mux_table[i] (or i), no other bit changes; for any register value get_parent is a valid index exactly when the field is a valid encoding"
+kind = "roundtrip"
+bug_classes = ["wrong-result", "bitfield-clobber"]
+shims = ["regmap", "composite registration"]
+build_confidence = "medium"
+expected = "green"
+notes = "every test probes the real driver first and drives the clk_hw/ops the probe registered"
+
+[[test]]
+file = "test_divider_rate.c"
+targets = ["sky1_audss_clk_divider_determine_rate", "sky1_audss_clk_divider_set_rate", "sky1_audss_clk_divider_recalc_rate", "divider_determine_rate", "divider_get_val"]
+property = "determine_rate gives the highest ceil(parent/d) <= target over d in {1,2,4,8} (else parent/8); set_rate of it succeeds, only touches the field, and recalc equals it; an arbitrary set_rate either fails without writing or programs a rate <= the request (clamped at /8)"
+kind = "model"
+bug_classes = ["wrong-result", "rounding", "bitfield-clobber"]
+shims = ["regmap", "clk_hw_get_flags"]
+build_confidence = "medium"
+expected = "green"
+notes = "rates kept in [1000, 4e9]: below ~50 Hz the generic ceil/ceil round trip in clk-divider.c makes set_rate(determined) return -EINVAL (parent 9, divisor 8 -> rate 2 -> divisor 5), and above 2^32 do_div truncates its divisor; both generic, out of this module's scope"
+
+[[test]]
+file = "test_gate.c"
+targets = ["sky1_audss_clk_gate_enable", "sky1_audss_clk_gate_disable", "sky1_audss_clk_gate_is_enabled"]
+property = "after any enable/disable sequence is_enabled matches the last call, only the gate bit changes"
+kind = "model"
+bug_classes = ["wrong-result", "bitfield-clobber"]
+shims = ["regmap"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_isolation_gate.c"
+targets = ["sky1_audss_clk_gate_endisable", "sky1_audss_clks table"]
+property = "enabling/disabling one gate leaves is_enabled/parent/rate of every other registered clock unchanged"
+kind = "model"
+bug_classes = ["shared-register-field", "refcount-bypass"]
+shims = ["regmap"]
+build_confidence = "medium"
+expected = "red?"
+notes = "red by construction of the table: audss_i2sN and audss_i2sN_apb use the same INFO_CLK_GATE bit N; hda_sys/hda_hda share bit 14, wdg_apb/wdg_wdg bit 10, timer_apb/timer_timer bit 11. The clk core keeps one enable count per clk_hw, so disabling one gates the other while its consumer holds it enabled. Could be intentional hardware sharing, but then the driver should model one gate (e.g. parent/child), not two"
+
+[[test]]
+file = "test_isolation_div.c"
+targets = ["sky1_audss_clk_divider_set_rate", "sky1_audss_clks table"]
+property = "set_rate on one divider leaves every other clock's rate unchanged"
+kind = "model"
+bug_classes = ["shared-register-field", "stale-rate-cache"]
+shims = ["regmap"]
+build_confidence = "medium"
+expected = "red?"
+notes = "red by construction: 17 clocks (dsp_clk, dsp_bclk, dsp_pbclk, sram_axi, hda_sys, dmac_axi, timer_apb, i2s0..9_apb) declare a divider on the same INFO_CLK_DIV bits [1:0]; set_rate on one silently changes the hardware rate of the others without the clk core recalculating them"
+
+[[test]]
+file = "test_isolation_mux.c"
+targets = ["sky1_audss_clk_mux_set_parent", "sky1_audss_clks table"]
+property = "set_parent on one mux leaves every other clock's state unchanged"
+kind = "model"
+bug_classes = ["shared-register-field"]
+shims = ["regmap"]
+build_confidence = "medium"
+expected = "green"
+notes = "control for the two red isolation tests: mux fields are disjoint"
+
+[[test]]
+file = "test_i2s_mux_encoding.c"
+targets = ["sky1_audss_clk_mux_set_parent", "sky1_audss_clks table (i2s3_mux_table, i2s4_mux_table)"]
+property = "the ten I2S muxes have identical parent lists, so selecting parent k writes the same field value on each"
+kind = "contract"
+bug_classes = ["wrong-table-entry"]
+shims = ["regmap"]
+build_confidence = "medium"
+expected = "red?"
+notes = "i2s3/i2s4 encode audio_clk2 as 2 (mux table {0,2}), the other eight as 1 (no table); one side is wrong for the hardware"
+
+[[test]]
+file = "test_suspend_resume.c"
+targets = ["sky1_audss_clk_runtime_suspend", "sky1_audss_clk_runtime_resume", "sky1_reg_save"]
+property = "over 1..4 suspend/power-loss/resume cycles: inputs off and reset asserted while suspended, inputs on once and reset released after resume, every register any clock field lives in is restored and every clock's observable state is back"
+kind = "roundtrip"
+bug_classes = ["missing-context-save", "refcount-imbalance"]
+shims = ["pm_runtime", "clk consumer", "reset"]
+build_confidence = "medium"
+expected = "green"
+notes = "sky1_reg_save is a file-scope static shared by every device instance (single instance assumed here)"
+
+[[test]]
+file = "test_probe_faults.c"
+targets = ["sky1_audss_clk_probe", "sky1_audss_clks_enable", "sky1_audss_clks_disable", "sky1_audss_clk_rpm_cleanup"]
+property = "probe fails iff a fault was injected; after devres release every input clock is back to count 0 and no disable hits an already-disabled clock; fault-free probe leaves the device suspended"
+kind = "robustness"
+bug_classes = ["error-path-leak", "double-disable", "swallowed-error"]
+shims = ["devres", "pm_runtime", "fault injector over ~218 fallible calls"]
+build_confidence = "medium"
+expected = "green"
+notes = "the PM model follows runtime.c's force_suspend/put_sync but is a model; a red here needs a look at drivers/base/power before reporting"
+
+[[test]]
+file = "test_provider_table.c"
+targets = ["sky1_audss_clk_probe", "of_clk_hw_onecell_get (shim)", "sky1_audss_clks table"]
+property = "every binding id below SKY1_AUDSS_NUM_CLKS resolves to a distinct registered clock with the table's name and parent count, ids beyond fail, mux encodings fit their field"
+kind = "contract"
+bug_classes = ["table-hole", "duplicate-id"]
+shims = ["clk provider"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[suspect]]
+where = "drivers/clk/cix/clk-sky1-audss.c:305-464 (gate_cfg of CLK_I2Sn_APB and CLK_I2Sn), :228-286 (hda, wdg, timer pairs)"
+why = "two clk_hws own the same gate bit, so the clk core's per-clock enable counting cannot protect either: clk_disable of one clock stops the other while it is in use"
+test = "test_isolation_gate.c"
+
+[[suspect]]
+where = "drivers/clk/cix/clk-sky1-audss.c:194-384 (div_cfg INFO_CLK_DIV, 0, 2 on 17 entries)"
+why = "17 clocks declare independent dividers on the same 2-bit field; set_rate on any one changes the rest without rate propagation"
+test = "test_isolation_div.c"
+
+[[suspect]]
+where = "drivers/clk/cix/clk-sky1-audss.c:141-142 (i2s3_mux_table, i2s4_mux_table) vs :385-464"
+why = "identical parent lists, different encodings for audio_clk2 (2 vs 1)"
+test = "test_i2s_mux_encoding.c"
+
+[[skipped]]
+what = "sky1_audss_clk_mux_determine_rate"
+why = "a one-line forward to clk_mux_determine_rate_flags in drivers/clk/clk.c (the clk core), stubbed here"
+
+[[skipped]]
+what = "sky1_audss_reset_controller_register (CONFIG_RESET_SKY1_AUDSS branch)"
+why = "auxiliary-bus glue only; compiled out (IS_ENABLED = 0)"

@@ -1,0 +1,161 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+module = "drivers/gpu/drm/amd/display/modules/freesync"
+slug = "drivers__gpu__drm__amd__display__modules__freesync"
+agent = "H04"
+claimed_at = "2026-11-09T19:50"
+draw = ["drivers/gpu/drm/amd/display/modules/freesync", "arch/sparc/net", "security/selinux/ss", "drivers/media/platform/synopsys/hdmirx", "drivers/gpu/drm/nouveau/nvkm/subdev/instmem"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "AMD Display Core's FreeSync (VRR) module: turns a monitor's refresh range and a display timing into VRR parameters and v_total limits, runs below-the-range frame insertion (BTR), fixed-refresh and static-screen ramping on every flip/vblank, and builds the FreeSync SPD infopackets (v1/v2/v3, SDP 1.3). Pure integer arithmetic over small structs: no hardware access."
+include_strategy = "mixed: freesync.c is #included from the checkout (fs_harness.h). Its \"dm_services.h\", \"dc.h\", \"core_types.h\" are our shims (shim/: div_u64 with a u32 divisor, ASSERT counted, mock DM clock, the DC structs it touches with the real field types); the REAL modules/inc/mod_freesync.h + mod_shared.h and include/signal_types.h are reached through -idirafter (after shims and system headers). 128-bit reference arithmetic in the harness."
+
+[[file]]
+path = "drivers/gpu/drm/amd/display/modules/freesync/freesync.c"
+functions = ["mod_freesync_create", "mod_freesync_destroy", "calc_duration_in_us_from_refresh_in_uhz", "calc_duration_in_us_from_v_total", "calc_max_hardware_v_total", "mod_freesync_calc_v_total_from_refresh", "calc_v_total_from_duration", "update_v_total_for_static_ramp", "apply_below_the_range", "apply_fixed_refresh", "determine_flip_interval_workaround_req", "vrr_settings_require_update", "build_vrr_infopacket_data_v1", "build_vrr_infopacket_data_v3", "build_vrr_infopacket_fs2_data", "build_vrr_infopacket_header_v1/v2/v3", "build_vrr_infopacket_checksum", "build_vrr_infopacket_v1/v2/v3", "build_vrr_infopacket_sdp_v1_3", "mod_freesync_build_vrr_infopacket", "mod_freesync_build_vrr_params", "mod_freesync_handle_preflip", "mod_freesync_handle_v_update", "mod_freesync_calc_nominal_field_rate", "mod_freesync_get_freesync_enabled"]
+loc = 1308
+
+[[test]]
+file = "test_vtotal_max_bound.c"
+targets = ["mod_freesync_calc_v_total_from_refresh"]
+property = "at the panel's max refresh the v_total is >= ceil(exact lines) (its refresh never exceeds the target, as the 'round up ... off-by-one' comment promises) and <= max(nominal, ceil)"
+kind = "contract"
+bug_classes = ["off-by-one", "precision"]
+shims = ["div64_u64/div_u64"]
+build_confidence = "medium"
+expected = "red?"
+notes = "half the targets are crafted as floor(refresh of N lines): the ns truncation of the frame duration and the floor by h_total before the round-up lose the tiny excess above N, giving N: one line short of ceil = N+1 (refresh over the max by < 1 uHz)"
+
+[[test]]
+file = "test_vtotal_from_refresh.c"
+targets = ["mod_freesync_calc_v_total_from_refresh"]
+property = "refresh 0 -> nominal; at the min: rounded down, refresh(v) >= target unless clamped, within one line of max(nominal, floor); in between: within one line of exact; never below nominal; no ASSERT"
+kind = "contract"
+bug_classes = ["wrong-result", "precision"]
+shims = ["ASSERT counted"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_vtotal_from_duration.c"
+targets = ["calc_v_total_from_duration"]
+property = "duration clamped to [min,max]; HDMI ceil, others floor of d*pix/(h*10000), never below nominal, exact (128-bit)"
+kind = "differential"
+bug_classes = ["precision", "wrong-result"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = "the assertion for non-HDMI with a pixel clock not a multiple of 1 kHz (pix_clk_100hz/10 drops a digit) is separate and may be red?"
+
+[[test]]
+file = "test_build_vrr_params.c"
+targets = ["mod_freesync_build_vrr_params", "calc_max_hardware_v_total", "vrr_settings_require_update", "mod_freesync_calc_nominal_field_rate"]
+property = "range model (min = max(cfg min, hw min) capped at max = min(cfg max, nominal), 2x rule), durations, BTR enable/margin/mid point, MIN_REFRESH_RANGE fallback, nominal <= v_total_min <= v_total_max, allow_otg_v_count_halt, send_info_frame, ACTIVE_VARIABLE v_total_max <= hw max v_total; no ASSERT"
+kind = "model"
+bug_classes = ["wrong-result", "overflow"]
+shims = ["ASSERT counted"]
+build_confidence = "medium"
+expected = "green"
+notes = "separate assertion: ACTIVE_FIXED v_total_max <= hw max (fixed refresh not clamped to the hw minimum) may be red?; also the 2x rule can set min = nominal/2 below the hw minimum when max_v_total < 2 * v_total (only drawn in the 'tight' quarter of cases)"
+
+[[test]]
+file = "test_preflip_sequence.c"
+targets = ["mod_freesync_handle_preflip", "mod_freesync_handle_v_update", "apply_below_the_range", "apply_fixed_refresh", "calc_v_total_from_duration"]
+property = "after every flip/vblank of a drawn session: nominal <= v_total_min <= v_total_max; BTR active with frames to insert -> inserted duration within [min_duration, max_duration] and frame_counter <= frames_to_insert; never BTR-active when disabled; fixed refresh only without BTR, with v_total_min == v_total_max; no ASSERT"
+kind = "model"
+bug_classes = ["wrong-result", "state-machine"]
+shims = ["mock DM clock"]
+build_confidence = "medium"
+expected = "green"
+notes = "the inserted-duration bound is the property most likely to break (not stated by the code, implied by BTR's purpose)"
+
+[[test]]
+file = "test_infopacket.c"
+targets = ["mod_freesync_build_vrr_infopacket", "build_vrr_infopacket_*"]
+property = "send_info_frame false -> untouched; else header per signal/version, header+payload checksum 0 mod 256, OUI, PB6/PB9 bits, reserved bytes 0, v1/v2 PB7/PB8 and v3 12-bit rates + PB16 per state (rates <= 255 Hz)"
+kind = "contract"
+bug_classes = ["wrong-result", "checksum"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_infopacket_rate_byte.c"
+targets = ["build_vrr_infopacket_data_v1"]
+property = "v1/v2 packets for rates above 255 Hz saturate PB8 at 255 instead of wrapping"
+kind = "boundary"
+bug_classes = ["truncation"]
+shims = []
+build_confidence = "medium"
+expected = "red?"
+notes = "(unsigned char) of the rate: 360 Hz -> 104; depends on whether v1/v2 sinks can have >255 Hz modes"
+
+[[test]]
+file = "test_infopacket_sdp13.c"
+targets = ["build_vrr_infopacket_sdp_v1_3"]
+property = "DP + pack_sdp_v1_3 + FS v1..v3: HB2 0x1D, HB3 0x13<<2, PB0 version, PB1 length, old PB1..PB26 at PB2..PB27; otherwise identical to the unrepacked packet"
+kind = "contract"
+bug_classes = ["wrong-result", "off-by-one"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_flip_interval.c"
+targets = ["determine_flip_interval_workaround_req", "mod_freesync_handle_preflip", "mod_freesync_handle_v_update"]
+property = "workaround becomes active exactly when a run of consecutive instances (>= 2 vblanks, < 500 us after the last) reaches 5, as the code comment states"
+kind = "contract"
+bug_classes = ["off-by-one"]
+shims = ["mock DM clock"]
+build_confidence = "medium"
+expected = "red?"
+notes = "code tests counter > 5 (6th instance); comment says 5: one of the two is wrong"
+
+[[test]]
+file = "test_misc.c"
+targets = ["mod_freesync_create", "mod_freesync_destroy", "mod_freesync_get_freesync_enabled", "mod_freesync_calc_nominal_field_rate"]
+property = "create(NULL) NULL, create(dc) non-NULL, destroy(NULL) ok; enabled iff not UNSUPPORTED/DISABLED; NULL module / unsupported params untouched; nominal = floor(pix*1e8/(h*v))"
+kind = "contract"
+bug_classes = ["null-deref"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+
+[[suspect]]
+where = "drivers/gpu/drm/amd/display/modules/freesync/freesync.c:161-166 (calc_v_total_from_refresh, max case)"
+why = "the round-up is applied after truncating the frame duration to whole ns and the product by h_total, so an exact line count a hair above an integer rounds to that integer: v_total_min one line short of the panel bound the comment protects (refresh over the max by < 1 uHz)"
+test = "test_vtotal_max_bound.c"
+
+[[suspect]]
+where = "drivers/gpu/drm/amd/display/modules/freesync/freesync.c:157,165,169,204,287 (pix_clk_100hz / 10)"
+why = "the 100 Hz digit of the pixel clock is dropped before multiplying; exact only for kHz-multiple clocks (common), a line or two off otherwise"
+test = "test_vtotal_from_duration.c"
+
+[[suspect]]
+where = "drivers/gpu/drm/amd/display/modules/freesync/freesync.c:625 (and 618-621)"
+why = "v1/v2 PB7/PB8 store the rate's low byte: rates above 255 Hz wrap"
+test = "test_infopacket_rate_byte.c"
+
+[[suspect]]
+where = "drivers/gpu/drm/amd/display/modules/freesync/freesync.c:538"
+why = "'Start workaround if we detect 5 consecutive instances' but the test is > FREESYNC_CONSEC_FLIP_AFTER_VSYNC (5), i.e. 6 instances (same pattern for FIXED_REFRESH_ENTER/EXIT_FRAME_COUNT, whose comments are vaguer)"
+test = "test_flip_interval.c"
+
+[[suspect]]
+where = "drivers/gpu/drm/amd/display/modules/freesync/freesync.c:1033"
+why = "the 'max == 2 x min == nominal' rule sets min = nominal/2 after the hardware-minimum clamp, so on an OTG whose max_v_total is below 2x the nominal v_total, v_total_max can exceed the hardware maximum"
+test = "test_build_vrr_params.c"
+
+[[suspect]]
+where = "drivers/gpu/drm/amd/display/modules/freesync/freesync.c:1296"
+why = "comment says the nominal field rate is 'rounded up to nearest integer'; the code truncates (sub-uHz; the comment is what is wrong, test_misc asserts the truncation)"
+
+[[skipped]]
+what = "zero refresh rates / h_total 0 in build_vrr_params and calc_nominal_field_rate (division by zero)"
+why = "unreachable from amdgpu_dm, which only builds non-UNSUPPORTED configs for displays with a VRR range; a robustness test would only restate the missing precondition"
+
+[[skipped]]
+what = "update_v_total_for_static_ramp (static-screen ramp)"
+why = "reached in test_preflip_sequence only for ACTIVE_FIXED, which that test does not build; its ramp-rate maths has no stated contract to check beyond termination. Next session: a ramp test (monotone approach to the target, terminates, ramping_done)."

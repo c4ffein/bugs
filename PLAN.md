@@ -333,6 +333,7 @@ repo, so the next sweep only shows what's new. The triage goes in
 | `bun run show <id\|uuid\|alias> [--full]` | one bug in full, links in both directions, the submissions fixing it, its `[imported.*]` records (one line each; `--full` prints them) |
 | `bun run site [--public] [--out dir]` | one static page, `site/index.html` by default (replaces hegel-c's findings page and PyScotch's Tracker), anchored by uuid; `--public` renders only `disclosure = "public"` bugs |
 | `bun run report scotch <version>` | the per-version Scotch report (HTML, PDF, email draft), ported from PyScotch's `gen_upstream_report.py` |
+| `bun run intake [run] [--pending] [--strict]` | what the hunts found and what became of each finding (§8, `hunts/INTAKE.md`): per run under `hunts/`, findings mapped to a bug, dismissed, or pending; `--pending` prints the item to add for each one not reviewed yet. The only command that reads `hunts/` |
 | `bun test` | tests of the importers, against the counts in §2, and of the views |
 
 **Views** (`list`, `show`, `site`; shared code in `src/views.ts`). They only
@@ -468,3 +469,19 @@ review.
 Settled on 2026-11-06: ids are slugs plus a permanent uuid (§3.2);
 PyScotch's `upstream/` moves wholesale; hegel-c's corpus, runs and pins
 stay; `[presence]` is Scotch-only at first.
+
+## 8. Hunts (a trial, 2026-12-06)
+
+Not part of the plan above, which is about records. Since 2026-12-06 the
+repository also holds open-ended hunts, under `hunts/`: the harnesses that
+look for bugs, as opposed to the records of what was found. The rules (the
+ledger and the hunts do not touch; no blind hunt from a checkout of this
+repository; hegel-c as a dependency; what graduates back to hegel-c) are in
+`hunts/README.md`. hegel-c still keeps what makes hegel-c better: the pins of
+known bugs, the rediscovery corpus and the run log.
+
+A hunt's findings become records only after review, one at a time
+(`hunts/INTAKE.md`). Each run lists its findings in a form a script reads
+and keeps an `intake.toml` of outcomes, as §3.4 does for sweeps: a bug's
+uuid, or `dismissed` with a reason. `bun run intake` counts what is still
+pending and checks the outcomes; it writes nothing.

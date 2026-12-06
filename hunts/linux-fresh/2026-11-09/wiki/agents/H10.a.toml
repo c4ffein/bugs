@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H10.a"
+parent = "H10"
+started = "2026-11-09T19:32"
+finished = "2026-11-09T19:43"
+modules = ["drivers/comedi/drivers (ni_routes.c, ni_routes.h, ni_routing/)"]
+tests = [
+  "test_niroutes_table_invariants.c", "test_niroutes_route_model.c",
+  "test_niroutes_get_routes.c", "test_niroutes_source_roundtrip.c",
+  "test_niroutes_regval_unique.c", "test_niroutes_regval_alias.c",
+  "test_niroutes_sort_model.c", "test_niroutes_assign.c",
+  "test_niroutes_reachable.c", "test_niroutes_rtsi_mux.c",
+]
+files_written = ["flags_a.mk", "shim_a/niroutes_tu.h", "shim_a/linux/{types,errno,bitops,slab,bsearch,sort,module,comedi}.h"]
+notes = "No picker run (parent claimed the module). One slip: a stray `python3 -` with empty stdin was invoked while editing (no program, no effect); nothing else executed."

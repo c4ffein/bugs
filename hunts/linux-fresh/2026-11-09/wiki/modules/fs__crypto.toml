@@ -1,0 +1,175 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "fs/crypto"
+slug = "fs__crypto"
+agent = "H28"
+claimed_at = "2026-11-09T20:23"
+draw = ["fs/crypto", "arch/mips/bcm47xx", "arch/sh/boards/mach-se/7343", "drivers/pmdomain/thead", "arch/sh/boards/mach-se/7751"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "fscrypt, the filesystem-level encryption layer shared by ext4/f2fs/ubifs/ceph: policies and on-disk contexts, filename encryption and no-key (base64url) names, encrypted symlinks, file contents IV generation and block en/decryption. Keys come from keyring.c/keysetup.c."
+include_strategy = "mixed: harness.h #includes fs/crypto/{crypto,fname,policy,hooks}.c and lib/base64.c from the checkout ($(KERNEL) on the include path) so static helpers are reachable; the real include/linux/fscrypt.h, include/linux/base64.h and include/uapi/linux/fscrypt.h are used as-is (thin shim wrappers); every other kernel header is shim/kshim.h (types, VFS structs, toy skcipher, mempool, WARN/BUG -> hegel_fail). keysetup.c/keyring.c are modelled in harness.h (fscrypt_get_encryption_info mirrors the real contract on a per-inode test state). No tools/include."
+
+[[file]]
+path = "fs/crypto/fname.c"
+functions = ["fscrypt_fname_encrypt", "fname_decrypt", "__fscrypt_fname_encrypted_size", "fscrypt_fname_encrypted_size", "fscrypt_fname_alloc_buffer", "fscrypt_fname_free_buffer", "fscrypt_fname_disk_to_usr", "fscrypt_setup_filename", "fscrypt_match_name", "fscrypt_fname_siphash", "fscrypt_d_revalidate"]
+loc = 514
+
+[[file]]
+path = "fs/crypto/hooks.c"
+functions = ["fscrypt_file_open", "__fscrypt_prepare_link", "__fscrypt_prepare_rename", "__fscrypt_prepare_lookup", "fscrypt_prepare_lookup_partial", "__fscrypt_prepare_readdir", "__fscrypt_prepare_setattr", "fscrypt_prepare_setflags", "fscrypt_prepare_symlink", "__fscrypt_encrypt_symlink", "fscrypt_get_symlink", "fscrypt_symlink_getattr"]
+loc = 482
+
+[[file]]
+path = "lib/base64.c"
+functions = ["base64_encode", "base64_decode"]
+loc = 160
+
+[[test]]
+file = "test_fname_encrypted_size.c"
+targets = ["__fscrypt_fname_encrypted_size", "fscrypt_fname_encrypted_size"]
+property = "false iff orig_len > max_len; else min(round_up(max(orig,16), 4<<pad), max_len), >= orig_len, and the inode wrapper agrees"
+kind = "contract"
+bug_classes = ["off-by-one", "truncation", "padding"]
+shims = ["kshim.h (all)", "toy skcipher"]
+build_confidence = "medium"
+expected = "green"
+notes = "orig/max drawn <= 4200: round_up overflow near U32_MAX is unreachable from callers (NAME_MAX, symlink block sizes)"
+
+[[test]]
+file = "test_fname_nokey_roundtrip.c"
+targets = ["fscrypt_fname_disk_to_usr", "fscrypt_setup_filename", "fscrypt_match_name", "base64_encode", "base64_decode"]
+property = "for every 16..255-byte ciphertext name and dirhash: the no-key name is base64url of the predicted length <= NAME_MAX, lookup(lookup=1) recovers the dirhash and matches the entry, and does not match the entry with one byte changed, one byte longer or shorter; lookup=0 gives -ENOKEY"
+kind = "roundtrip"
+bug_classes = ["oob-read", "hash-abbreviation boundary (149/150)", "aliasing"]
+shims = ["kshim.h (all)", "sha256 written for the harness"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_fname_key_roundtrip.c"
+targets = ["fscrypt_setup_filename", "fscrypt_fname_encrypt", "fname_decrypt", "fscrypt_fname_disk_to_usr", "fscrypt_match_name"]
+property = "every legal filename (1..255 bytes, no NUL/'/', not dot) encrypts to the padded size, deterministically, and decrypts back byte for byte; >255 gives -ENAMETOOLONG; '.' and '..' pass through untouched with or without key"
+kind = "roundtrip"
+bug_classes = ["padding/strnlen length recovery", "short buffer to cipher"]
+shims = ["toy skcipher: invertible, needs >= 16 bytes, fails the test if cryptlen exceeds a scatterlist"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_fname_nokey_lookup.c"
+targets = ["fscrypt_setup_filename", "fscrypt_match_name", "fscrypt_fname_disk_to_usr", "base64_decode"]
+property = "arbitrary 0..300-byte lookups in a locked dir: only 0/-ENOENT, decoded size in [9,157] or 189, disk_name covers the ciphertext; accepted names are canonical (re-encoding the decoded entry gives the same string); match_name against arbitrary entries is equality and never reads out of bounds"
+kind = "robustness"
+bug_classes = ["oob-read", "non-canonical decoding (no-key aliases)", "length checks"]
+shims = ["kshim.h (all)"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_symlink_roundtrip.c"
+targets = ["fscrypt_prepare_symlink", "__fscrypt_encrypt_symlink", "fscrypt_get_symlink", "fscrypt_symlink_getattr", "fscrypt_policy_to_inherit"]
+property = "prepare accepts exactly the targets that fit (model), disk_link.len <= max_len; with key get_symlink returns the target; without key a base64url no-key name of predicted length, not cached, and getattr st_size == its strlen; unencrypted dirs store len+1"
+kind = "roundtrip"
+bug_classes = ["size accounting (2-byte prefix + NUL)", "unsigned underflow", "caching"]
+shims = ["kshim.h (all)", "inode_operations.get_link -> fscrypt_get_symlink"]
+build_confidence = "medium"
+expected = "green"
+notes = "max_len drawn 19..4096. Observation, not a suspect: for max_len < 19 prepare_symlink accepts targets whose padded ciphertext is < 16 bytes, which no filenames mode can encrypt (encrypt_symlink then fails -EINVAL); and max_len < 3 underflows max_len - 3. No in-tree filesystem passes such a max_len."
+
+[[test]]
+file = "test_get_symlink_robust.c"
+targets = ["fscrypt_get_symlink", "fscrypt_fname_alloc_buffer", "fscrypt_fname_disk_to_usr"]
+property = "arbitrary 0..400-byte on-disk symlink bodies, with/without key: -EUCLEAN exactly for the malformed ones (model), otherwise a NUL-terminated target (base64url when keyless, <= ciphertext length when decrypted); no OOB"
+kind = "robustness"
+bug_classes = ["oob-read", "oob-write", "length-prefix validation"]
+shims = ["kshim.h (all)"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_policy_context.c"
+targets = ["fscrypt_new_context", "fscrypt_policy_from_context", "fscrypt_context_is_valid", "fscrypt_context_nonce", "fscrypt_policies_equal", "fscrypt_policy_to_key_spec", "master_key_spec_len"]
+property = "policy -> context -> policy is the identity (sizes 28/40, nonce kept, same key spec); from_context on arbitrary bytes/sizes succeeds exactly for (1,28)/(2,40), zeroes the policy on failure, maps every field on success"
+kind = "roundtrip"
+bug_classes = ["field mapping", "size validation", "uninitialized output"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_supported_policy_model.c"
+targets = ["fscrypt_supported_policy", "fscrypt_supported_v1_policy", "fscrypt_supported_v2_policy", "supported_direct_key_modes", "supported_iv_ino_lblk_policy"]
+property = "fscrypt_supported_policy == a model of Documentation/filesystems/fscrypt.rst over all versions, modes 0..12, flag bytes, data unit sizes, inode types/casefold/blkbits, fs capabilities (stable/32-bit inodes, sub-block DUs, s_maxbytes, blocksize)"
+kind = "differential"
+bug_classes = ["missing validation", "mutually exclusive flags", "DUN width"]
+shims = ["fscrypt_modes[] (ivsize per mode, from the docs)"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_ioctl_policy.c"
+targets = ["fscrypt_ioctl_set_policy", "fscrypt_ioctl_get_policy", "fscrypt_ioctl_get_policy_ex", "fscrypt_ioctl_get_nonce", "set_encryption_policy", "fscrypt_get_policy", "fscrypt_has_permitted_context"]
+property = "model of the policy ioctls on one inode: set's error ladder (ENOTDIR/ENOENT/ENOTEMPTY/EINVAL/key error), one context written, re-set same = 0, other = -EEXIST, GET returns v1 only, GET_EX honours the user size (-EOVERFLOW), GET_NONCE returns the stored nonce, children with the same policy permitted"
+kind = "model"
+bug_classes = ["error ordering", "user-size handling", "state"]
+shims = ["copy_{from,to}_user/get_user = memcpy"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_permitted_context.c"
+targets = ["fscrypt_has_permitted_context", "__fscrypt_prepare_link", "__fscrypt_prepare_rename"]
+property = "has_permitted_context == kernel-doc model over child types, encrypted/unencrypted, same/different policy, key present/absent, garbage/too-long/missing/EIO contexts (both-unrecognized permitted); prepare_link/rename give -EXDEV exactly when forbidden, -ENOKEY for no-key dentries"
+kind = "model"
+bug_classes = ["policy enforcement", "error handling"]
+shims = ["kshim.h (all)"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_dummy_encryption.c"
+targets = ["fscrypt_parse_test_dummy_encryption", "fscrypt_dummy_policies_equal", "fscrypt_show_test_dummy_encryption", "fscrypt_free_dummy_policy"]
+property = "''/flag = v2, v1/v2 accepted, others -EINVAL and unset; repeated option: 0 same / -EEXIST different, first kept; parsed policy is supported; equal() semantics; show -> parse round trip"
+kind = "roundtrip"
+bug_classes = ["option parsing", "show/parse mismatch (v1 numbering quirk)"]
+shims = ["seq_printf into a buffer", "fs_parameter"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_contents_crypt.c"
+targets = ["fscrypt_generate_iv", "fscrypt_encrypt_block_inplace", "fscrypt_decrypt_block_inplace", "fscrypt_crypt_data_unit", "fscrypt_encrypt_pagecache_blocks", "fscrypt_initialize", "fscrypt_free_bounce_page"]
+property = "IV layout per flag (index LE, ino<<32 for LBLK_64, (u32)(hashed+index) for LBLK_32, nonce for DIRECT_KEY, zeros elsewhere); in-place encrypt/decrypt round trip touching only [offs,offs+len), distinct blocks distinct ciphertexts; pagecache encryption with sub-block data units decrypts per unit at (pos+offs)>>du_bits"
+kind = "roundtrip"
+bug_classes = ["IV/DUN computation", "sub-block indexing", "out-of-range writes"]
+shims = ["toy skcipher", "struct page/folio with data pointer", "mempool of pages"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_lookup_revalidate.c"
+targets = ["__fscrypt_prepare_lookup", "fscrypt_prepare_lookup_partial", "fscrypt_d_revalidate", "fscrypt_fname_siphash", "fscrypt_prepare_dentry"]
+property = "drawn sequences of lookups / key arrival / revalidations: keyless lookups mark DCACHE_NOKEY_NAME (even on -ENOENT), keyed ones don't; revalidate: plaintext 1, no-key -ECHILD under RCU, 1 while keyless, 0 once the key is added; partial lookup marks iff keyless"
+kind = "model"
+bug_classes = ["stale no-key dentries", "flag handling"]
+shims = ["dentry_operations"]
+build_confidence = "medium"
+expected = "green"
+
+[[skipped]]
+what = "fs/crypto/keyring.c"
+why = "keyring/key-user management over the kernel keys API (key_alloc, keyring_search, user namespaces); modelled by stubs instead. Worth a separate harness for fscrypt_ioctl_add_key argument validation."
+
+[[skipped]]
+what = "fs/crypto/keysetup.c, keysetup_v1.c, hkdf.c"
+why = "need real crypto_alloc_sync_skcipher / HMAC-SHA512 and the keyring; fscrypt_get_encryption_info is modelled in harness.h with the real contract (ERANGE/unsupported tolerated with allow_unsupported, ENOKEY -> 0)"
+
+[[skipped]]
+what = "fs/crypto/block.c"
+why = "CONFIG_FS_ENCRYPTION_INLINE_CRYPT (blk-crypto, bios); not compiled in this configuration"
+
+[[skipped]]
+what = "fscrypt_file_open, fscrypt_prepare_setflags, __fscrypt_prepare_setattr"
+why = "compiled, not tested: thin wrappers over fscrypt_require_key / has_permitted_context which are tested"

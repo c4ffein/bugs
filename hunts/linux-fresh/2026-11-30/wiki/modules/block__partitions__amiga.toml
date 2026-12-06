@@ -1,0 +1,210 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "block/partitions/amiga.c"
+slug = "block__partitions__amiga"
+agent = "W2-05"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:34"
+kernel = "v7.4-rc2"
+summary = "The Amiga Rigid Disk Block partition probe: amiga_partition() scans sectors 0..15 for a checksummed 'RDSK' block (with a retry that ignores bytes 0xdc..0xdf), then follows the RDB's linked list of 'PART' blocks (at most 16), turns each one's cylinder geometry into a start and a size in 512-byte sectors behind overflow checks, fills state->parts[] and appends a summary line to state->pp_buf. One static helper, checksum_block()."
+contract_sources = [
+  "block/partitions/amiga.c comments: 109-114 (overflow checks promised), 133-141 (a cylinder in 512-byte sectors must fit u32), 143-169",
+  "block/partitions/check.h:11-45 (struct parsed_partitions, Sector, read_part_sector / put_dev_sector pairing, put_partition)",
+  "include/uapi/linux/affs_hardblocks.h (block layouts, RDB_ALLOCATION_LIMIT 16)",
+  "Documentation/filesystems/affs.rst 'IMPORTANT NOTE' (an RDB with bytes 0xdc..0xdf overwritten is still recognised)",
+  "caller: block/partitions/core.c:119-176 check_partition() (how state is set up; return convention <0 / 0 / >0; pp_buf printed with printk(\"%s\", seq_buf_str()))",
+  "caller: block/partitions/core.c:536-642 blk_add_partition() / blk_add_partitions() (every slot with a size becomes a partition, clamped to capacity only; access_beyond_eod triggers the native-capacity retry)",
+  "block/partitions/core.c:714-730 read_part_sector() (capacity check first, then a page-cache folio of the whole device)",
+  "the RDB format's field order (DosEnvVec: Surfaces 3, SectorsPerBlock 4, BlocksPerTrack 5, Reserved 6, LowCyl 9, HighCyl 10, DosType 16), used for the generators instead of the kernel's structs",
+]
+include_strategy = "tools/include (linux/types.h, linux/overflow.h and what they pull) + shim/linux/{blkdev,pagemap,seq_buf,mm_types,affs_hardblocks}.h. Each test includes common.h, which includes the kernel's amiga.c through -DKERNEL_AMIGA_C; amiga.c's own #include \"check.h\" then resolves to the real block/partitions/check.h next to it (compiled unchanged). check.h's #include \"../blk.h\" reaches the real block/blk.h, whose body is skipped because common.h defines its include guard BLK_INTERNAL_H first. shim/linux/affs_hardblocks.h forwards to the real UAPI header through -DKERNEL_AFFS_HARDBLOCKS_H. read_part_sector(), folio_put(), seq_buf_*() and the pr_* sink are defined in common.h."
+config = "no CONFIG_* variants inside the file (CONFIG_AMIGA_PARTITION only selects it); 64-bit little-endian, sector_t = u64; built with -funsigned-char added to the template's CFLAGS, as the kernel's top Makefile does (amiga.c:180 compares a plain char holding a disk byte with ' ')"
+build_risks = [
+  "nothing was compiled: the include chain was traced by reading",
+  "amiga.c's quoted #include \"check.h\" is found in amiga.c's own directory before any -I path, so the real check.h is used and cannot be shadowed; that is intended, but it means check.h's four includes must all be satisfied: <linux/pagemap.h>, <linux/blkdev.h>, <linux/seq_buf.h> by shim/linux/, \"../blk.h\" by the real file with its guard (BLK_INTERNAL_H, block/blk.h:2-3) predefined in common.h",
+  "the two kernel paths reach the preprocessor as string macros (-DKERNEL_AMIGA_C='\"...\"', -DKERNEL_AFFS_HARDBLOCKS_H='\"...\"') for #include MACRO; the quoting goes through make and the shell",
+  "tools/include/linux/overflow.h's check_*_overflow() compare the addresses of their operands for type equality: amiga.c:164 passes (u64, u64, sector_t *), so shim/linux/blkdev.h must keep sector_t a typedef of u64 (a distinct-pointer-types warning otherwise, not an error)",
+  "tools/include/linux/types.h needs <asm/types.h> and <asm/posix_types.h> from the system's linux-libc-dev (present under /usr/include/x86_64-linux-gnu/asm); through them <asm-generic/bitsperlong.h> resolves to tools/include/asm-generic/bitsperlong.h, which includes <uapi/asm-generic/bitsperlong.h> relative to tools/include (the file exists)",
+  "shim/linux/blkdev.h defines be32_to_cpu / cpu_to_be32 itself (under #ifndef); tools/include/linux/kernel.h, which also defines them, is not in the include chain of amiga.c",
+  "pr_err's %llu arguments are u64, which tools/include makes unsigned long (uint64_t): same width on x86-64; hunt_printk() has no format attribute, so no -Wformat noise",
+  "tools/include/linux/compiler.h and compiler-gcc.h define noinline, fallthrough, __packed, likely... after the libc headers and hegel_c.h were included (common.h includes those first); no test code uses these names",
+  "shim/linux/{blkdev,pagemap,seq_buf}.h carry GPL-2.0 (they restate kernel declarations) with a modification notice; the two other shim headers and everything else are MIT",
+  "GCC may print maybe-uninitialized for amiga.c's rdb and unused-variable style warnings: warnings only, no -Werror",
+]
+
+[[file]]
+path = "block/partitions/amiga.c"
+functions = ["amiga_partition", "checksum_block"]
+loc = 201
+
+[[file]]
+path = "block/partitions/check.h"
+functions = ["put_dev_sector", "put_partition"]
+loc = 68
+
+[[test]]
+file = "test_amiga_geometry.c"
+targets = ["amiga_partition"]
+property = "for a well-formed RDB with 1..3 valid PART blocks, the slots filled are exactly the partitions a 128-bit model computes: kept iff 0 < Surfaces*BlocksPerTrack*(BlockBytes/512) <= U32_MAX and HighCyl >= LowCyl, with start = LowCyl*cyl and size = (HighCyl-LowCyl+1)*cyl"
+kind = "differential"
+contract = "block/partitions/amiga.c:109-169; block/partitions/core.c:536-575 (what a wrong slot turns into)"
+would_catch = "an overflow check on the wrong operand; start or size truncated to 32 bits; a HighCyl < LowCyl partition registered with a wrapped size; geometry read from the wrong DosEnvVec slot; BlockBytes not applied"
+build_confidence = "high"
+expected = "green"
+notes = "Geometry drawn around 0, 2^16, 2^31, 2^32 (65535*65537 = 2^32-1 is kept, 65536*65536 is not); BlockBytes up to any u32, readable because the harness's disk is a sparse sector table under a 2^40-sector capacity. By hand: HighCyl < LowCyl-1 is rejected by amiga.c only through check_add_overflow (start + wrapped size always carries), which the model does not know about; a red here on such an input means that reasoning was wrong, look at lines 151-169."
+
+[[test]]
+file = "test_amiga_layout.c"
+targets = ["amiga_partition", "checksum_block", "put_partition"]
+property = "on a disk built from a description (RDB in sector 0..15 behind zero/junk/bad-checksum 'RDSK' sectors, optionally with bytes 0xdc..0xdf trashed; a list of up to 20 blocks, some not PART, some with a wrong checksum, some with an empty geometry): exactly the valid partitions of the first 16 list blocks are reported, in list order, in slots 1..m without a gap; the return value is 1 iff m > 0; and pp_buf gets ' RDSK (<size>)', one ' <name><slot> (<DosType>)(res R spb S)' per partition, and a newline"
+kind = "model"
+contract = "include/uapi/linux/affs_hardblocks.h; Documentation/filesystems/affs.rst (trashed RDB); block/partitions/amiga.c:88,104-107; block/partitions/core.c:141-157 and :634"
+would_catch = "a partition skipped or reported twice; slots out of list order; the list not cut at 16 blocks or stopped at a non-PART block; a bad-checksum 'RDSK' sector taken for the RDB; the trashed-RDB retry not taken; DosEnvVec fields printed from the wrong index; a missing final newline"
+build_confidence = "high"
+expected = "green"
+notes = "'The list continues past a block that is not a valid PART block' and 'at most 16 blocks' are amiga.c's behaviour, encoded as the model; the expected text restates amiga.c's format strings from field names, with Reserved/SecPerBlock <= INT_MAX and a printable DosType so %d and %c are unambiguous."
+
+[[test]]
+file = "test_amiga_read_errors.c"
+targets = ["amiga_partition"]
+property = "(1) with the i-th sector read failing as an I/O error: return -1, no folio reference held, no put of a sector that was not read, access_beyond_eod untouched; if i is past the probe's reads, the result equals a fault-free probe of the same disk. (2) a partition list ending in a block past the disk's capacity: return -1 with access_beyond_eod set, unless the 16-block limit stops the walk first"
+kind = "error-path"
+contract = "block/partitions/core.c:144-151, :160-161, :596-606; block/partitions/check.h:31-35"
+would_catch = "a folio reference leaked on an error path; put_dev_sector() on a Sector whose read failed; a NULL sector dereferenced; an unreadable partition block swallowed (which would also defeat the native-capacity retry); an I/O error reported as beyond-end-of-device"
+build_confidence = "high"
+expected = "green"
+notes = "Two runs in one binary (hegel_run_test_result_n twice). fail_at is drawn before any probe runs. The fault-free reference in (1) is the code under test, so its second half checks repeatability only."
+
+[[test]]
+file = "test_amiga_robust.c"
+targets = ["amiga_partition", "checksum_block"]
+property = "for arbitrary disk contents and any capacity >= 1: no access outside the 512 bytes of a sector it holds (ASan, one exact-size heap block per read), no UBSan report, at most 32 sector reads (cyclic lists included), return in {-1,0,1} with -1 exactly when a sector past the end was asked for, read/put balanced, slots filled only in order from 1 (<= 16), each with size > 0 and start+size not wrapping, none when it returns 0, pp_buf inside its page and newline-terminated when it returns 1"
+kind = "robustness"
+contract = "block/partitions/core.c:119-176 (the caller's reliance on the return value, parts[] and pp_buf); block/partitions/amiga.c:109-114; the input is the first sectors of any scanned block device, untrusted"
+would_catch = "a checksum loop running past the sector; an unbounded walk of a cyclic list; a reference leak or double put on a rare path; a slot index past 16; a wrapped start/size reaching parts[]"
+build_confidence = "high"
+expected = "green"
+notes = "Sectors are raw bytes and/or stamped 'RDSK'/'PART' with fields at the 32-bit edges and the checksum usually repaired, so the walk gets past the gates; two list pointers in five name a sector the case has filled (its own included), so with BlockBytes 512 the walk reaches PART blocks, chains and cycles (a block naming itself fills all 16 slots). Capacity 1..15 is included (the scan then runs off the end and the probe returns -1 with access_beyond_eod: consistent with property (c), see the fifth suspect). Sector bytes stay readable after put here; the lifetime test is the strict one."
+
+[[test]]
+file = "test_amiga_sector_lifetime.c"
+targets = ["amiga_partition"]
+property = "a sector's bytes are used only between its read_part_sector() and its put_dev_sector(): (1) with the harness zeroing its copy at put time and the on-disk RDB saying CylBlocks = 0xFFFFFFFF, the 'cylblk > rdb_CylBlocks' warning must never appear; (2) with the copy freed at put time, ASan must stay silent"
+kind = "contract"
+contract = "block/partitions/check.h:27-35 (Sector is a folio reference, put_dev_sector is folio_put); block/partitions/core.c:724"
+would_catch = "any read or write through a sector pointer kept past its put_dev_sector()"
+build_confidence = "high"
+expected = "red?"
+notes = "Red by reading: amiga.c:87 puts the RDB sector, amiga.c:127 and :130 read rdb->rdb_CylBlocks for every valid PART block. Run (1) fails with a readable HEGEL_ASSERT message (first partition with heads*sectors >= 1), run (2) with an ASan heap-use-after-free at amiga.c:127 in the forked case. Needs no malformed input: the smallest counterexample is an ordinary RDB with one partition."
+
+[[test]]
+file = "test_amiga_probe_readonly.c"
+targets = ["amiga_partition"]
+property = "after the probe returns, every sector of the device reads back what it held before"
+kind = "contract"
+contract = "block/partitions/core.c:714-730 (the probe gets a pointer into the whole device's page cache, shared with the formats tried after it and with buffered readers); Documentation/filesystems/affs.rst ('Linux will ignore this garbage and recognize the RDB anyway')"
+would_catch = "a probe that edits the cached sector it is validating instead of a copy"
+build_confidence = "high"
+expected = "red?"
+notes = "Red by reading: amiga.c:69 stores 0 at bytes 0xdc..0xdf of the folio for every 'RDSK' sector whose checksum fails, and never restores it, whether the retry then succeeds (line 70-75) or fails (line 77, after which the probe may return 0 and atari/mac/ultrix/ibm/karma/sysv68 read the altered sector). The retry is deliberate; the lasting change to the cached device contents is the question. The harness models the page cache by writing the probe's copy back at put time."
+
+[[test]]
+file = "test_amiga_summary_text.c"
+targets = ["amiga_partition"]
+property = "the summary the probe appends to pp_buf holds no NUL before pp_buf.len (strlen(seq_buf_str()) == len) and ends with a newline, for any 4-byte DosType"
+kind = "contract"
+contract = "block/partitions/core.c:155,170 (the only consumer prints it as a C string); include/linux/seq_buf.h (len counts what was written)"
+would_catch = "an on-disk byte copied into the summary with %c without a look at its value"
+build_confidence = "high"
+expected = "red?"
+notes = "Red by reading: amiga.c:180-190 special-cases dostype[3] only; a DosType whose first, second or third byte is 0 puts a NUL into pp_buf, and the log line loses everything after it (later partitions, the newline). Cosmetic. Each DosType byte is drawn 0..0x20 half of the time, so a 0 in the first three bytes turns up within a few cases."
+
+[[test]]
+file = "test_amiga_checksum_full_block.c"
+targets = ["checksum_block", "amiga_partition"]
+property = "a PART block is used only if the longwords its SummedLongs declares add up to zero, also when SummedLongs is 128 (the whole 512-byte block): correct checksum -> its partition, wrong checksum -> none"
+kind = "contract"
+contract = "block/partitions/amiga.c:64,70-71,106 (checksum_block(...) == 0 is the acceptance test); include/uapi/linux/affs_hardblocks.h (pb_SummedLongs, pb_ChkSum)"
+would_catch = "a mask where a bound was meant: 128 & 0x7F = 0 longwords summed, and an empty sum is 0"
+build_confidence = "high"
+expected = "red?"
+notes = "Red by reading: with SummedLongs = 128 (or 0, or any multiple of 128) both call sites sum nothing, so a PART block with a wrong checksum is accepted and its partition registered; the same holds for a sector tagged 'RDSK'. Real RDSK/PART blocks declare 64, so this takes a damaged or hand-made block. The generator stays within 3..128 declared longwords."
+
+[[suspect]]
+where = "block/partitions/amiga.c:127 and :130 (after :87)"
+why = "rdb points into the RDB sector's folio; put_dev_sector(sect) at line 87 drops the only reference the probe holds, and rdb->rdb_CylBlocks is read afterwards for every valid PART block. The read is of memory the probe no longer owns: normally still the cached sector, stale or foreign data if the folio was reclaimed in between (it only feeds a pr_warn comparison and its message), a fault where freed pages are unmapped. Fix shape: read rdb_CylBlocks into a local before line 87."
+test = "test_amiga_sector_lifetime.c"
+confidence = "high"
+
+[[suspect]]
+where = "block/partitions/amiga.c:64, :70-71, :106"
+why = "'be32_to_cpu(SummedLongs) & 0x7F' bounds the checksum loop to the sector but maps 128 (a block summed in full) and 0 to zero longwords, for which checksum_block() returns 0 = valid: such RDSK and PART blocks are accepted without any checksum verification."
+test = "test_amiga_checksum_full_block.c"
+confidence = "medium"
+
+[[suspect]]
+where = "block/partitions/amiga.c:69"
+why = "the checksum retry zeroes bytes 0xdc..0xdf in the page-cache folio itself and never restores them: after a probe, the cached contents of any sector 0..15 that starts with 'RDSK' and fails its checksum differ from the disk, for later partition probes and buffered readers, also when amiga_partition() ends up not claiming the disk. Deliberate hack with an unintended lasting side effect; a maintainer may call it harmless."
+test = "test_amiga_probe_readonly.c"
+confidence = "low"
+
+[[suspect]]
+where = "block/partitions/amiga.c:180-190"
+why = "dostype[0..2] are on-disk bytes printed with %c unchecked (only dostype[3] is made printable); a 0 byte puts a NUL in pp_buf and check_partition()'s printk(\"%s\") drops the rest of the line. Cosmetic."
+test = "test_amiga_summary_text.c"
+confidence = "low"
+
+[[suspect]]
+where = "block/partitions/amiga.c:50-59"
+why = "the RDB scan asks for sectors 0..15 without looking at the capacity: on a device shorter than 16 sectors with no RDB it returns -1 and read_part_sector() sets access_beyond_eod, so check_partition() reports 'unable to read partition table' / -ENOSPC and blk_add_partitions() tries to unlock the native capacity and returns -EIO, where a 16-sector blank device is silently 'no partition table'. No test asserts this (other probes use the same 'read failed -> -1' idiom, and the unlock retry is arguably the designed response); test_amiga_robust.c covers capacities 1..15 for memory safety and consistency only."
+test = ""
+confidence = "low"
+
+[[suspect]]
+where = "block/partitions/amiga.c:72"
+why = "the message says 'Trashed word at 0xd0', but the word the retry ignores is the one line 69 zeroes, at byte 0xdc (data+0xdc; Documentation/filesystems/affs.rst: bytes 0x00dc..0x00df). A wrong offset in a log line; cosmetic, found by reading, no test (message wording is not asserted anywhere)."
+test = ""
+confidence = "low"
+added_by = "R2-05"
+
+[[skipped]]
+what = "checksum_block() called directly"
+why = "static inline, reachable through the #include, but its only contract is the two call sites; every test goes through amiga_partition(), which fixes the (pointer, count) pairs the kernel can produce"
+
+[[skipped]]
+what = "the wording and count of pr_err / pr_warn messages (bad checksum, 'needs 64 bit device support', 'needs LBD device support', ...)"
+why = "diagnostics with no caller relying on them; only the 'rdb_CylBlocks' warning is looked at, as the observable effect of the stale read in test_amiga_sector_lifetime.c"
+
+[[skipped]]
+what = "%d applied to u32 fields in the summary (' RDSK (%d)' with BlockBytes >= 2^31 prints a negative size; Reserved and SectorsPerBlock likewise)"
+why = "cosmetic and arguably intended; the layout test keeps those fields <= INT_MAX so its expected text does not take a side"
+
+[[skipped]]
+what = "put_partition()'s n < p->limit guard"
+why = "an RDB probe fills at most slots 1..16 and check_partition() always gives it DISK_MAX_PARTS (256) slots, so the guard cannot be reached through this file; a smaller limit is not an input the kernel produces"
+
+[[skipped]]
+what = "CONFIG / architecture variants: big-endian hosts, 32-bit sector_t"
+why = "the hunt builds 64-bit little-endian; sector_t is u64 on every architecture in v7.4, so the 'LBD' wording in the comments is historical"
+
+[review]
+agent = "R2-05"
+started = "2026-11-30T18:33"
+finished = "2026-11-30T18:42"
+build_fixes = []
+property_fixes = [
+  "test_amiga_robust.c: list pointers were drawn 0..70 or at the 32-bit edges, so a walk rarely landed on a sector the case had stamped 'PART' and never on a cycle; two pointers in five now name a sector filled so far (the block's own included), which reaches chains, cycles and the 16-slot bound",
+  "test_amiga_summary_text.c: DosType came from hegel_draw_bytes (a 0 in one of the first three bytes about once in 85 partitions); each byte is now drawn 0..0x20 half of the time, the boundary the property is about",
+]
+removed = []
+added = []
+build_confidence = "high"
+open_risks = [
+  "nothing was compiled; the two kernel paths reach #include as string macros from the command line (-DKERNEL_AMIGA_C='\"...\"'), traced through make and sh by reading only",
+  "include chain traced by reading: amiga.c -> tools/include linux/types.h (system asm/types.h, asm/posix_types.h), shim mm_types.h, tools linux/overflow.h -> compiler.h -> compiler_types.h -> compiler-context-analysis.h + compiler-gcc.h, shim affs_hardblocks.h -> the UAPI header, check.h next to amiga.c -> shim pagemap.h / blkdev.h / seq_buf.h and block/blk.h with its guard predefined; every identifier amiga.c and check.h use is declared, also under GCC 14's errors for implicit declarations and incompatible pointers",
+  "four tests are red by design (sector_lifetime, probe_readonly, summary_text, checksum_full_block); the readings hold, but only amiga.c:87/127 is a defect in the strict sense (a read through a sector pointer after its put). The 0xdc store into the page cache, a NUL DosType byte in the summary and SummedLongs = 128 are lax handling of damaged disks: a maintainer may decline them",
+  "test_amiga_sector_lifetime.c is red because the harness makes a put sector unreadable at once (zeroed or freed); in the kernel the folio usually stays cached, so the stale read is harmless until reclaim",
+  "the oracles were re-derived by hand: HighCyl < LowCyl - 1 is rejected only by check_add_overflow (start + wrapped size = 2^64 + (HighCyl+1)*cyl), which the 128-bit model reproduces as 'no partition'; amiga.c:90's overflow check cannot fire (block < 2^31, blksize < 2^23)",
+]

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H36"
+parent = "lead"
+started = "2026-11-09T20:42"
+finished = "2026-11-09T21:00"
+status = "stopped early"
+stop_reason = "Part of a response was stopped by a safety classifier while the shim layer was being written. H36 stopped without writing any test files, released the claim and left the decision to lead."
+
+[[pick]]
+draw = ["drivers/fwctl/pds", "tools/testing/selftests/kvm/riscv", "drivers/net/ethernet/toshiba", "drivers/staging/media/atomisp/pci/runtime/eventq/src", "arch/m68k/sun3"]
+chosen = "drivers/fwctl/pds"
+skipped = []
+outcome = "claim released: shim headers only (tests/drivers__fwctl__pds/shim/), no test_*.c, no module wiki"

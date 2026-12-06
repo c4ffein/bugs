@@ -1,0 +1,37 @@
+uuid       = "259bd571-1d96-4dec-a913-830fbecbb993"
+id         = "libhegel-span-mutation-label-order"
+project    = "libhegel"
+title      = "a span label's value changes which test cases a seed generates: span mutation picks a group of same-label spans by random index into a hash map keyed by label"
+where      = "libhegel/src/native/test_runner.rs: try_span_mutation()"
+kind       = "determinism"
+confidence = "high"
+reach      = "live"
+disclosure = "public"
+state      = "reported"
+versions_seen = ["0.50.0", "0.53.2", "0.53.3"]
+repro      = "data/writeups/libhegel-span-mutation-label-order.md: labels.c, seed 1, the label on the command line; labels 1 and 7 print different checksums"
+writeup    = "data/writeups/libhegel-span-mutation-label-order.md"
+notes      = "hegel.h says a label has no meaning beyond identity, but the same test under the same seed generates different test cases when only the value of a label differs. Each run is still reproducible from its seed. Frontends derive labels from names, so renaming a type or a composite generator changes what a seed generates. The fix takes the groups in the order their first span appears, as Hypothesis does; what a seed generates then changes once. Upstream (2026-12-04): the patch is reasonable; a span is only promised to mean identity within one test case, and label collisions can still make runs differ."
+
+[[discovery]]
+by      = "hegel-c"
+date    = "2026-11-30"
+date_is = "stated"
+ref     = "hegel-c experiments/libhegel-vs-hegel-c, re-run on libhegel 0.53.2 (tree pair, seed 11: lite libhegel and hegel-c, which differ in one span label, reach the first failure at case 16 and 22)"
+
+[[witness]]
+kind = "reproducer"
+path = "data/writeups/libhegel-span-mutation-label-order.md"
+note = "labels.c, against libhegel's C ABI; run on 0.50.0, 0.53.2 and 0.53.3 (2026-12-06)"
+
+[[witness]]
+kind = "upstream-test"
+repo = "https://github.com/hegeldev/hegel"
+ref  = "b81ee4fa6 (the head of pull request 134, not merged yet)"
+test = "libhegel/tests/embedded/native/test_runner_tests.rs: span_mutation_proposals_do_not_depend_on_label_values"
+
+[upstream]
+tracker = "https://github.com/hegeldev/hegel/issues"
+issue   = "https://github.com/hegeldev/hegel/issues/127"
+pr      = "https://github.com/hegeldev/hegel/pull/134"
+state   = "issue open since 2026-12-01, pull request open since 2026-12-06 (CI green)"

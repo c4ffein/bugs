@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H07"
+parent = "lead"
+started = "2026-11-09T19:21"
+finished = "2026-11-09T19:52"
+notes = "Rule-1 slips, none of which ran code: (1) a stray `python3 -` waiting on stdin was stopped before it did anything; (2) a stray `python3 -c pass` (a no-op). The only real program run was pick.py, three times. A tool call writing hpre_ecdh_gen.h was interrupted and never landed, and that ECDH request-path work was dropped (see the hpre wiki skips)."
+
+[[pick]]
+draw = ["drivers/staging/media/atomisp/pci/isp/kernels/norm/norm_1.0", "arch/riscv/errata/andes", "drivers/gpu/drm/amd/pm/powerplay/smumgr", "drivers/usb/c67x00", "io_uring"]
+chosen = "arch/riscv/errata/andes"
+skipped = [{ path = "drivers/staging/media/atomisp/pci/isp/kernels/norm/norm_1.0", why = "no code: a 7-line .c that only includes two empty headers" }]
+
+[[pick]]
+draw = ["drivers/crypto/hisilicon/hpre", "drivers/net/ethernet/xircom", "drivers/gpu/drm/amd/pm/swsmu/smu12", "drivers/net/ethernet/aquantia/atlantic/hw_atl2", "drivers/clk/imgtec"]
+chosen = "drivers/crypto/hisilicon/hpre"
+skipped = []
+
+[[pick]]
+draw = ["lib/lz4", "drivers/gpu/drm/amd/display/dc/core2", "drivers/gpu/drm/amd/display/dc/mmhubbub/dcn35", "drivers/gpib/cb7210", "drivers/net/phy/qcom"]
+chosen = "lib/lz4"
+skipped = []
+
+[[spawned]]
+id = "H07.a"
+brief = "property tests for hpre_main.c only (test_main_*.c, shim_main/), MMIO modelled as an array"
+modules = ["drivers/crypto/hisilicon/hpre"]

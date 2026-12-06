@@ -1,0 +1,133 @@
+id = "H04.a"
+parent = "H04"
+started = "2026-11-09T19:41"
+finished = "2026-11-09T19:52"
+modules = ["arch/x86/tools"]
+files = ["arch/x86/tools/insn_sanity.c", "arch/x86/tools/insn_decoder_test.c"]
+include_strategy = "include-the-.c: each test #defines main away and #includes insn_sanity.c or insn_decoder_test.c (never both), which bring in tools/arch/x86/lib/{inat,insn}.c and gen/inat-tables.c; insn_decoder_test.c additionally gets exit() redefined to a longjmp (insn_dt.h) and runs on fmemopen/open_memstream stdio"
+helpers = ["insn_model.h (conservative x86 encoding model)", "insn_util.h (biased byte generator, struct insn field diff)", "insn_dt.h (runs insn_decoder_test's main in-process)"]
+rule_note = "One slip: a single read-only awk one-liner was used to grep the opcode map (no code built or run); no other program besides ls/grep/sed/cat/date."
+
+[[test]]
+file = "test_insn_bounds.c"
+targets = ["insn_decode", "insn_get_prefixes", "insn_get_opcode", "insn_get_modrm", "insn_get_sib", "insn_get_displacement", "insn_get_immediate"]
+property = "insn_decode on an exact-size n-byte heap block (n 1..20, both modes) never reads past it; returns 0/-ENODATA/-EINVAL; kaddr <= next_byte <= kaddr+min(n,15); on success 1 <= length <= min(n,15) == next_byte-kaddr"
+kind = "robustness"
+bug_classes = ["oob-read", "off-by-one"]
+shims = ["main renamed"]
+build_confidence = "high"
+expected = "green"
+notes = "malloc'd (not hegel_alloc'd) buffer so the ASan redzone sits right after byte n-1; freed before asserting (LSan)."
+
+[[test]]
+file = "test_insn_prefix_closure.c"
+targets = ["insn_decode"]
+property = "if decode(buf,n) succeeds with length L, decode(buf,L) succeeds with identical fields and decode(buf,L-1) fails"
+kind = "contract"
+bug_classes = ["off-by-one", "wrong-result"]
+shims = ["main renamed"]
+build_confidence = "high"
+expected = "green"
+notes = "the emulate-prefix probe is the only non-fatal peek; argued safe in the file header."
+
+[[test]]
+file = "test_insn_length_model.c"
+targets = ["insn_decode", "inat tables"]
+property = "for instructions from insn_model.h (66/67/seg prefixes, REX, ModRM/SIB/disp 16- and 32-bit rules, imm8/16/32/64, rel8/32), decode succeeds and length, per-field byte counts, displacement value and immediate value equal the model"
+kind = "differential"
+bug_classes = ["wrong-result"]
+shims = ["main renamed"]
+build_confidence = "high"
+expected = "green"
+notes = "model avoids lock, f2/f3, VEX/EVEX/REX2, 66 on branches; prefixes never on branches."
+
+[[test]]
+file = "test_insn_segment_prefix.c"
+targets = ["insn_get_prefixes", "insn_decode"]
+property = "prepending a segment prefix to 14 drawn bytes (15-byte buffer vs 14) gives the same return code; on success length+1, prefixes.nbytes+1, all other fields identical"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = ["main renamed"]
+build_confidence = "high"
+expected = "green"
+notes = "assumes away inputs starting 0f 0b (emulate prefix) and >4 distinct leading prefixes (~25-30% of cases rejected)."
+
+[[test]]
+file = "test_insn_many_prefixes.c"
+targets = ["insn_get_prefixes", "insn_decode"]
+property = "k (0..8) distinct segment/66/67 prefixes + 90 decode either to an error or to one instruction of length k+1 with opcode 90"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = ["main renamed"]
+build_confidence = "high"
+expected = "red?"
+notes = "expect red at k=5: decode returns 0 with length 5 (5th prefix taken as opcode)."
+
+[[test]]
+file = "test_insn_read_next.c"
+targets = ["read_next_insn", "generate_insn"]
+property = "a '\\n'-terminated line of k (1..15) space-separated hex bytes makes generate_insn return > 0 and leaves the k bytes in insn_buff"
+kind = "contract"
+bug_classes = ["off-by-one"]
+shims = ["main renamed", "input_file = fmemopen"]
+build_confidence = "high"
+expected = "red?"
+notes = "expect red at k=1: read_next_insn returns k-1, so a one-byte line returns 0 = end of input."
+
+[[test]]
+file = "test_insn_read_last_line.c"
+targets = ["read_next_insn", "generate_insn"]
+property = "m lines of 2..15 hex bytes yield exactly m instructions with the right bytes, with or without a final newline"
+kind = "contract"
+bug_classes = ["off-by-one", "wrong-result"]
+shims = ["main renamed", "input_file = fmemopen"]
+build_confidence = "high"
+expected = "red?"
+notes = "expect red when the last line lacks '\\n': feof() after fgets discards it."
+
+[[test]]
+file = "test_insn_decoder_main.c"
+targets = ["insn_decoder_test main", "insn_decode"]
+property = "objdump_reformat-style input of 1..8 model instructions (+ symbol lines): main returns 0, no stderr output, prints 'success: Decoded and checked m instructions'"
+kind = "differential"
+bug_classes = ["wrong-result"]
+shims = ["main renamed", "exit -> longjmp", "stdin/stdout/stderr -> fmemopen/open_memstream", "optind reset"]
+build_confidence = "medium"
+expected = "green"
+notes = "relies on reassigning glibc's stdin/stdout/stderr variables and on exit being #defined after <stdlib.h>."
+
+[[test]]
+file = "test_insn_decoder_long_line.c"
+targets = ["insn_decoder_test main"]
+property = "any line of 1..40 hex bytes (well within BUFSIZE) is processed without out-of-bounds memory access"
+kind = "robustness"
+bug_classes = ["oob-write", "stack-buffer-overflow"]
+shims = ["main renamed", "exit -> longjmp", "stdio redirected"]
+build_confidence = "medium"
+expected = "red?"
+notes = "expect ASan stack-buffer-overflow at k=17 (insn_buff[16], nb unchecked). Input normally comes from objdump (<= 15 bytes), so low severity: a robustness bug of a build-time tool."
+
+[[suspect]]
+where = "arch/x86/tools/insn_decoder_test.c main(): insn_buff[nb++] = (unsigned char) b;"
+why = "nb is never checked against sizeof(insn_buff) == 16; a line with > 16 hex tokens before the second tab writes past the stack array"
+test = "test_insn_decoder_long_line.c"
+
+[[suspect]]
+where = "arch/x86/tools/insn_sanity.c read_next_insn(): return i;"
+why = "returns the index of the last parsed byte (k-1), not the count; a one-byte line returns 0, which main() treats as end of input, so that line and all later ones go unchecked"
+test = "test_insn_read_next.c"
+
+[[suspect]]
+where = "arch/x86/tools/insn_sanity.c read_next_insn(): if (tmp == NULL || feof(input_file)) return 0;"
+why = "fgets sets EOF when the last line has no trailing newline, so a successfully read last line is discarded"
+test = "test_insn_read_last_line.c"
+
+[[suspect]]
+where = "tools/arch/x86/lib/insn.c insn_get_prefixes(): if (nb == 4) /* Invalid instruction */ break;"
+why = "comment says invalid, but decoding continues with the 5th prefix byte as the opcode and insn_decode returns 0 with a length ending inside the prefixes (5 instead of 6 for 5 prefixes + nop); either it should fail or count the prefix. Possibly a known design limitation (prefixes.bytes holds 4); worth confirming before reporting"
+test = "test_insn_many_prefixes.c"
+
+[[suspect]]
+where = "arch/x86/tools/insn_sanity.c generate_insn(): *(unsigned short *)(&insn_buff[i]) = random() & 0xffff;"
+why = "16-bit store through a cast of an unsigned char array: misaligned if the stack array is at an odd address, and a strict-aliasing violation; UBSan would only report it (recoverable), no test fails on it"
+test = ""

@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H08.a"
+parent = "H08"
+started = "2026-11-09T19:34"
+finished = "2026-11-09T19:51"
+module = "drivers/net/wireless/realtek/rtlwifi/rtl8192ee"
+files = ["rtl8192ee/phy.c", "rtl8192ee/rf.c (compiled in, faithful rf6052 helpers)", "rtl8192ee/table.c (compiled in, or replaced by generated tables)"]
+tests = [
+  "test_phy_txpwr_layout.c",
+  "test_phy_txpwr_index.c",
+  "test_phy_txpwr_byrate.c",
+  "test_phy_iqk_fill.c",
+  "test_phy_iqk_calibrate.c",
+  "test_phy_bbreg.c",
+  "test_phy_cfg_walk.c",
+  "test_phy_sw_chnl.c",
+]
+shim_files = ["shim/extra_phy.h"]
+kshim_edits = []
+notes = "No code run (brief rule 1). Module assigned by parent H08; no pick."

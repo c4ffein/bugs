@@ -1,0 +1,166 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+module = "fs/ubifs/scan.c"
+slug = "fs__ubifs__scan"
+agent = "W2-02"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:37"
+kernel = "v7.4-rc2"
+summary = "The UBIFS scan: walks one logical eraseblock read from flash and lists the nodes in it (offset, length, type, sequence number, key), skipping padding nodes and padding bytes, and finds where empty space starts. It is the parser of untrusted on-flash content used by journal replay, recovery, garbage collection, the log, the master and orphan areas and the superblock signature check."
+contract_sources = [
+  "fs/ubifs/scan.c kernel-doc (ubifs_scan, ubifs_scan_a_node, scan_padding_bytes, ubifs_start_scan, ubifs_add_snod)",
+  "fs/ubifs/ubifs.h:198-214 (the SCANNED_* return values) and the kernel-doc of struct ubifs_scan_leb / ubifs_scan_node",
+  "fs/ubifs/io.c:12-58 (file comment: 8-byte alignment, padding nodes and padding bytes), io.c:217-243 (ubifs_check_node kernel-doc, on untrusted node lengths), io.c:312-346 (ubifs_pad)",
+  "fs/ubifs/ubifs-media.h (common header, padding node, node sizes), fs/ubifs/super.c:585-617 and 673-687 (node length table)",
+  "callers: replay.c:687 and 991, recovery.c:132, 647, 815 (get_cs_sqnum, 32-byte buffer), 1005, gc.c:536, log.c:658, master.c:101, auth.c:198 (scan before the superblock constants are set)",
+]
+include_strategy = "tools/include (linux/types.h, compiler.h, kernel.h, align.h, list.h, err.h) + shim/linux/{slab,crc32}.h + shim/ubifs_shim.h in place of fs/ubifs/ubifs.h; common.h defines __UBIFS_H__ (the real header's include guard) and then includes the kernel's io.c and scan.c, so their own include of ubifs.h expands to nothing; ubifs-media.h and key.h are the real ones, found through -I$(KERNEL)/fs/ubifs (last on the path)"
+config = "64-bit little-endian; no CONFIG_ symbols in scan.c, io.c or key.h; authentication off in the shim (ubifs_node_insert_hmac is the kernel's own no-auth stub: returns 0); node length table for key length 8, no hashes, fanout 8 (mkfs defaults), and its pre-superblock variant in test_node_len_bounds.c"
+build_risks = [
+  "nothing was compiled: fs/ubifs/io.c is included whole, so its write-buffer code must find every symbol in shim/ubifs_shim.h (hrtimer, mutex, spinlock, dirty_writeback_interval, ubi_* stubs in common.h); read function by function, never built. test_padding_bytes.c defines HUNT_NO_IO_C and builds without io.c, as a fallback",
+  "the __UBIFS_H__ trick depends on scan.c and io.c including ubifs.h by that guard name (fs/ubifs/ubifs.h:11-12)",
+  "shim/ubifs_shim.h prototypes (ubifs_crc_node, ubifs_read_node, ubifs_check_node, ubifs_leb_read, ubifs_scan_destroy) must match the definitions in io.c / scan.c exactly",
+  "tools/include/linux/kernel.h supplies min, min_t (strict same-type check) and the empty cpu_to_le32 / le32_to_cpu macros; tools/include/linux/align.h needs <uapi/linux/const.h> from tools/include",
+  "hunt_assert_failed is declared static in the shim and defined static in common.h; key.h's inline functions reference it",
+  "the hegel comparison asserts use __VA_OPT__ under -std=gnu11 (GCC accepts it)",
+]
+
+[[file]]
+path = "fs/ubifs/scan.c"
+functions = ["scan_padding_bytes", "ubifs_scan_a_node", "ubifs_start_scan", "ubifs_end_scan", "ubifs_add_snod", "ubifs_scanned_corruption", "ubifs_scan", "ubifs_scan_destroy"]
+loc = 366
+
+[[file]]
+path = "fs/ubifs/io.c"
+functions = ["ubifs_check_node", "ubifs_leb_read", "ubifs_pad", "ubifs_prepare_node", "ubifs_init_node", "ubifs_crc_node"]
+loc = 1262
+
+[[file]]
+path = "fs/ubifs/key.h"
+functions = ["key_read", "invalid_key_init"]
+loc = 543
+
+[[test]]
+file = "test_scan_model.c"
+targets = ["ubifs_scan", "ubifs_scan_a_node", "ubifs_add_snod", "ubifs_end_scan", "ubifs_scan_destroy"]
+property = "a LEB written by ubifs_prepare_node and ubifs_pad scans back to exactly the nodes written (offset, length, type, sequence number, key), padding skipped, endpt at the end of data; success iff the data ends on a min. I/O unit, else -EUCLEAN; no allocation left"
+kind = "differential"
+contract = "fs/ubifs/scan.c:239-253, scan.c:313; fs/ubifs/io.c:48-56"
+would_catch = "advancing by len instead of ALIGN(len, 8); an off-by-one for a node ending exactly at the LEB end; a padding node counted without its 28-byte header; a key read from the wrong offset"
+build_confidence = "medium"
+expected = "green"
+notes = "writer (io.c) against reader (scan.c); the expected list is read back from the image bytes, not from kernel structs"
+
+[[test]]
+file = "test_pad_roundtrip.c"
+targets = ["ubifs_scan_a_node", "scan_padding_bytes", "ubifs_pad"]
+property = "ubifs_scan_a_node(ubifs_pad(pad)) == pad for every multiple of 8 the room allows, with the rest of the LEB as buffer and with a buffer that ends where the padding ends"
+kind = "roundtrip"
+contract = "fs/ubifs/io.c:312-327; fs/ubifs/ubifs.h:198-208"
+would_catch = "pad_len read as the total instead of the part after the node; padding-byte counting past the buffer; padding that ends exactly at the LEB end rejected"
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_pad_node_bounds.c"
+targets = ["ubifs_scan_a_node"]
+property = "for a checksummed padding node with any pad_len, the result is 28 + pad_len when that fits in the LEB, pad_len is non-negative and the sum is a multiple of 8 (64-bit model), else SCANNED_A_BAD_PAD_NODE"
+kind = "boundary"
+contract = "fs/ubifs/scan.c:87-104; fs/ubifs/ubifs.h:198-208"
+would_catch = "the bound offs + node_len + pad_len computed in int, wrapping for pad_len near INT_MAX"
+build_confidence = "medium"
+expected = "red?"
+notes = "by reading: offs 0, pad_len 0x7FFFFFFC gives a return of -2147483624, which is no SCANNED_* code; with offs > 0 a pad_len a little lower gives a positive count far beyond the LEB"
+
+[[test]]
+file = "test_scan_robust.c"
+targets = ["ubifs_scan", "ubifs_scan_a_node", "ubifs_add_snod", "ubifs_scanned_corruption", "ubifs_scan_destroy"]
+property = "on a written-then-damaged LEB, ubifs_scan stays inside its buffer, returns a result or -EUCLEAN only, lists only whole checksummed in-bounds ordered nodes with an aligned endpt followed by 0xFF only, behaves the same with quiet set and cleared, and leaks nothing"
+kind = "robustness"
+contract = "fs/ubifs/scan.c:239-253 and 148-152; struct ubifs_scan_leb kernel-doc in fs/ubifs/ubifs.h"
+would_catch = "a damaged node listed as valid; endpt inside garbage; an out-of-bounds read while dumping corruption (quiet = 0); scan nodes leaked on the error paths"
+build_confidence = "medium"
+expected = "green"
+notes = "planted padding nodes keep pad_len below 2^30 so the suspect of test_pad_node_bounds.c does not mask other findings here; ubifs_dump_node is a no-op"
+
+[[test]]
+file = "test_node_len_bounds.c"
+targets = ["ubifs_scan_a_node", "ubifs_check_node"]
+property = "a node header whose length does not fit between its offset and the LEB end is SCANNED_A_CORRUPT_NODE and is rejected without reading outside the rest-of-LEB buffer; run 1 with the post-superblock length table, run 2 with the pre-superblock one"
+kind = "boundary"
+contract = "fs/ubifs/io.c:225-229 (ubifs_check_node kernel-doc); fs/ubifs/scan.c:79-80"
+would_catch = "node_len + offs > leb_size evaluated in int: it wraps for node_len near INT_MAX when offs > 0, leaving only the per-type maximum, which is INT_MAX for index nodes until init_constants_sb"
+build_confidence = "medium"
+expected = "red?"
+notes = "run 1 (late table) should be green; run 2 (early table) should fail under ASan in crc32 for type UBIFS_IDX_NODE, offs >= 8, length INT_MAX - d with d < offs. The early table is live during auth.c:198 (signature scan of the superblock LEB from offset 4096)"
+
+[[test]]
+file = "test_scan_a_node_short_buf.c"
+targets = ["ubifs_scan_a_node"]
+property = "ubifs_scan_a_node(c, buf, len, ...) reads only buf[0..len): given the first len bytes of a longer well-formed node it answers corrupt or garbage, never reading past the buffer"
+kind = "contract"
+contract = "fs/ubifs/scan.c:49-50 (@len: length of buffer), scan.c:73; caller fs/ubifs/recovery.c:799-815"
+would_catch = "the checksum computed over the header's length with no comparison against the buffer length"
+build_confidence = "medium"
+expected = "red?"
+notes = "by reading, every case fails under ASan (heap over-read in crc32 from ubifs_check_node). Whether the fix belongs in ubifs_scan_a_node or in get_cs_sqnum (32-byte buffer, any node type may sit at that position on a damaged medium) is upstream's call"
+
+[[test]]
+file = "test_scan_errors.c"
+targets = ["ubifs_scan", "ubifs_start_scan", "ubifs_add_snod", "ubifs_scan_destroy"]
+property = "with the k-th allocation failing and/or the UBI read returning 0, -EBADMSG or a hard error: -ENOMEM, the read error as it is, or success with the full node list (-EBADMSG ignored), and no allocation left in any case; a successful scan makes 1 + nodes allocations and one read"
+kind = "error-path"
+contract = "fs/ubifs/scan.c:122-123, 141-152, 179, 344-347"
+would_catch = "the scan descriptor leaked when the read fails; scan nodes leaked when a later allocation fails; -EBADMSG treated as fatal; an I/O error reported as -EUCLEAN"
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_padding_bytes.c"
+targets = ["scan_padding_bytes", "ubifs_scan_a_node"]
+property = "for a buffer not starting with the node magic: scan_padding_bytes returns the run of leading 0xCE bytes when it is 8, 16 or 24 (counted up to min(28, len)) and 0 otherwise; ubifs_scan_a_node returns SCANNED_EMPTY_SPACE for four leading 0xFF bytes and the same value otherwise; no read past len"
+kind = "contract"
+contract = "fs/ubifs/scan.c:20-27 and 65; fs/ubifs/io.c:312-346"
+would_catch = "counting past len or past 28; accepting a run that is not a multiple of 8; one byte read too far for a run of 24 at the end of the buffer"
+build_confidence = "high"
+expected = "green"
+notes = "HUNT_NO_IO_C: built without io.c, so it survives if the io.c shim is incomplete"
+
+[[suspect]]
+where = "fs/ubifs/scan.c:88-89"
+why = "the padding node bound `offs + node_len + pad_len > c->leb_size` is computed in int; pad_len is an on-flash 32-bit field and for values just below INT_MAX the sum wraps negative (defined under the kernel's -fno-strict-overflow), so the check that is commented 'Validate the padding node' accepts a node that does not fit the LEB. ubifs_scan_a_node then returns either a negative value that is not a SCANNED_* code (ubifs_scan answers -EINVAL instead of -EUCLEAN) or a positive count larger than the room left, which ubifs_scan and ubifs_recover_leb add to offs and buf unchecked"
+test = "test_pad_node_bounds.c"
+confidence = "high"
+
+[[suspect]]
+where = "fs/ubifs/io.c:273"
+why = "`node_len + offs > c->leb_size` is computed in int and wraps for node_len near INT_MAX when offs > 0; the per-type range check then decides alone, and c->ranges[UBIFS_IDX_NODE].max_len is INT_MAX from init_constants_early (super.c:617) until init_constants_sb (super.c:687). In that window ubifs_sb_verify_signature scans the superblock LEB from offset 4096 (auth.c:198): an index-typed header there with such a length reaches crc32 over node_len - 8 bytes of a leb_size buffer, the out-of-buffer read the kernel-doc of ubifs_check_node says the length check exists to prevent"
+test = "test_node_len_bounds.c"
+confidence = "medium"
+
+[[suspect]]
+where = "fs/ubifs/scan.c:73-79 (and its caller fs/ubifs/recovery.c:815)"
+why = "ubifs_scan_a_node documents @len as the buffer length but only checks it against the 24-byte common header; ubifs_check_node then checksums ch->len bytes, validated against the LEB end and the type range, not against @len. get_cs_sqnum passes a 32-byte kmalloc buffer and checks the node type only afterwards, so any longer well-formed node at the expected commit-start position makes the checksum read past the 32 bytes"
+test = "test_scan_a_node_short_buf.c"
+confidence = "medium"
+
+[[skipped]]
+what = "ubifs_scanned_corruption, called directly"
+why = "it only prints; it is exercised through ubifs_scan with quiet = 0 in test_scan_model.c and test_scan_robust.c, where the shim's print_hex_dump reads exactly the bytes the kernel's would"
+
+[[skipped]]
+what = "ubifs_start_scan / ubifs_add_snod / ubifs_end_scan driven the way recovery.c drives them (ubifs_recover_leb)"
+why = "the driver loop is in recovery.c, not in the target; the three functions are covered through ubifs_scan"
+
+[[skipped]]
+what = "the write-buffer half of fs/ubifs/io.c (ubifs_wbuf_*, ubifs_write_node, ubifs_read_node*)"
+why = "compiled because io.c is included whole, but not the target and not called by scan.c"
+
+[[skipped]]
+what = "ubifs_dump_node (debug.c) on the corrupt nodes scan.c hands it"
+why = "debug.c is another file; its stand-in reads nothing so it cannot colour these tests"

@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+module = "drivers/pinctrl/samsung"
+slug = "drivers__pinctrl__samsung"
+agent = "H23"
+claimed_at = "2026-11-09T20:30"
+draw = ["drivers/pinctrl/samsung", "drivers/iommu", "Documentation/usb", "sound/soc/mediatek/mt8189", "drivers/media/platform/nxp/imx-jpeg"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "Pin controller + GPIO driver for Samsung S3C64xx / S5PV210 / Exynos / Tesla FSD / Google GS101 SoCs: per-bank CON/DAT/PUD/DRV/PDN register fields, pinmux and pinconf for the pinctrl core, gpiolib callbacks, suspend/resume save-restore, EINT interrupt chips, and large per-SoC bank tables. Tested here: the generic core pinctrl-samsung.c on drawn bank geometries over a fake register window."
+include_strategy = "include-the-.c: each test #includes drivers/pinctrl/samsung/pinctrl-samsung.c whole (which brings the real ../core.h and pinctrl-samsung.h from the checkout); every <linux/...> header it or they include resolves to a stand-in in shim/ (kshim.h plus linux/{of,platform_device,property,irqdomain,radix-tree,gpio/driver,pinctrl/*}.h): kernel APIs as macros/static inlines that report 'nothing there' (empty DT, no resources), calloc/realloc allocation, counted clk_enable/clk_disable, WARN_ON -> hegel_fail, readl/writel on test memory. samsung_fixture.h (ours) builds drvdata/banks the way samsung_pinctrl_get_soc_data would, from a drawn geometry. CONFIG_DEBUG_FS defined; UBSan non-recoverable."
+
+[[file]]
+path = "drivers/pinctrl/samsung/pinctrl-samsung.c"
+functions = ["pin_to_reg_bank", "samsung_pinmux_setup", "samsung_pinmux_set_mux", "samsung_pinconf_rw", "samsung_pinconf_set", "samsung_pinconf_get", "samsung_pinconf_group_set", "samsung_gpio_set", "samsung_gpio_get", "samsung_gpio_set_value", "samsung_gpio_set_direction", "samsung_gpio_direction_input", "samsung_gpio_direction_output", "samsung_gpio_set_pud", "samsung_gpio_set_config", "samsung_pud_value_init", "samsung_pinctrl_suspend", "samsung_pinctrl_resume", "samsung_pin_dbg_show"]
+loc = 1543
+
+[[file]]
+path = "drivers/pinctrl/samsung/pinctrl-samsung.h"
+functions = ["PINCFG_PACK", "PINCFG_UNPACK_TYPE", "PINCFG_UNPACK_VALUE"]
+loc = 412
+
+[[test]]
+file = "test_func_readback.c"
+targets = ["samsung_pinmux_set_mux", "samsung_pinmux_setup", "samsung_gpio_direction_output", "samsung_gpio_direction_input", "samsung_pinconf_get", "samsung_pinconf_rw"]
+property = "the pin function written by pinmux_setup (or direction_output/input) reads back through pinconf_get(FUNC) — the path samsung_pin_dbg_show uses for debugfs — and no other pin's CON field changes; clocks balance. A narrow variant restricted to single-CON-register geometries isolates the suspected bug."
+kind = "roundtrip"
+bug_classes = ["shift-out-of-range (UB)", "wrong-register", "inconsistent-helpers"]
+shims = ["kshim.h", "linux/* stand-ins", "samsung_fixture.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "mux_then_get and gpio_dir_then_get expected red (UBSan shift-exponent abort or wrong value) for a 4-bit CON bank with > 8 pins and pin offset >= 8; mux_then_get_narrow expected green."
+
+[[test]]
+file = "test_pinconf_rw.c"
+targets = ["samsung_pinconf_set", "samsung_pinconf_get", "samsung_pinconf_group_set", "samsung_pinconf_rw", "pin_to_reg_bank"]
+property = "model of every (pin, type) field over random set / multi-config set / group_set / get sequences with in-range values: gets match the model, registers match the model after every step, absent or unknown types are -EINVAL with no effect, a failing clock fails the call with no effect, clocks balance, pin_to_reg_bank picks the owning bank; separately, an over-wide value (any 8-bit DT value) must not change another pin's field"
+kind = "model"
+bug_classes = ["neighbour-field-clobber", "lookup-error", "error-path-side-effect"]
+shims = ["kshim.h", "linux/* stand-ins", "samsung_fixture.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "pinconf_model expected green; pinconf_value_isolation expected red for a value wider than the field (e.g. samsung,pin-drv = <4> on a 2-bit DRV field)."
+
+[[test]]
+file = "test_gpio.c"
+targets = ["samsung_gpio_set", "samsung_gpio_get", "samsung_gpio_direction_input", "samsung_gpio_direction_output", "samsung_gpio_set_config", "samsung_gpio_set_pud", "samsung_gpio_set_direction"]
+property = "random gpiolib call sequences against a shadow register model: DAT/CON/PUD effects exactly as documented, nothing else in the window changes, unknown set_config params are -ENOTSUPP, a failing clock fails the call with no effect, clocks balance (two-register CON banks included)"
+kind = "model"
+bug_classes = ["neighbour-field-clobber", "wrong-register", "error-path-side-effect"]
+shims = ["kshim.h", "linux/* stand-ins", "samsung_fixture.h"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_suspend_resume.c"
+targets = ["samsung_pinctrl_suspend", "samsung_pinctrl_resume"]
+property = "for banks with power-down config every configuration register (both CON registers when the array spans two) is restored after suspend -> scramble -> resume; banks without it are left alone; suspend writes nothing; a failing clock fails suspend without side effects; clocks balance"
+kind = "roundtrip"
+bug_classes = ["lost-register-on-resume", "double-CON handling"]
+shims = ["kshim.h", "linux/* stand-ins", "samsung_fixture.h"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[suspect]]
+where = "drivers/pinctrl/samsung/pinctrl-samsung.c:469 samsung_pinconf_rw (reached from samsung_pin_dbg_show:296 for PINCFG_TYPE_FUNC)"
+why = "samsung_pinmux_setup and samsung_gpio_set_direction move to CON+4 when pin_offset * width >= 32 (two CON registers: s3c64xx gph (10 pins), gpk (16), gpl (15) with 4-bit fields), but samsung_pinconf_rw computes shift = pin_offset * width without that adjustment and shifts a u32 by 32..60: undefined behaviour, and on any architecture the wrong value — debugfs 'pins' shows a bogus CON(...) for pins 8..15 of those banks; a FUNC config set through pinconf would write the wrong register/field."
+test = "test_func_readback.c (mux_then_get, gpio_dir_then_get)"
+
+[[suspect]]
+where = "drivers/pinctrl/samsung/pinctrl-samsung.c:475 samsung_pinconf_rw (set path)"
+why = "cfg_value (8 bits from PINCFG_UNPACK_VALUE, i.e. the raw DT property samsung,pin-pud/-drv/-con-pdn/-pud-pdn/-val) is ORed in as cfg_value << shift without '& mask', so a value wider than the field silently changes the neighbouring pin(s)' configuration instead of being rejected. Robustness against a bad DT; low severity."
+test = "test_pinconf_rw.c (pinconf_value_isolation)"
+
+[[skipped]]
+what = "pinctrl-samsung.c DT parsing (samsung_dt_node_to_map, samsung_dt_subnode_to_map, samsung_pinctrl_create_functions, reserve_map/add_map_*), probe, gpiolib/pinctrl registration"
+why = "need an OF tree model; the shim's DT is empty so they compile but are not exercised"
+
+[[skipped]]
+what = "pinctrl-exynos.c (EINT irq chips, wakeup masks, exynos/gs101/exynosautov920 suspend/resume), pinctrl-s3c64xx.c irq code"
+why = "irq_chip / irq_domain / regmap / PMU plumbing; would need a large second shim set. Noted while reading: exynosautov920_pinctrl_resume calls exynos_pinctrl_resume for a GPIO bank with eint_con_offset == 0, restoring fltcon0/1 that exynosautov920_pinctrl_suspend never saved; current tables seem to give every autov920 EINTG bank a non-zero con offset, so not filed as a suspect."
+
+[[skipped]]
+what = "pinctrl-exynos-arm.c, pinctrl-exynos-arm64.c (bank tables)"
+why = "static SoC data tables; consistency checks would be table assertions rather than properties"

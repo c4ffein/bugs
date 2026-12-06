@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H15.a"
+parent = "H15"
+started = "2026-11-09T19:57"
+finished = "2026-11-09T20:17"
+status = "stopped early: no test files written"
+note = """
+Assigned net/xfrm/xfrm_compat.c (sub-agent of H15). Stopped before writing any
+test_compat_*.c file. No Makefile.compat was written, because with no tests
+it would build nothing. Infrastructure that is left in place, all under
+tests/net__xfrm/shim_compat/ (only H15.a uses this directory):
+  linux/{types,kernel,export,string,errno,nospec,jiffies,compat,skbuff,netlink,xfrm}.h,
+  net/{netlink,xfrm}.h  - userspace shims (WARN/BUG -> hegel_fail, exact-size malloc)
+  compat_xfrm_user_tables.h - xfrm_msg_min / xfrma_policy / xfrma_spd_policy,
+                              GPL-2.0-only with a modification notice
+  compat_harness.h - #includes lib/nlattr.c and net/xfrm/xfrm_compat.c by path
+                     (-I$(KERNEL)), defines __nlmsg_put
+  compat_gen.h     - generators for valid messages and layout/attribute oracles
+None of this has been compiled. H15 can delete or reuse it.
+"""

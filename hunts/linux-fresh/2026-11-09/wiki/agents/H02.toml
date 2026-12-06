@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H02"
+parent = "lead"
+started = "2026-11-09T19:20"
+finished = "2026-11-09T20:00"
+notes = "One stray `python3 -` invocation with an empty heredoc (no script, nothing executed) at ~19:37; no other program but pick.py was run."
+
+[[pick]]
+draw = ["tools/testing/selftests/arm64/pauth", "drivers/media/platform/st/sti/bdisp", "drivers/misc/pvpanic", "drivers/net/ethernet/chelsio/libcxgb", "arch/arm/boot/compressed"]
+chosen = "tools/testing/selftests/arm64/pauth"
+skipped = []
+
+[[pick]]
+draw = ["drivers/net/ethernet/hisilicon/hns3/hns3vf", "tools/perf/util/perf-regs-arch", "drivers/media/platform/nvidia/tegra-vde", "fs/9p", "drivers/net/ieee802154"]
+chosen = "drivers/net/ethernet/hisilicon/hns3/hns3vf"
+skipped = []
+
+[[pick]]
+draw = ["drivers/net/can/flexcan", "drivers/accel/ivpu", "tools/usb/ffs-aio-example/simple/device_app", "samples/workqueue/stall_detector", "sound/soc/apple"]
+chosen = "drivers/net/can/flexcan"
+skipped = []
+
+[[spawned]]
+id = "H02.a"
+brief = "flexcan-core.c only: get_mb / rx_offload_setup / mailbox_read / bittiming encoders / irq state, test_core_*.c with shims in shim_core/"
+modules = ["drivers/net/can/flexcan"]

@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H26"
+parent = "lead"
+started = "2026-11-09T20:06"
+finished = "2026-11-09T20:42"
+notes = "One picker run; the first three candidates were free and testable, so the last two were not needed (left unclaimed). No sub-agents. All three modules #include the kernel .c behind empty shim headers plus a prelude; atmel and stmm depend on the system linux-libc-dev UAPI headers (videodev2.h, v4l2-subdev.h, media-bus-format.h, tee.h)."
+
+[[pick]]
+draw = ["arch/loongarch/mm", "drivers/media/platform/atmel", "drivers/firmware/efi/stmm", "tools/testing/selftests/ia64", "drivers/net/pse-pd"]
+chosen = "arch/loongarch/mm"
+skipped = []
+
+[[pick]]
+draw = ["arch/loongarch/mm", "drivers/media/platform/atmel", "drivers/firmware/efi/stmm", "tools/testing/selftests/ia64", "drivers/net/pse-pd"]
+chosen = "drivers/media/platform/atmel"
+skipped = []
+
+[[pick]]
+draw = ["arch/loongarch/mm", "drivers/media/platform/atmel", "drivers/firmware/efi/stmm", "tools/testing/selftests/ia64", "drivers/net/pse-pd"]
+chosen = "drivers/firmware/efi/stmm"
+skipped = []

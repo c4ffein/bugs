@@ -1,0 +1,198 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "sound/spi"
+slug = "sound__spi"
+agent = "H11"
+claimed_at = "2026-11-09T19:23"
+draw = ["sound/spi", "drivers/gpu/drm/amd/display/dc/irq/dce120", "drivers/staging/media/atomisp/pci/runtime/debug/src", "drivers/pmdomain", "tools/testing/selftests/wireguard/qemu"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "ALSA driver for the AT73C213 16-bit stereo DAC: register writes over SPI with a shadow image, I2S audio through an Atmel SSC whose PDC DMA plays a ring of periods. Logic worth testing: the SSC/DAC clock divider search, the mixer controls' bitfield get/put, the PDC ring in the interrupt + pointer callbacks, and the probe/remove/PM resource handling."
+include_strategy = "include-the-.c: shim/at73_world.h is a fake kernel (clk with enable counts and rounding policies, spi_sync onto a model DAC register file, request/free_irq, ALSA card/device/pcm/control with live counters, SSC MMIO with IMR/PDC semantics) and one fail-at-N injector over every failable call; the driver's #includes hit empty shims; the real include/linux/atmel-ssc.h and include/linux/spi/at73c213.h are included by path. No tools/include, no -D__KERNEL__."
+
+[[file]]
+path = "sound/spi/at73c213.c"
+functions = ["snd_at73c213_write_reg", "snd_at73c213_set_bitrate", "snd_at73c213_pcm_open", "snd_at73c213_pcm_close", "snd_at73c213_pcm_hw_params", "snd_at73c213_pcm_prepare", "snd_at73c213_pcm_trigger", "snd_at73c213_pcm_pointer", "snd_at73c213_pcm_new", "snd_at73c213_interrupt", "snd_at73c213_mono_get", "snd_at73c213_mono_put", "snd_at73c213_stereo_info", "snd_at73c213_stereo_get", "snd_at73c213_stereo_put", "snd_at73c213_mono_switch_get", "snd_at73c213_mono_switch_put", "snd_at73c213_pa_volume_info", "snd_at73c213_line_capture_volume_info", "snd_at73c213_aux_capture_volume_info", "snd_at73c213_mixer", "snd_at73c213_ssc_init", "snd_at73c213_chip_init", "snd_at73c213_dev_free", "snd_at73c213_dev_init", "snd_at73c213_probe", "snd_at73c213_remove", "snd_at73c213_suspend", "snd_at73c213_resume"]
+loc = 1099
+
+[[file]]
+path = "sound/spi/at73c213.h"
+functions = []
+loc = 120
+
+[[test]]
+file = "test_mixer_roundtrip.c"
+targets = ["snd_at73c213_*_info", "snd_at73c213_*_get", "snd_at73c213_*_put"]
+property = "for every control, any value inside its info range reads back unchanged; put returns 0/1, and re-putting the same value returns 0"
+kind = "roundtrip"
+bug_classes = ["wrong-result", "off-by-one"]
+shims = ["spi_sync"]
+build_confidence = "medium"
+expected = "green"
+notes = "starts from the reset image, the post-init image or 18 arbitrary bytes"
+
+[[test]]
+file = "test_mixer_field_isolation.c"
+targets = ["snd_at73c213_mono_put", "snd_at73c213_stereo_put", "snd_at73c213_mono_switch_put"]
+property = "a put with ANY long value changes only its own field bits (mask << shift from private_value) in its own registers; fields fit a byte; return is 1 iff the image changed"
+kind = "robustness"
+bug_classes = ["wrong-result", "bitfield-overlap"]
+shims = ["spi_sync"]
+build_confidence = "medium"
+expected = "green"
+notes = "values unchecked by the core unless CONFIG_SND_CTL_INPUT_VALIDATION"
+
+[[test]]
+file = "test_mixer_ranges.c"
+targets = ["snd_at73c213_*_get", "snd_at73c213_*_info"]
+property = "from the post-chip-init image and after any in-range puts, every control reads a value inside its declared info range"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = "the reset image would put 'PA Playback Volume' at 15 > max 14, but chip_init rewrites PA_CTRL first"
+
+[[test]]
+file = "test_mixer_spi_model.c"
+targets = ["snd_at73c213_write_reg", "snd_at73c213_*_put"]
+property = "the driver's reg_image equals the model DAC's registers after any sequence of puts with drawn SPI transfer failures; failed puts return -EIO only when a transfer failed; every message is one 2-byte write to reg < 0x12"
+kind = "model"
+bug_classes = ["state-desync", "error-path"]
+shims = ["spi_sync"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_mixer_add_cleanup.c"
+targets = ["snd_at73c213_mixer"]
+property = "if creating/adding the k-th control fails, mixer returns the error and leaves no control on the card; on success all 12 with distinct numids; NULL chip / no pcm is -EINVAL"
+kind = "contract"
+bug_classes = ["leak", "error-path"]
+shims = ["snd_ctl_new1", "snd_ctl_add", "snd_ctl_find_numid", "snd_ctl_remove"]
+build_confidence = "medium"
+expected = "green"
+notes = "the fake card numbers controls from 1, as a fresh kernel card does"
+
+[[test]]
+file = "test_bitrate.c"
+targets = ["snd_at73c213_set_bitrate"]
+property = "returns 0 or -errno; on 0 the bitrate is within [BITRATE_MIN, BITRATE_MAX], CMR fits 12 bits and matches the bitrate, the DAC clock was set once to 256 x bitrate; exact DAC clock always succeeds (SSC 2..400 MHz)"
+kind = "contract"
+bug_classes = ["wrong-result", "boundary"]
+shims = ["clk_get_rate", "clk_round_rate", "clk_set_rate"]
+build_confidence = "medium"
+expected = "red?"
+notes = "first divider is floor(rate/(TARGET*32)) rounded up to even: for even floors below ~24 the bitrate can reach up to 1.5x TARGET (e.g. SSC 35.3 MHz -> 50160 Hz > BITRATE_MAX)"
+
+[[test]]
+file = "test_bitrate_target8k.c"
+targets = ["snd_at73c213_set_bitrate"]
+property = "test_bitrate.c with CONFIG_SND_AT73C213_TARGET_BITRATE=8000 (Kconfig minimum)"
+kind = "contract"
+bug_classes = ["wrong-result", "boundary"]
+shims = ["clk_*"]
+build_confidence = "medium"
+expected = "green"
+notes = "includes test_bitrate.c"
+
+[[test]]
+file = "test_bitrate_lowclk.c"
+targets = ["snd_at73c213_set_bitrate"]
+property = "SSC clock 0..4 MHz: -ENXIO or a valid configuration, never a division by zero"
+kind = "robustness"
+bug_classes = ["div-by-zero"]
+shims = ["clk_*"]
+build_confidence = "medium"
+expected = "red?"
+notes = "below 1.536 MHz (and at 0, clk_get_rate of an unconfigured clock) ssc_div is 0 and the first check divides by it: SIGFPE on x86, 'Division by zero in kernel' + garbage on ARM"
+
+[[test]]
+file = "test_bitrate_lowclk_target8k.c"
+targets = ["snd_at73c213_set_bitrate"]
+property = "as test_bitrate_lowclk.c with TARGET=8000; the 'ssc_div -= 2' step can also reach 0 (SSC 256..512 kHz)"
+kind = "robustness"
+bug_classes = ["div-by-zero"]
+shims = ["clk_*"]
+build_confidence = "medium"
+expected = "red?"
+notes = ""
+
+[[test]]
+file = "test_bitrate_round_fail.c"
+targets = ["snd_at73c213_set_bitrate"]
+property = "when clk_round_rate returns 0 or -errno, set_bitrate must not return 0 unless the bitrate is valid and the DAC clock set"
+kind = "contract"
+bug_classes = ["error-path", "wrong-result"]
+shims = ["clk_round_rate"]
+build_confidence = "medium"
+expected = "red?"
+notes = "'if (status <= 0) return status;' returns 0 (success) when round_rate gives 0, leaving bitrate 0 and CMR unwritten; pcm_open then advertises rate 0"
+
+[[test]]
+file = "test_pcm_ring.c"
+targets = ["snd_at73c213_pcm_open", "snd_at73c213_pcm_hw_params", "snd_at73c213_pcm_prepare", "snd_at73c213_pcm_trigger", "snd_at73c213_interrupt", "snd_at73c213_pcm_pointer", "snd_at73c213_pcm_close"]
+property = "against a PDC model (current + next buffer, reload + ENDTX): TNPR always a period start inside the buffer, PDC never starves, pointer() equals the model position mod buffer_size, one period_elapsed per period, hw_params touches only TFMR.DATNB, STOP/close undo START/open"
+kind = "model"
+bug_classes = ["off-by-one", "oob-dma", "wrong-result"]
+shims = ["SSC MMIO", "snd_pcm_period_elapsed"]
+build_confidence = "medium"
+expected = "green"
+notes = "interrupt delivered with zero latency after each reload"
+
+[[test]]
+file = "test_probe_cleanup.c"
+targets = ["snd_at73c213_probe", "snd_at73c213_dev_init", "snd_at73c213_chip_init", "snd_at73c213_remove", "snd_at73c213_dev_free"]
+property = "with one drawn failing call anywhere in probe or remove, after probe (+remove if it succeeded) both clock enable counts are 0, irq/SSC released, no card/device/pcm/control alive, nothing freed twice"
+kind = "contract"
+bug_classes = ["leak", "error-path", "refcount"]
+shims = ["fail-at-N over clk_enable, clk_set_rate, spi_sync, request_irq, ssc_request, snd_card_new, snd_pcm_new, snd_device_new, snd_ctl_new1, snd_ctl_add, snd_card_register"]
+build_confidence = "medium"
+expected = "red?"
+notes = "suspect: chip_init enables the DAC clock; failures after it (pcm_new, device_new, mixer, card_register) never disable it"
+
+[[test]]
+file = "test_probe_remove.c"
+targets = ["snd_at73c213_probe", "snd_at73c213_suspend", "snd_at73c213_resume", "snd_at73c213_remove"]
+property = "bad platform data fails cleanly; a good probe leaves the documented DAC register state, clocks (DAC on once, SSC off), irq/SSC held, 12 controls; suspend/resume with no stream open keep the counts and never disable a clock that is off; remove powers down and releases everything"
+kind = "contract"
+bug_classes = ["refcount", "wrong-result"]
+shims = ["all of at73_world.h"]
+build_confidence = "medium"
+expected = "red?"
+notes = "suspect: suspend calls clk_disable(ssc->clk) although the SSC clock is only enabled while a stream is open; with no stream open the clk core WARNs 'already disabled' and resume then leaves it enabled forever"
+
+[[suspect]]
+where = "sound/spi/at73c213.c:1052 (snd_at73c213_suspend) / 1064 (resume)"
+why = "SSC clock enable is only held between pcm_open and pcm_close (dev_init drops it at 'out'), yet suspend disables it unconditionally: suspend with no stream open underflows the enable count (WARN), resume then enables it and nobody disables it"
+test = "test_probe_remove.c"
+
+[[suspect]]
+where = "sound/spi/at73c213.c:902-912 (dev_init error labels) and probe's out_ssc"
+why = "chip_init leaves the DAC clock enabled; pcm_new / snd_device_new / mixer / snd_card_register failures unwind irq and ssc but never clk_disable(board->dac_clk)"
+test = "test_probe_cleanup.c"
+
+[[suspect]]
+where = "sound/spi/at73c213.c:146-157 (set_bitrate)"
+why = "ssc_div = ssc_rate/(TARGET*32) is 0 for SSC clocks below TARGET*32 (and after 'ssc_div -= 2' when it was 2): division by zero before any range check"
+test = "test_bitrate_lowclk.c"
+
+[[suspect]]
+where = "sound/spi/at73c213.c:169-171 (set_bitrate)"
+why = "'if (status <= 0) return status;' treats clk_round_rate() == 0 as success without programming CMR or chip->bitrate"
+test = "test_bitrate_round_fail.c"
+
+[[suspect]]
+where = "sound/spi/at73c213.c:146-158 (set_bitrate)"
+why = "BITRATE_MAX is only checked in the 'ssc_div -= 2' branch; the floor-then-round-even divider can give bitrates up to ~1.5x TARGET (above the 50 kHz hardware limit) for SSC clocks below ~38 MHz"
+test = "test_bitrate.c"
+
+[[skipped]]
+what = "snd_at73c213_interrupt with chip->substream == NULL"
+why = "would crash, but needs an SSC interrupt with no stream open while only ENDTX is ever enabled (by trigger START); not reachable without a spurious/shared irq"
+
+[[skipped]]
+what = "snd_at73c213_ssc_init"
+why = "writes constants only; its result is checked indirectly (TFMR in test_pcm_ring keeps its other fields)"

@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "arch/sparc/video"
+slug = "arch__sparc__video"
+agent = "H17"
+claimed_at = "2026-11-09T20:00"
+draw = ["arch/sparc/video", "drivers/iio/orientation", "tools/verification/rvgen/rvgen/templates/ltl2k", "arch/mips/alchemy", "drivers/media/platform/sunxi/sun6i-csi"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "One function: video_is_primary_device, which tells fbcon/DRM/nouveau whether a display device is the firmware console on SPARC (its OF node is of_console_device and the console was not chosen on the command line). The module is 25 lines, so it gets one contract test."
+include_strategy = "include-the-.c: video-common.c via -iquote $(KERNEL); linux/console.h, linux/device.h, linux/module.h, asm/prom.h, asm/video.h are shims forwarding to shim/kshim.h (struct device with of_node only)"
+
+[[file]]
+path = "arch/sparc/video/video-common.c"
+functions = ["video_is_primary_device"]
+loc = 25
+
+[[test]]
+file = "test_primary_device.c"
+targets = ["video_is_primary_device"]
+property = "primary iff !console_set_on_cmdline && dev->of_node && dev->of_node == of_console_device; a node-less device is never primary even when of_console_device is NULL; among devices with distinct nodes at most one is primary, exactly the console owner when the flag is clear; pure and repeatable"
+kind = "contract"
+bug_classes = ["null-equality", "logic"]
+shims = ["struct device { of_node }", "console_set_on_cmdline", "of_console_device"]
+build_confidence = "high"
+expected = "green"
+notes = "dev == NULL is not tested: no caller on sparc passes it (fb drivers that framebuffer_alloc(..., NULL) are Atari/SH/Xen, and xen-fbfront sets info->device afterwards), and the x86 version dereferences dev too."

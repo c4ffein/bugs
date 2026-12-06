@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H10.c"
+parent = "H10"
+started = "2026-11-09T19:32"
+finished = "2026-11-09T19:58"
+notes = """Sub-agent of H10 on drivers/comedi/drivers (claimed by H10; no pick run here).
+Scope: the individual board drivers' pure helpers.  Wrote 12 test files
+(test_drv_*.c), the shim directory shim_c/ and flags_c.mk in
+tests/drivers__comedi__drivers/.  Drivers covered: amplc_pci230, amplc_pci224,
+dt282x, das1800, cb_pcidas64, ni_labpc_common (+ ni_labpc board table),
+adl_pci9118, jr3_pci; comedi_8254.c compiled in (not tested) where the real
+cascade divisor search is needed.  The module wiki is H10's."""

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H10.b"
+parent = "H10"
+started = "2026-11-09T19:32"
+finished = "2026-11-09T19:53"
+modules = ["drivers/comedi/drivers"]   # claimed by H10; files ni_tio*, mite*, ni_mio_common helpers
+files = ["drivers/comedi/drivers/ni_tio.c", "drivers/comedi/drivers/ni_tiocmd.c",
+         "drivers/comedi/drivers/mite.c"]
+tests = 18
+include_strategy = "include-the-.c with a shim_b/ of minimal <linux/...> stand-ins; uapi comedi.h used as-is from the checkout"
+notes = """No pick (module claimed by the parent).  ni_mio_common.c was read but not
+tested: it is only compilable as part of ni_pcimio/ni_atmio with the whole STC
+register set, 8255, IRQ and routing-table dependencies; see the parent's
+[[skipped]] entry.  Rule note: two stray no-op `python3` invocations with no
+script (`python3 -`, `python3 -c 1`) slipped into shell commands; they ran
+nothing and touched no file."""

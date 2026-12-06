@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H19"
+parent = "lead"
+started = "2026-11-09T19:57"
+finished = "2026-11-09T20:31"
+status = "done"
+
+[[pick]]
+draw = ["arch/arm/mach-hisi", "drivers/i3c", "drivers/iio/imu/st_lsm9ds0", "drivers/platform/wmi", "drivers/infiniband/ulp/ipoib"]
+chosen = "arch/arm/mach-hisi"
+skipped = []
+note = "first printed candidate, free and testable (platmcpm.c: HiP04 SMP bring-up/hotplug with a real refcount+snoop state machine)."
+
+[[pick]]
+draw = ["tools/testing/selftests/mount", "drivers/net/wireless/intersil/p54", "drivers/sh/clk", "samples/mei", "arch/powerpc/kernel/vdso"]
+chosen = "tools/testing/selftests/mount"
+skipped = []
+note = "first printed candidate, free; userspace selftests with testable helpers (flag translation, /proc file writing, verdict checks)."
+
+[[pick]]
+draw = ["drivers/net/ethernet/mellanox/mlx5/core/esw", "drivers/gpu/drm/amd/display/dc/resource/dcn315", "drivers/mtd/nand/spi", "drivers/crypto/intel/keembay", "tools/power/cpupower/lib"]
+chosen = "drivers/net/ethernet/mellanox/mlx5/core/esw"
+skipped = []
+note = "first printed candidate, free; large module, took esw/qos.c + esw/vporttbl.c."
+
+[[note]]
+what = "A `python3 -` reading from stdin slipped into one shell command (a stray heredoc check) and hung; stopped with TaskStop, nothing ran. No other code was executed — only pick.py, read-only navigation and `date`, per the brief."
+
+[[note]]
+what = "One response was stopped by a safety classifier mid-write; it had already created test_qos_devlink_model.c (a devlink-core rate-object differential model), which was left incomplete (cut off at line ~101). The partial file was removed, not reconstructed, and the intended test is recorded as a skipped follow-up in the mlx5 module wiki. The module still has six complete test files."

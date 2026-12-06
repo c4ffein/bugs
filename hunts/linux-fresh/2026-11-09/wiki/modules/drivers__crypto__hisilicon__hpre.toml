@@ -1,0 +1,265 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/crypto/hisilicon/hpre"
+slug = "drivers__crypto__hisilicon__hpre"
+agent = "H07"
+claimed_at = "2026-11-09T19:28"
+draw = ["drivers/crypto/hisilicon/hpre", "drivers/net/ethernet/xircom", "drivers/gpu/drm/amd/pm/swsmu/smu12", "drivers/net/ethernet/aquantia/atlantic/hw_atl2", "drivers/clk/imgtec"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "HiSilicon HPRE public-key accelerator: hpre_crypto.c registers RSA (akcipher), DH and ECDH P-192/256/384 (kpp) with hardware descriptors and a software fallback; hpre_main.c is the PCI/queue-manager driver (debugfs controls, module params, capability tables, RAS/cluster registers)."
+include_strategy = "mixed, two shim trees. hpre_crypto.c (H07): include-the-.c from hpre_harness.h with shim/ (one consolidated hpre_kshim.h behind forwarding linux/*, crypto/* headers), plus the REAL crypto/dh_helper.c, crypto/ecdh_helper.c and crypto/ecc_curve_defs.h #included; DMA, fallback tfms, registry, RNG, rsa_parse_*, queue and ktime are recording stubs; no tools/include. hpre_main.c (H07.a): shim_main/ + tools/include + the real include/linux/hisi_acc_qm.h; see wiki/agents/H07.a.toml."
+
+[[file]]
+path = "drivers/crypto/hisilicon/hpre/hpre_crypto.c"
+functions = ["hpre_rsa_drop_leading_zeros", "hpre_crt_para_get", "hpre_rsa_key_size_is_support", "hpre_is_dh_params_length_valid", "hpre_ecdh_supported_curve", "hpre_ecdh_get_curvesz", "hpre_key_to_big_end", "fill_curve_param", "hpre_alg_res_post_hf", "hpre_is_bd_timeout", "hpre_send", "hpre_rsa_setpubkey", "hpre_rsa_setprivkey", "hpre_rsa_setkey", "hpre_rsa_set_n", "hpre_rsa_set_e", "hpre_rsa_set_d", "hpre_rsa_setkey_crt", "hpre_is_crt_key", "hpre_rsa_clear_ctx", "hpre_rsa_init_tfm", "hpre_rsa_exit_tfm", "hpre_rsa_max_size", "hpre_dh_set_secret", "hpre_dh_set_params", "hpre_dh_clear_ctx", "hpre_dh_init_tfm", "hpre_dh_exit_tfm", "hpre_dh_max_size", "hpre_ctx_init"]
+loc = 1895
+
+[[file]]
+path = "drivers/crypto/hisilicon/hpre/hpre_main.c"
+functions = ["hpre_ctrl_debug_write", "hpre_ctrl_debug_read", "hpre_clear_enable_write", "hpre_cluster_inqry_write", "pf_q_num_set", "vfs_num_set", "uacce_mode_set", "hpre_pre_store_cap_reg", "hpre_get_clusters_num", "hpre_check_alg_support", "hpre_set_user_domain_and_cache", "hpre_set_cluster", "hpre_err_info_init", "hpre_get_err_result", "hpre_dfx_debug_init"]
+loc = 1737
+
+# ---- hpre_crypto.c (H07) ----
+
+[[test]]
+file = "test_hpre_strip_zeros.c"
+targets = ["hpre_rsa_drop_leading_zeros", "hpre_crt_para_get"]
+property = "drop_leading_zeros skips exactly the leading 0x00 bytes; crt_para_get returns -EINVAL iff stripped len is 0 or > para_sz, else writes the value right-aligned and nothing else (canaries)"
+kind = "contract"
+bug_classes = ["off-by-one", "oob-write"]
+shims = ["hpre_kshim.h"]
+build_confidence = "medium"
+expected = "green"
+notes = "Suite of two properties. All test_hpre_* files share the harness, so they build or fail together."
+
+[[test]]
+file = "test_hpre_size_tables.c"
+targets = ["hpre_rsa_key_size_is_support", "hpre_is_dh_params_length_valid", "hpre_ecdh_supported_curve", "hpre_ecdh_get_curvesz"]
+property = "RSA size gate true iff len in {128,256,384,512} for every unsigned len; DH gate 0 iff bits in the six groups; curve tables consistent with each other and with the real curve bit sizes"
+kind = "boundary"
+bug_classes = ["integer-overflow", "truncation"]
+shims = ["hpre_kshim.h", "ecc_get_curve"]
+build_confidence = "medium"
+expected = "red?"
+notes = "The RSA gate computes len << 3 in unsigned int: len = 128 + k*2^29 passes. Only reachable with a >= 512 MB modulus, so low severity."
+
+[[test]]
+file = "test_hpre_big_endian.c"
+targets = ["hpre_key_to_big_end", "fill_curve_param"]
+property = "key_to_big_end reverses in place exactly len bytes (an involution); fill_curve_param writes cur_sz big-endian bytes of the little-endian u64 digit number, nothing past cur_sz"
+kind = "differential"
+bug_classes = ["endianness", "oob-write"]
+shims = ["hpre_kshim.h"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_hpre_sqe_status.c"
+targets = ["hpre_alg_res_post_hf"]
+property = "returns 0 iff dw0 err field (bits 5..15) == 0 and done field (bits 30..31) == 3; kreq == tag"
+kind = "model"
+bug_classes = ["mask", "bitfield"]
+shims = ["hpre_kshim.h"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_hpre_bd_timeout.c"
+targets = ["hpre_is_bd_timeout"]
+property = "elapsed <= thr us never times out, elapsed >= thr+2 us always does, the answer is monotone in thr (ktime stubbed)"
+kind = "boundary"
+bug_classes = ["sign", "time-arithmetic"]
+shims = ["ktime_get_ts64"]
+build_confidence = "medium"
+expected = "green"
+notes = "The kernel can count 1 us extra when tv_nsec borrows; the 1 us tolerance accepts that."
+
+[[test]]
+file = "test_hpre_send_retry.c"
+targets = ["hpre_send"]
+property = "for any script of queue answers: stops at the first non-EBUSY or after 101 attempts, returns it, DFX send/busy/fail counters match the model"
+kind = "model"
+bug_classes = ["retry-loop", "counter"]
+shims = ["hisi_qp_send"]
+build_confidence = "medium"
+expected = "green"
+notes = "HPRE_TRY_SEND_TIMES = 100 gives 101 attempts (ctr++ < 100 after the first). Modelled as is."
+
+[[test]]
+file = "test_hpre_rsa_setkey.c"
+targets = ["hpre_rsa_setpubkey", "hpre_rsa_setprivkey", "hpre_rsa_setkey", "hpre_rsa_set_n", "hpre_rsa_set_e", "hpre_rsa_set_d", "hpre_rsa_setkey_crt", "hpre_is_crt_key", "hpre_rsa_clear_ctx", "hpre_rsa_exit_tfm", "hpre_rsa_max_size"]
+property = "over 1-4 key loads: return value, fallback flag, DMA buffer layout (e|n, d|n, dq|dp|q|p|qinv right-aligned) and live-buffer count match a model; every DMA free matches its allocation; exit frees everything"
+kind = "model"
+bug_classes = ["leak", "double-free", "size-mismatch", "layout"]
+shims = ["rsa_parse_pub_key", "rsa_parse_priv_key", "dma_alloc_coherent", "dma_free_coherent", "crypto_alloc_akcipher"]
+build_confidence = "medium"
+expected = "green"
+notes = "The rsa_parse_* stubs hand over drawn rsa_key fields shaped like crypto/rsa_helper.c's output (each 1..n_sz raw bytes)."
+
+[[test]]
+file = "test_hpre_rsa_unbalanced.c"
+targets = ["hpre_rsa_setprivkey", "hpre_rsa_setkey_crt", "hpre_crt_para_get"]
+property = "a well-formed private key that the software RSA accepted, with unbalanced primes (|p| > |n|/2), is accepted by hpre_rsa_setprivkey too (hardware or fallback)"
+kind = "differential"
+bug_classes = ["functional-divergence"]
+shims = ["rsa_parse_priv_key", "crypto_akcipher_set_priv_key"]
+build_confidence = "medium"
+expected = "red?"
+notes = "From reading, any CRT field longer than key_sz/2 returns -EINVAL with no software fallback."
+
+[[test]]
+file = "test_hpre_dh_setkey.c"
+targets = ["hpre_dh_set_secret", "hpre_dh_set_params", "hpre_dh_clear_ctx", "hpre_dh_init_tfm", "hpre_dh_exit_tfm", "hpre_dh_max_size"]
+property = "secrets from the real crypto_dh_encode_key: supported p sizes give xa_p = key right-aligned then p, g right-aligned or g2 mode, the right DMA count; others reach the software tfm with (buf,len); exit leaks nothing"
+kind = "model"
+bug_classes = ["layout", "leak"]
+shims = ["crypto_kpp_set_secret", "dma_alloc_coherent"]
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_hpre_dh_secret_robust.c"
+targets = ["hpre_dh_set_secret", "crypto_dh_decode_key"]
+property = "hpre_dh_set_secret on any packed secret (header sizes drawn independently of the buffer length, including u32-wrapping size triples) never reads outside buf[0,len)"
+kind = "robustness"
+bug_classes = ["oob-read", "integer-overflow"]
+shims = ["dma_alloc_coherent", "crypto_kpp_set_secret"]
+build_confidence = "medium"
+expected = "red?"
+notes = "The likely failure is in crypto/dh_helper.c, outside this module (see suspects). Its in-kernel callers build consistent buffers, so it is latent."
+
+[[suspect]]
+where = "crypto/dh_helper.c:66-92 (__crypto_dh_decode_key)"
+why = "secret.len is checked against the sizes but never against len (ecdh_helper.c has `len < secret.len`), and crypto_dh_key_len adds three u32 sizes with no overflow check, so params->p and params->g can point past buf"
+test = "test_hpre_dh_secret_robust.c"
+
+[[suspect]]
+where = "drivers/crypto/hisilicon/hpre/hpre_crypto.c:931-985 (hpre_rsa_setkey_crt)"
+why = "rejects CRT fields longer than key_sz/2 (unbalanced primes) with -EINVAL instead of falling back to software"
+test = "test_hpre_rsa_unbalanced.c"
+
+[[suspect]]
+where = "drivers/crypto/hisilicon/hpre/hpre_crypto.c:727-745, 846-857"
+why = "ctx->key_sz = vlen (size_t to unsigned) and the gate shifts len << 3 in u32, so huge moduli wrap to a supported size; needs a >= 512 MB key"
+test = "test_hpre_size_tables.c"
+
+[[suspect]]
+where = "drivers/crypto/hisilicon/hpre/hpre_crypto.c:1474-1500 (hpre_ecdh_src_data_init)"
+why = "from reading: src_len is never checked against 2*curve size (crypto/ecdh.c requires equality), and an odd length 2*key_sz+1 seems to copy one byte past the 4*key_sz DMA buffer; not covered by a test here"
+
+# ---- hpre_main.c (H07.a) ----
+
+[[test]]
+file = "test_main_ctrl_write_clr.c"
+targets = ["hpre_ctrl_debug_write", "hpre_clear_enable_write"]
+property = "rdclr_en accepts only 0/1, keeps other register bits, -ENOSPC at >= 20 bytes, ignores pos != 0"
+kind = "contract"
+bug_classes = ["truncation", "input-validation"]
+shims = ["readl", "writel", "kstrtoul", "simple_write_to_buffer"]
+build_confidence = "medium"
+expected = "red?"
+notes = "By H07.a"
+
+[[test]]
+file = "test_main_ctrl_write_cluster.c"
+targets = ["hpre_ctrl_debug_write", "hpre_cluster_inqry_write"]
+property = "clusterN writes exactly CLSTR_BASE + N*0x1000 + 0x100; values above 2^32-1 rejected; other clusters untouched"
+kind = "model"
+bug_classes = ["truncation", "index-arithmetic"]
+shims = ["readl", "writel", "kstrtoul"]
+build_confidence = "medium"
+expected = "red?"
+notes = "By H07.a"
+
+[[test]]
+file = "test_main_ctrl_read.c"
+targets = ["hpre_ctrl_debug_read"]
+property = "chunked reads give exactly \"%u\\n\" of the register then EOF; reads write nothing; dfx-access errors propagate; write-then-read round-trips"
+kind = "roundtrip"
+bug_classes = ["off-by-one", "pos-handling"]
+shims = ["readl", "simple_read_from_buffer"]
+build_confidence = "medium"
+expected = "green"
+notes = "By H07.a"
+
+[[test]]
+file = "test_main_params.c"
+targets = ["vfs_num_set", "uacce_mode_set", "pf_q_num_set"]
+property = "when a setter returns 0, the stored value equals the value it checked; in-range values accepted"
+kind = "differential"
+bug_classes = ["parse-inconsistency"]
+shims = ["param_set_int", "kstrtou32"]
+build_confidence = "medium"
+expected = "red?"
+notes = "By H07.a. vfs_num checks in base 10 and stores in base 0."
+
+[[test]]
+file = "test_main_cap_tables.c"
+targets = ["hpre_pre_store_cap_reg", "hpre_get_clusters_num", "hpre_check_alg_support", "hpre_create_qp"]
+property = "rows naming the same register agree across hw versions and cap_ver; .type == index; setup fails exactly when clusters > 4"
+kind = "differential"
+bug_classes = ["table-inconsistency", "bounds"]
+shims = ["hisi_qm_get_hw_info"]
+build_confidence = "medium"
+expected = "red?"
+notes = "By H07.a. Register 0x3128 has different defaults in the two tables (probably cosmetic)."
+
+[[test]]
+file = "test_main_cluster_regs.c"
+targets = ["hpre_set_user_domain_and_cache", "hpre_set_cluster", "hpre_enable_clock_gate", "hpre_cnt_regs_clear", "hpre_show_last_regs_init", "hpre_debugfs_init"]
+property = "no write beyond the cluster count, read-modify-write keeps other bits, return codes match the drawn hardware state"
+kind = "model"
+bug_classes = ["oob", "index-arithmetic"]
+shims = ["readl", "writel", "readl_relaxed_poll_timeout"]
+build_confidence = "medium"
+expected = "green"
+notes = "By H07.a"
+
+[[test]]
+file = "test_main_err_regs.c"
+targets = ["hpre_err_info_init", "hpre_hw_error_enable", "hpre_get_err_result", "hpre_dev_is_abnormal", "hpre_disable_axi_error", "hpre_enable_axi_error"]
+property = "RAS register effects match a model; AXI disable then enable restores the masks"
+kind = "model"
+bug_classes = ["mask-logic"]
+shims = ["readl", "writel"]
+build_confidence = "medium"
+expected = "green"
+notes = "By H07.a"
+
+[[test]]
+file = "test_main_dfx_atomic.c"
+targets = ["hpre_dfx_debug_init", "hpre_debugfs_atomic64_set", "hpre_debugfs_atomic64_get"]
+property = "the 7 counters follow a model: only overtime_thrhld accepts nonzero, and setting it resets over_thrhld_cnt"
+kind = "model"
+bug_classes = ["contract"]
+shims = ["debugfs registry"]
+build_confidence = "medium"
+expected = "green"
+notes = "By H07.a"
+
+[[suspect]]
+where = "drivers/crypto/hisilicon/hpre/hpre_main.c:950-965"
+why = "kstrtoul value (unsigned long) is passed to u32 parameters: 2^32+1 passes the 0/1 check of rdclr_en; cluster_ctrl keeps the low 32 bits"
+test = "test_main_ctrl_write_clr.c"
+
+[[suspect]]
+where = "include/linux/hisi_acc_qm.h:508-524 (vfs_num_set)"
+why = "validated in base 10, stored by param_set_int in base 0: \"010\" is checked as 10, stored as 8"
+test = "test_main_params.c"
+
+[[skipped]]
+what = "hpre_crypto.c ECDH set_secret / request / callback path (hpre_ecdh_set_secret, _compute_value, _src_data_init, _cb)"
+why = "not covered in this session (time); only its byte-order helpers and size tables are tested. Worth a follow-up."
+
+[[skipped]]
+what = "hpre_rsa_enc / hpre_rsa_dec / hpre_dh_compute_value request building"
+why = "not covered in this session (time)"
+
+[[skipped]]
+what = "hpre_algs_register / hpre_algs_unregister refcounting"
+why = "not covered in this session; the harness already has a registry stub (stub_registered) to build on"

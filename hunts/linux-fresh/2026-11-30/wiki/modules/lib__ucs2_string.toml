@@ -1,0 +1,181 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "lib/ucs2_string.c"
+slug = "lib__ucs2_string"
+agent = "W3-06"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:24"
+kernel = "v7.4-rc2"
+summary = "String helpers for UCS-2 (16-bit unit) strings, used for EFI variable names and other firmware text: strnlen / strlen / strsize, a strscpy, a strncmp, and conversion to UTF-8 with its size function. The header adds an inline wrapper, ucs2_as_utf8, that derives the unit limit from the destination size."
+contract_sources = [
+  "lib/ucs2_string.c: kernel-doc of ucs2_strscpy (35-51), comments above ucs2_strnlen (5), ucs2_strsize (24-27), ucs2_as_utf8_l (125-132)",
+  "include/linux/ucs2_string.h: prototypes and the inline ucs2_as_utf8 (21-27)",
+  "callers: fs/efivarfs/vars.c:79,102,232-240,262-268; drivers/firmware/efi/libstub/efi-stub-helper.c:349,360; drivers/firmware/qcom/qcom_qseecom_uefisecapp.c:316,354,486,571,622; drivers/firmware/efi/efi-pstore.c:93,149; drivers/firmware/efi/efi.c:302; drivers/firmware/efi/apple-properties.c:87; drivers/net/hyperv/rndis_filter.c:1463; drivers/firmware/efi/vars.c:218; arch/x86/platform/efi/efi_64.c:593; drivers/firmware/coreboot/gsmi.c:322,392",
+  "no Documentation/ entry; ucs2_strncmp has no caller in v7.4-rc2 outside the file",
+]
+include_strategy = "common.h includes $(KERNEL)/lib/ucs2_string.c by absolute path (-DKERNEL_UCS2_STRING_C); shim/linux/ucs2_string.h forwards to the kernel's include/linux/ucs2_string.h the same way (-DKERNEL_UCS2_STRING_H), so the real inline ucs2_as_utf8 is tested; linux/types.h and linux/stddef.h from tools/include; shim/linux/module.h (empty EXPORT_SYMBOL / MODULE_*, errno.h and limits.h for E2BIG and SSIZE_MAX). No kernel text in the repo."
+config = "no CONFIG_ variants in the file; __DISABLE_EXPORTS not defined (the MODULE_* lines expand to nothing either way); 64-bit little-endian, ssize_t = long"
+build_risks = [
+  "Makefile: the two -D...='\"path\"' string macros used as computed #include operands; a quoting slip there loses every test (common.h and the shim #error with a clear message if a macro is missing)",
+  "tools/include/linux/types.h needs the system's <asm/types.h> and <asm/posix_types.h>, and tools/include/linux/stddef.h does #include_next <linux/stddef.h>: all three exist on this machine under /usr/include (linux-libc-dev), not checked elsewhere",
+  "empty EXPORT_SYMBOL()/MODULE_*() leave lone ';' at file scope: accepted by GNU C without -pedantic, as tools/include/linux/export.h already relies on",
+  "exact-size checks rest on ASan placing its right redzone at the end of a malloc (16 + size) block; a malloc alignment below 8 would blur the last bytes (not the case with ASan's allocator)",
+  "strnlen() in test_as_utf8_wrapper.c needs POSIX.1-2008 declarations, on by default with -std=gnu11 and glibc",
+]
+
+[[file]]
+path = "lib/ucs2_string.c"
+functions = ["ucs2_strnlen", "ucs2_strlen", "ucs2_strsize", "ucs2_strscpy", "ucs2_strncmp", "ucs2_utf8size", "ucs2_as_utf8_l"]
+loc = 170
+
+[[file]]
+path = "include/linux/ucs2_string.h"
+functions = ["ucs2_as_utf8"]
+loc = 29
+
+[[test]]
+file = "test_strnlen_model.c"
+targets = ["ucs2_strnlen", "ucs2_strlen"]
+property = "ucs2_strnlen(s, maxlength) == min(index of the first NUL, maxlength), reading neither past the NUL nor past s[maxlength-1]; ucs2_strlen(s) == index of the first NUL"
+kind = "model"
+contract = "lib/ucs2_string.c:5; callers efi-stub-helper.c:349, efi-pstore.c:149, gsmi.c:392"
+would_catch = "the unit tested before the bound (one unit read past an unterminated buffer); <= for <; a bound taken in bytes; a maxlength >= 2^32 truncated"
+build_confidence = "high"
+expected = "green"
+notes = "Expected value is where the generator put the NUL. Unterminated buffers get maxlength <= their length; terminated ones any maxlength up to SIZE_MAX."
+
+[[test]]
+file = "test_strsize_bytes.c"
+targets = ["ucs2_strsize"]
+property = "ucs2_strsize(data, maxlength) == 2 * min(index of the first NUL unit, maxlength / 2), and no byte past data[maxlength-1] is read, including for odd maxlength"
+kind = "boundary"
+contract = "lib/ucs2_string.c:24-27; fs/efivarfs/vars.c:102 passes len - 6 bytes of userspace-written variable data, any parity"
+would_catch = "maxlength / 2 rounded up (a unit read across the end of an odd-sized buffer); maxlength taken as a unit count; units returned for bytes"
+build_confidence = "high"
+expected = "green"
+notes = "Buffer of exactly `bytes` bytes, with one stray byte when odd."
+
+[[test]]
+file = "test_strscpy_contract.c"
+targets = ["ucs2_strscpy"]
+property = "count == 0: -E2BIG, nothing touched; string and NUL fit: returns n and dst[0..n] == src[0..n]; else -E2BIG with dst[0..count-2] == src[0..count-2] and dst[count-1] == 0; never writes past dst[count-1] nor reads past src[count-1]. Second run: a count above SSIZE_MAX gives -E2BIG or a complete copy, never a store outside the n + 1 units"
+kind = "contract"
+contract = "lib/ucs2_string.c:35-51 kernel-doc; qcom_qseecom_uefisecapp.c:622 copies an unterminated name of name_size / 2 units from a secure-world response with count = name_size / 2"
+would_catch = "a missing terminator on truncation; the terminator at dst[count]; count returned for -E2BIG; src[count] read to detect truncation; a count above SSIZE_MAX compared signed and ending in a store at dst[count-1]"
+build_confidence = "high"
+expected = "green"
+notes = "Two engine runs in one binary (3000 + 300 cases). dst is 0xa5-filled so a terminator is never there by luck. Nothing asserted about dst after the terminator."
+
+[[test]]
+file = "test_strncmp_model.c"
+targets = ["ucs2_strncmp"]
+property = "sign of ucs2_strncmp(a, b, len) == lexicographic order by unsigned 16-bit unit of the strings cut at their NUL or at len; swapping arguments flips the sign; cmp(a, a) == 0; no read past a NUL or past index len-1"
+kind = "model"
+contract = "strncmp semantics by name (include/linux/ucs2_string.h:14) and the comment at lib/ucs2_string.c:95; no in-tree caller"
+would_catch = "units compared as signed 16-bit; going on past a NUL common to both strings; len off by one; len >= 2^32 truncated"
+build_confidence = "high"
+expected = "green"
+notes = "Model: cut both to the units that take part, memcmp on big-endian copies, tie broken by length. b is drawn related to a (equal, prefix, one unit changed, extended) in 4 of 5 cases. Only the sign is compared."
+
+[[test]]
+file = "test_utf8_roundtrip.c"
+targets = ["ucs2_utf8size", "ucs2_as_utf8", "ucs2_as_utf8_l", "ucs2_strnlen"]
+property = "size = ucs2_utf8size(s) is the UTF-8 length of s; ucs2_as_utf8(dest, s, size) returns size and writes exactly size bytes (no terminator); decoding them gives s back"
+kind = "roundtrip"
+contract = "fs/efivarfs/vars.c:232-240 and 262-268 size the buffer with ucs2_utf8size and write at [size] themselves; lib/ucs2_string.c:125-132"
+would_catch = "ucs2_utf8size and the encoder disagreeing at 0x80 or 0x800; a wrong mask or shift; an overlong form; a terminator written into a full buffer"
+build_confidence = "high"
+expected = "green"
+notes = "Strict shortest-form decoder written from RFC 3629, except that U+D800..U+DFFF are accepted (UCS-2 units are encoded one by one)."
+
+[[test]]
+file = "test_as_utf8_l_truncation.c"
+targets = ["ucs2_as_utf8_l"]
+property = "r <= maxlength; dest[0..r) is the whole-character UTF-8 of src[0..k); k == limit or src[k] does not fit in maxlength - r; dest[r] == 0 iff there is room (r < maxlength); src[limit] never read"
+kind = "contract"
+contract = "lib/ucs2_string.c:125-132; drivers/firmware/efi/libstub/efi-stub-helper.c:360 (kernel command line from firmware load options)"
+would_catch = "a multi-byte character started with too few bytes left; the terminator at dest[maxlength]; a missing terminator after an early stop; a return value counting the terminator; a unit read past limit"
+build_confidence = "high"
+expected = "green"
+notes = "maxlength drawn at the exact size, just above, just below, and anywhere, so cuts land inside 2- and 3-byte characters. Source has no NUL inside limit (no caller passes one)."
+
+[[test]]
+file = "test_as_utf8_wrapper.c"
+targets = ["ucs2_as_utf8", "ucs2_as_utf8_l", "ucs2_strnlen"]
+property = "into a fixed destination of maxlength bytes: nothing written past it; output is the UTF-8 of the longest prefix of the string that fits, whole characters; when r < maxlength dest is a C string of length r; source read only up to its NUL or its first maxlength units"
+kind = "contract"
+contract = "include/linux/ucs2_string.h:21-27; fixed-destination callers rndis_filter.c:1463, efi-pstore.c:93, efi.c:302"
+would_catch = "the wrapper bounding the source by the wrong count; a terminator at dest[maxlength]; a cut character at the end of a full buffer; an interior zero byte"
+build_confidence = "high"
+expected = "green"
+notes = "Does NOT assert a NUL when the output fills the buffer: the comment at lib/ucs2_string.c:130 says there is none. The event 'output fills the buffer, no NUL' (HEGEL_STATISTICS=1) counts those cases. A green run here says nothing about the [[suspect]] entries: their witness is test_callers_fixed_buffer.c."
+
+[[test]]
+file = "test_callers_fixed_buffer.c"
+added_by = "R3-06"
+targets = ["ucs2_as_utf8", "ucs2_as_utf8_l", "ucs2_strnlen"]
+property = "WITNESS of two caller-side suspects, not a property of lib/ucs2_string.c. 1 (efi-pstore.c:87-95 call shape): after ucs2_as_utf8(name, varname, 66) into a 66-byte array, the scan sscanf(name, \"dump-type%u-...\") makes (nine literal bytes, then digits up to the first non-digit) ends on a byte inside the array. 2 (efi.c:282-303 call shape): after ucs2_as_utf8(utf8_name, name, limit - 1), limit = min(16, name_size), the byte that decides strncmp(utf8_name, efivar_ssdt, limit) is one the conversion stored"
+kind = "contract"
+contract = "what each caller's next call needs: lib/vsprintf.c:3672-3684 + lib/kstrtox.c:67-77 (a number conversion reads until a non-digit, no length bound); efi.c:282 (utf8_name is declared in the loop and never cleared); lib/ucs2_string.c:130 (no NUL when the output fills the buffer)"
+would_catch = "1: a variable under the crash GUID named dump-type + 57 or more digits fills name[66] without NUL, so the %u conversion reads name[66]. 2: a 15-byte efivar_ssdt= and a variable name with the same first 15 characters: utf8_name[0..14] match, no NUL is stored, and strncmp is decided by utf8_name[15], which nothing wrote"
+build_confidence = "high"
+expected = "red?"
+notes = "Two engine runs in one binary (1000 + 2000 cases); both are expected red, shrinking to dump-type + 57 zeros and to a 15-byte name equal to efivar_ssdt. The call lines are retyped (the drivers cannot be built here) and the scans are what sscanf and strncmp read by definition, so a red shows only that the library, called with those arguments, leaves the buffer as the suspect says; the remaining step is reading the two drivers. Checked by hand that neither property can go red outside the suspect shape (a NUL is stored whenever the output is shorter than maxlength, and a full buffer with a multi-byte character cannot match the ASCII parameter)."
+
+[[suspect]]
+where = "drivers/firmware/efi/efi-pstore.c:93"
+why = "Caller-side, not in lib/ucs2_string.c. ucs2_as_utf8(name, varname, DUMP_NAME_LEN) fills char name[66]; by the documented contract no NUL is written when the output is exactly 66 bytes (efi_pstore_read does not check the length; names can be up to 255 units in its 512-byte buffer). name is then parsed with sscanf() as a C string. Reviewer's precision (R3-06): a long name is not enough, since the kernel's vsscanf stops at the first byte that does not match the format; the read past the array needs the parse to be still consuming at byte 66, e.g. a variable under the crash GUID named dump-type followed by 57 or more digits: the %u conversion (lib/vsprintf.c:3683 -> _parse_integer_limit, no length bound) then reads name[66] and on while the stack bytes are digits. Breaks: 'the buffer handed to sscanf is NUL-terminated'. Read again by the reviewer: holds."
+test = "test_callers_fixed_buffer.c"
+confidence = "medium"
+
+[[suspect]]
+where = "drivers/firmware/efi/efi.c:302"
+why = "Caller-side. ucs2_as_utf8(utf8_name, name, limit - 1) with limit = 16 writes at most utf8_name[0..14] and a NUL only when the output is shorter than 15 bytes, so utf8_name[15] is never written by any iteration; strncmp(utf8_name, efivar_ssdt, limit) then compares 16 bytes. For an efivar_ssdt= name of exactly 15 characters (the longest the setup function accepts) and a variable whose name starts with those 15 characters, the 16th compared byte is uninitialised stack: the exact variable may not match, and with a zeroed stack a longer variable name with the same 15-character prefix does match. Breaks: 'the comparison reads only bytes the conversion wrote'. Read again by the reviewer (R3-06): holds; shorter parameters are decided inside the stored bytes."
+test = "test_callers_fixed_buffer.c"
+confidence = "medium"
+
+[[suspect]]
+where = "drivers/firmware/efi/apple-properties.c:87"
+why = "Caller-side. ucs2_as_utf8(key, ptr + 4, key_len - 4) passes the key's size in BYTES; the wrapper uses the same number as the bound, in UNITS, for ucs2_strnlen on the source (include/linux/ucs2_string.h:25). A property name with no NUL unit inside its key_len - 4 bytes is scanned up to twice that far (only the first unit is checked to be non-zero). Breaks: 'the source is read only within the validated key'. Needs a malformed firmware property blob. Reviewer's precision (R3-06): the reading of the units/bytes mix-up holds, but the scan first crosses val_len (a u32 right after the key), whose upper 16-bit unit is zero for any value under 64 KiB, so it normally stops there and the visible effect is two bytes of val_len appended to the property name; reading past the bytes validated against `remaining` needs val_len >= 65536 with no zero unit in it or in the value, and key_len - 4 > val_len."
+test = ""          # no test executes this: an exact-size source would overstate it, in the real layout val_len always follows the key
+confidence = "low"
+
+[[skipped]]
+what = "ucs2_as_utf8_l with limit or maxlength above 2^32"
+why = "the loop counter is unsigned int against an unsigned long limit (lib/ucs2_string.c:137,140); observing a wrap needs source and destination buffers over 4 GiB"
+
+[[skipped]]
+what = "ucs2_as_utf8_l with a NUL unit inside limit"
+why = "every caller takes limit from ucs2_strnlen; the code copies the NUL as a zero byte and continues, and no text says whether that is intended"
+
+[[skipped]]
+what = "exact return values of ucs2_strncmp (-1 / 0 / 1), dst contents after the terminator in ucs2_strscpy, -E2BIG for count > SSIZE_MAX"
+why = "what the code does today but nothing promises; asserting them would test the implementation, not a contract"
+
+[[skipped]]
+what = "the three suspect call sites themselves (efi-pstore.c, efi.c, apple-properties.c)"
+why = "outside the assigned file and each needs its driver's objects (pstore record, EFI runtime services, a device properties blob); the tests here only pin the library behaviour those callers meet. Since the review, test_callers_fixed_buffer.c replays the call lines of the first two (retyped, not compiled from the drivers)"
+
+[review]
+agent = "R3-06"
+started = "2026-11-30T18:23"
+finished = "2026-11-30T18:32"
+build_fixes = []
+property_fixes = [
+  "suspect efi-pstore.c:93: trigger narrowed (a 66-character name is not enough; the kernel's sscanf must still be consuming at byte 66: dump-type + 57 or more digits) and pointed at a test that goes red when it holds",
+  "suspects efi-pstore.c:93 and efi.c:302 named test_as_utf8_wrapper.c, which is green whether or not they hold; they now name test_callers_fixed_buffer.c",
+  "suspect apple-properties.c:87: kept low, with what stops the over-long scan in a real blob (val_len's zero upper unit); test field emptied",
+]
+removed = []
+added = ["test_callers_fixed_buffer.c"]
+build_confidence = "high"
+open_risks = [
+  "test_callers_fixed_buffer.c is expected red and is a witness of caller-side suspects: its red must not be filed against lib/ucs2_string.c, and its call lines are retyped from efi-pstore.c:93 and efi.c:301-303, not compiled from them",
+  "the include chain was followed by reading only: tools/include/linux/types.h -> the system's <asm/types.h> -> asm-generic/int-ll64.h -> <asm/bitsperlong.h> -> tools/include/asm-generic/bitsperlong.h -> tools/include/uapi/asm-generic/bitsperlong.h (found because -I tools/include makes <uapi/...> resolve); needs linux-libc-dev, present on this machine",
+  "the two -D string macros used as #include operands rely on the checkout path having no space, quote or '#' (true for $(REPO_ROOT) here)",
+  "no test reaches ucs2_as_utf8_l with limit above 2^32 (unsigned int counter against an unsigned long limit, lib/ucs2_string.c:137-140): needs buffers over 4 GiB",
+  "rndis_filter.c:1454-1463 converts wname[256] without using the size the host returned; not read far enough to say whether an unterminated reply leaves uninitialised units in the conversion (not listed as a suspect)",
+  "the reviewer ran one no-op interpreter command by mistake (python3 -c 'print(1)'); nothing of the module was compiled or executed",
+]

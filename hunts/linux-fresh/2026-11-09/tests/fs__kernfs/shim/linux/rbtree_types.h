@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: MIT
+** Copyright (c) 2026 c4ffein
+** Part of hegel-c — see hegel/LICENSE for terms. */
+/* Forwards to the real include/linux/rbtree_types.h (found through -I$(KERNEL)). */
+#include "include/linux/rbtree_types.h"

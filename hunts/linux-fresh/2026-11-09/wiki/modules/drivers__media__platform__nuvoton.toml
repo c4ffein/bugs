@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/media/platform/nuvoton"
+slug = "drivers__media__platform__nuvoton"
+agent = "H27"
+claimed_at = "2026-11-09T20:40"
+draw = ["drivers/media/platform/nuvoton", "arch/powerpc/kernel/ptrace", "sound/soc/sof/xtensa", "drivers/gpu/drm/amd/display/dc/irq/dcn21", "drivers/gpu/drm/vkms/tests"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "npcm-video: the Nuvoton NPCM BMC KVM video capture driver (V4L2). It captures a host framebuffer, and its Video Capture Differentiation (VCD) engine marks which 16x16 tiles changed between frames; the driver turns that per-tile diff bitmap into a list of rectangles (merging adjacent tiles) that the HEXTILE/RECT encoder then compresses."
+include_strategy = "include-the-.c is impractical: the 1840-line npcm-video.c embeds the whole V4L2 / videobuf2 / regmap stack by value, so it cannot compile in userspace. Per brief rule 6, only the six self-contained rect-table static helpers are reproduced byte-for-byte in npcm_rect_repro.c (GPL-2.0 SPDX + SPDX-FileCopyrightText + a modification notice; function bodies unchanged, so a failure is upstream's). npcm_shim.h (MIT) supplies the kernel APIs they call (counted kzalloc/kfree, list ops, a fake VCD diff-table regmap whose reads return a drawn changed-tile bitmap, bitmap_from_arr32, for_each_set_bit, dev_err) and a minimal struct npcm_video with only the fields they use. npcm_harness.h adds the model and the coverage oracle."
+
+[[file]]
+path = "drivers/media/platform/nuvoton/npcm-video.c"
+functions = ["npcm_video_add_rect", "npcm_video_merge_rect", "npcm_video_new_rect", "npcm_video_find_rect", "npcm_video_build_table", "npcm_video_get_rect_list"]
+loc = 1840
+
+[[test]]
+file = "test_npcm_rect_cover.c"
+targets = ["npcm_video_get_rect_list", "npcm_video_build_table", "npcm_video_find_rect", "npcm_video_new_rect", "npcm_video_merge_rect"]
+property = "On a random frame size (16..512 x 16..512) and a random changed-tile set, the pixel area covered by the produced rectangles equals exactly the changed tiles' area; every rectangle is tile-aligned, inside the frame and non-empty; rect_cnt equals the number of list entries; no rect_list leaks (merges kfree the folded ones, the rest are freed by the test)."
+kind = "model"
+bug_classes = ["wrong-result", "missed-region", "memory-leak", "oob"]
+shims = ["kzalloc/kfree (counted)", "regmap_read (fake diff table)", "bitmap_from_arr32", "for_each_set_bit", "list ops"]
+build_confidence = "medium"
+expected = "green"
+notes = "Watch the 'contained' branch of npcm_video_merge_rect (drops a rect whose origin is strictly inside the current `first` rect): sound only if `first` truly covers that tile. The oracle checks every output rect's coverage, so a genuinely dropped (uncovered) changed tile goes red."
+
+[[test]]
+file = "test_npcm_rect_edges.c"
+targets = ["npcm_video_get_rect_list", "npcm_video_new_rect"]
+property = "No changed tile -> empty list and rect_cnt 0; all tiles changed -> whole frame covered exactly; a single changed tile -> exactly its (possibly edge-clipped) 16x16 area covered. Frame sizes include non-multiples of 16 so the last row/column is a clipped tile (npcm_video_new_rect's width/height clamp)."
+kind = "boundary"
+bug_classes = ["off-by-one", "wrong-result", "oob"]
+shims = ["kzalloc/kfree (counted)", "regmap_read (fake diff table)"]
+build_confidence = "medium"
+expected = "green"
+notes = "width/height down to 1 exercise the degenerate single-partial-tile frame."
+
+[[suspect]]
+where = "drivers/media/platform/nuvoton/npcm-video.c:434 (npcm_video_merge_rect)"
+why = "struct v4l2_rect *f = &first->clip.c; is evaluated before the if (!first) check that follows, so when first == NULL the address &first->clip.c is formed from a NULL pointer (member access within null pointer). f is not dereferenced on that path, so it is harmless at runtime, but it is technically UB and -fsanitize=undefined (null) may flag it. Reported as a code-smell suspect, not a functional bug."
+test = "test_npcm_rect_cover.c"
+
+[[skipped]]
+what = "npcm_video_hextile / npcm_video_raw / npcm_video_ece_* / all V4L2 ioctl ops / vb2 ops / probe"
+why = "They require the real framebuffer DMA buffers, the ECE compression-engine registers and the full V4L2/videobuf2 object model; not reachable without compiling the whole translation unit, which embeds that stack by value."

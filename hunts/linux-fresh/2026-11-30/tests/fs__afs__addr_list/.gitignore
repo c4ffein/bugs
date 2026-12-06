@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+#
+# Build products: the kernel symlink and the in4_pton/in6_pton extract
+# (kernel text, never committed), and the test binaries.
+ksrc/
+test_*
+!test_*.c

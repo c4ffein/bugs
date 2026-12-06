@@ -1,0 +1,262 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+module = "net/mac80211/vht.c"
+slug = "net__mac80211__vht"
+agent = "W3-03"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:32"
+kernel = "v7.4-rc2"
+summary = "mac80211's VHT (802.11ac) capability handling: user capability overrides, turning a peer's VHT Capabilities element into the station's stored caps (restricted to our own), Operating Mode Notification handling (Rx NSS, bandwidth), MU-MIMO group data, and the MCS-map to rate-mask helper. Pure bit and field logic over a handful of mac80211 objects; its callees in other files are notifications and one bandwidth query."
+contract_sources = [
+  "net/mac80211/vht.c comments (:57, :76, :141, :157-175, :177-248, :287-312, :348, :375-389)",
+  "include/linux/ieee80211-vht.h kernel-doc (enum ieee80211_vht_opmode_bits, enum ieee80211_vht_mcs_support, struct ieee80211_vht_mcs_info, IEEE80211_VHT_CAP_*)",
+  "include/net/mac80211.h kernel-doc: struct ieee80211_link_sta (:2617-2647, @vht_cap 'restricted to our own capabilities', @rx_nss), enum ieee80211_rate_control_changed (:4010), ieee80211_update_mu_groups (:7584), struct ieee80211_mu_group_data (:529)",
+  "net/mac80211/sta_info.h kernel-doc: @op_mode_nss / @capa_nss (:483-484), @op_mode_bw (:512)",
+  "include/net/cfg80211.h: @vht_capa_mod_mask (:6517), struct sta_opmode_info (:6062)",
+  "include/uapi/linux/nl80211.h: NL80211_ATTR_VHT_CAPABILITY_MASK (:2325)",
+  "net/mac80211/main.c:780 mac80211_vht_capa_mod_mask",
+  "callers: mlme.c:603, :1904, :6154, :6303, :6580, :8478; cfg.c:2689, :2730-2752; iface.c:1743, :1750, :2395; rate.c:816; tdls.c:519; ibss.c:1013; mesh_plink.c:458; rx.c:3739-3744 (frame length checks)",
+  "consumers of the result: sta_info.c:3593 (NSS from rx map), sta_info.c:3725-3741 (bandwidth from the width set), sta_info.c:3617-3642 (ieee80211_sta_init_nss_bw_capa)",
+]
+include_strategy = "tools/include + shim/{linux/ieee80211.h,linux/if_ether.h,net/mac80211.h,vht_internal.h}; each test includes the kernel's vht.c through common.h (-DKERNEL_VHT_C). The real \"ieee80211_i.h\" and \"rate.h\" (found next to vht.c) are emptied by pre-defining their include guards; shim/vht_internal.h stands in. The kernel's own include/linux/ieee80211-vht.h and include/uapi/linux/nl80211.h (both self-contained) are included from the checkout by full path (-DKERNEL_IEEE80211_VHT_H, -DKERNEL_NL80211_H), so every VHT and nl80211 constant is the kernel's."
+config = "no CONFIG_ variants in vht.c; 64-bit little-endian (cpu_to_le* are identities from tools/include/linux/kernel.h)"
+build_risks = [
+  "Makefile: three -DKERNEL_...='\"path\"' string macros used as `#include MACRO`; the quoting must survive make and the shell",
+  "common.h defines IEEE80211_I_H and IEEE80211_RATE_H so the real headers next to vht.c expand to nothing: breaks if those guards are renamed",
+  "tools/include/linux/bitfield.h: le32_get_bits() relies on the compiler folding away __bad_mask() (declared with the error attribute) at -O1 with a constant field",
+  "tools/include chain: linux/types.h and bitfield-fix-width.h pull <asm/types.h>, <asm/posix_types.h>, <asm/byteorder.h> from the system (present under /usr/include/x86_64-linux-gnu/asm on this machine)",
+  "shim/net/mac80211.h: WARN_ON / WARN_ON_ONCE are #undef'd after tools/include/asm/bug.h and redefined to fail the case; a later tools header redefining them would only warn",
+  "shim structs carry only the fields vht.c touches (field names and types from include/net/cfg80211.h, include/net/mac80211.h, net/mac80211/ieee80211_i.h, sta_info.h); a field vht.c uses that I missed is a compile error",
+  "test_mu_groups.c: offsetof() through the anonymous union inside ieee80211_mgmt.u.action (GNU C accepts it)",
+  "hegel_c.h comparison asserts on packed __le16 members and enum values (resolved by _Generic to unsigned short / unsigned int)",
+]
+
+[[file]]
+path = "net/mac80211/vht.c"
+functions = ["__check_vhtcap_disable", "ieee80211_apply_vhtcap_overrides", "ieee80211_vht_cap_ie_to_sta_vht_cap", "__ieee80211_vht_handle_opmode", "ieee80211_process_mu_groups", "ieee80211_update_mu_groups", "ieee80211_vht_handle_opmode", "ieee80211_get_vht_mask_from_cap"]
+loc = 494
+
+[[test]]
+file = "test_vht_mask_from_cap.c"
+targets = ["ieee80211_get_vht_mask_from_cap"]
+property = "vht_mask[nss] has bit m set exactly when the map's subfield for that stream count supports MCS m (0: 0-7, 1: 0-8, 2: 0-9, 3: none); eight entries written, none beyond"
+kind = "differential"
+contract = "include/linux/ieee80211-vht.h enum ieee80211_vht_mcs_support; callers rate.c:816, iface.c:2395"
+would_catch = "0x01FF and 0x03FF swapped, a subfield read at the wrong shift, a short or long write of the 8-entry array"
+build_confidence = "high"
+expected = "green"
+notes = "bit-at-a-time model; output array is an exact-size heap block"
+
+[[test]]
+file = "test_vhtcap_overrides_decrease.c"
+targets = ["ieee80211_apply_vhtcap_overrides", "__check_vhtcap_disable"]
+property = "overrides only lower our caps, only where masked, and do lower them: no flag gained, unmasked bits unchanged, masked flag requested 0 is cleared, A-MPDU exponent and each per-stream MCS subfield never grow and equal min(ours, requested) when fully masked; rx/tx_highest untouched; idempotent; no-op on non-station interfaces or without VHT"
+kind = "contract"
+contract = "vht.c:57, vht.c:76; nl80211.h NL80211_ATTR_VHT_CAPABILITY_MASK; main.c:780"
+would_catch = "an override that raises an MCS (NOT_SUPPORTED compared as the largest value), a wrong 2*i shift touching a neighbouring stream, a flag cleared without its mask bit"
+build_confidence = "high"
+expected = "green"
+notes = "MCS support compared as levels (none < 0-7 < 0-8 < 0-9), not as raw subfield values; partial MCS / exponent masks only get the never-grows check"
+
+[[test]]
+file = "test_vhtcap_overrides_rxstbc.c"
+targets = ["ieee80211_apply_vhtcap_overrides"]
+property = "with the whole Rx STBC field masked and a lower value requested, the advertised Rx STBC is no more than requested (the field is in mac80211_vht_capa_mod_mask)"
+kind = "contract"
+contract = "main.c:780-796 (mod mask lists IEEE80211_VHT_CAP_RXSTBC_MASK); include/net/cfg80211.h:6517; ht.c:112 honours the HT twin"
+would_catch = "an override advertised to userspace as supported that apply_vhtcap_overrides never applies"
+build_confidence = "high"
+expected = "red?"
+notes = "red whenever driver Rx STBC > requested; nl80211.h words overrides as suggestions, so the fix may be on either side (honour it, or drop it from the mod mask)"
+
+[[test]]
+file = "test_sta_vht_cap_mcs.c"
+targets = ["ieee80211_vht_cap_ie_to_sta_vht_cap"]
+property = "result.tx[i] = min(peer.tx[i], own.rx[i]) and result.rx[i] = min(peer.rx[i], own.tx[i]) as support levels for each of 8 streams; rx_highest/tx_highest are the peer's (ext-NSS bit only with the hw flag); vht_supported iff some stream is left in result.rx; our own caps unchanged; no read past the 12-byte element"
+kind = "model"
+contract = "include/net/mac80211.h:2629; vht.c:237, :248, :287-295"
+would_catch = "rx/tx crossed the wrong way, NOT_SUPPORTED (3) compared as largest, wrong shift, ext-NSS bit leaking"
+build_confidence = "high"
+expected = "green"
+notes = "peer element and optional second element are exact-size heap blocks; no user overrides here"
+
+[[test]]
+file = "test_sta_vht_cap_flags.c"
+targets = ["ieee80211_vht_cap_ie_to_sta_vht_cap"]
+property = "each stored capability bit is the peer's, kept iff we have the matching capability (SGI same bit; SU/MU beamformer<->beamformee; Rx STBC<->Tx STBC; ext NSS BW <-> hw flag); peer-only bits copied as sent"
+kind = "contract"
+contract = "include/net/mac80211.h:2629; vht.c:177, :207, :241"
+would_catch = "beamformer/beamformee, MU or STBC paired the wrong way round; a bit the peer never sent appearing"
+build_confidence = "high"
+expected = "green"
+notes = "pairing table is the test's own; covers all 32 cap bits except max MPDU and width set (own tests)"
+
+[[test]]
+file = "test_sta_vht_cap_width.c"
+targets = ["ieee80211_vht_cap_ie_to_sta_vht_cap"]
+property = "stored Supported Channel Width Set = min(ours, peer's) for values 0..2 (each value includes the one below)"
+kind = "model"
+contract = "include/net/mac80211.h:2629; ieee80211-vht.h IEEE80211_VHT_CAP_SUPP_CHAN_WIDTH_*; consumer sta_info.c:3729"
+would_catch = "bit tests on a numeric field: ours 160 MHz (0x4), peer 160 and 80+80 (0x8) gives 0x8 & 0x4 = 0, station recorded as 80 MHz only"
+build_confidence = "high"
+expected = "red?"
+notes = "expected to fail exactly at (ours 1, peer 2); hw ext-NSS flag off so the field has its plain meaning; reserved value 3 not drawn"
+
+[[test]]
+file = "test_sta_vht_cap_amsdu.c"
+targets = ["ieee80211_vht_cap_ie_to_sta_vht_cap"]
+property = "agg.max_amsdu_len = smallest MPDU length among ours, the peer's element and the optional second element; always one of 3895/7991/11454 and never above ours even for the reserved field value 3; stored cap field = min(ours, peer's); ieee80211_sta_recalc_aggregates called once for this station"
+kind = "model"
+contract = "vht.c:304-312 (Cisco 9115 workaround); ieee80211-vht.h IEEE80211_MAX_MPDU_LEN_VHT_*; cfg.c:2687"
+would_catch = "second element ignored, max instead of min, 7991/11454 swapped, limit above ours on a reserved peer value"
+build_confidence = "high"
+expected = "green"
+notes = "exact equality only asserted when no drawn field is the reserved value"
+
+[[test]]
+file = "test_sta_vht_cap_gating.c"
+targets = ["ieee80211_vht_cap_ie_to_sta_vht_cap"]
+property = "station is VHT only if HT, element present, own VHT and (no band or some channel neither DISABLED nor NO_80MHZ); otherwise vht_cap is cleared to all-zero bytes whatever it held, A-MSDU limit and aggregates untouched"
+kind = "contract"
+contract = "vht.c:128-155; include/net/cfg80211.h:77,88; cfg.c:2689 (re-run on station updates)"
+would_catch = "stale caps surviving a downgrade, ||/&& slips, channel loop off by one (ASan on an exact-size channel array)"
+build_confidence = "high"
+expected = "green"
+notes = "previous vht_cap pre-filled with 0xA5"
+
+[[test]]
+file = "test_sta_vht_cap_override_scope.c"
+targets = ["ieee80211_vht_cap_ie_to_sta_vht_cap", "ieee80211_apply_vhtcap_overrides"]
+property = "metamorphic: with overrides configured, the result equals the no-override result on pre-overridden own caps when (station iface && !TDLS), and the plain no-override result otherwise; own caps never modified"
+kind = "differential"
+contract = "vht.c:167-175"
+would_catch = "overrides leaking into TDLS links or AP-side stations, overrides ignored for the AP, overrides written into the shared band caps"
+build_confidence = "high"
+expected = "green"
+notes = "kernel code is its own oracle on a second path; blind to bugs common to both paths"
+
+[[test]]
+file = "test_opmode_notif_model.c"
+targets = ["__ieee80211_vht_handle_opmode", "ieee80211_vht_handle_opmode"]
+property = "a new station fed 1..8 arbitrary opmode bytes tracks a model: BF-type ignored; accepted NSS (<= capa_nss) becomes rx_nss; op_mode_bw from the width bits; bandwidth recomputed after that; returned RC bits == what really changed; cfg80211 notified once iff changed with matching fields; wrapper updates rate control and min chandef iff changed"
+kind = "model"
+contract = "ieee80211-vht.h enum ieee80211_vht_opmode_bits; sta_info.h:483-484, :512; mac80211.h:2641, :4010"
+would_catch = "NSS off by one, NSS above capability accepted, bandwidth computed before op_mode_bw is updated, change not reported to rate control"
+build_confidence = "high"
+expected = "green"
+notes = "ieee80211_sta_current_bw is a stand-in (min(usable, op_mode_bw)); bandwidth values are the stand-in's"
+
+[[test]]
+file = "test_opmode_nss_reinit.c"
+targets = ["__ieee80211_vht_handle_opmode", "ieee80211_vht_handle_opmode"]
+property = "after a notification announcing k streams is handled, rx_nss == k, also when the station's capabilities were re-applied in between (rx_nss reset to capa_nss, op_mode_nss still k) and the peer repeats the same k"
+kind = "contract"
+contract = "include/net/mac80211.h:2641 (@rx_nss); sta_info.h:483 (@op_mode_nss); cfg.c:2730-2752"
+would_catch = "vht.c:356 compares the announced NSS with op_mode_nss instead of the rx_nss in force, so the repeated announcement is skipped and rx_nss stays at the full capability"
+build_confidence = "high"
+expected = "red?"
+notes = "step (3) of the sequence stands in for sta_info.c:3637-3638 (two assignments done by the test, not kernel code run here); if that stand-in is wrong the red is an artifact"
+
+[[test]]
+file = "test_mu_groups.c"
+targets = ["ieee80211_process_mu_groups", "ieee80211_update_mu_groups"]
+property = "a Group ID Management frame updates the link's MU group data only for the MU-MIMO owner, stores both arrays from the frame and notifies the driver exactly when either differs; ieee80211_update_mu_groups stores exactly 8 + 16 bytes on the requested link without notifying"
+kind = "contract"
+contract = "include/net/mac80211.h:529-539, :741, :7584-7594; iface.c:1750 after rx.c:3744"
+would_catch = "change detected on one array only, the two lengths swapped (ASan), non-owner accepting group data, notification for an unchanged frame"
+build_confidence = "high"
+expected = "green"
+notes = "frame is a heap block ending exactly at the end of vht_group_notif; shim ieee80211_mgmt keeps the real offsets of the members it has"
+
+[[suspect]]
+where = "net/mac80211/vht.c:193-205"
+why = "the Supported Channel Width Set is a number (1 = 160 MHz, 2 = 160 and 80+80 MHz) but the 160-only case intersects by bit: cap_info & IEEE80211_VHT_CAP_SUPP_CHAN_WIDTH_160MHZ is 0 for a peer announcing value 2 (0x8), so a 160-only device records a 160 + 80+80 peer as 80 MHz (sta_info.c:3729 then returns RX_BW_80 unless ext NSS BW is set)"
+test = "test_sta_vht_cap_width.c"
+confidence = "medium"
+
+[[suspect]]
+where = "net/mac80211/vht.c:356 (with net/mac80211/sta_info.c:3637-3638)"
+why = "ieee80211_sta_init_nss_bw_capa sets rx_nss = capa_nss without looking at op_mode_nss, and it runs on every station update that carries a change (cfg.c:2582-2591, :2730); __ieee80211_vht_handle_opmode then skips a notification whose NSS equals op_mode_nss, so a repeated announcement (cfg.c:2752, or the peer's next action frame) cannot bring rx_nss back down: we keep transmitting with more streams than the peer said it receives"
+test = "test_opmode_nss_reinit.c"
+confidence = "medium"
+
+[[suspect]]
+where = "net/mac80211/vht.c:40-55 (with net/mac80211/main.c:785)"
+why = "mac80211_vht_capa_mod_mask advertises IEEE80211_VHT_CAP_RXSTBC_MASK as overridable, but ieee80211_apply_vhtcap_overrides has no Rx STBC handling (the HT twin does, ht.c:112): a user asking for fewer Rx STBC streams is accepted by cfg80211 and silently ignored"
+test = "test_vhtcap_overrides_rxstbc.c"
+confidence = "low"
+
+[[skipped]]
+what = "WARN paths: ieee80211_vht_cap_ie_to_sta_vht_cap on NL80211_IFTYPE_NAN_DATA (vht.c:137), __ieee80211_vht_handle_opmode with no link (vht.c:345), ieee80211_update_mu_groups without link_conf or ownership (vht.c:444)"
+why = "documented caller errors; the generators never produce them and the shim turns a WARN into a test failure"
+
+[[skipped]]
+what = "frame-length safety of ieee80211_process_mu_groups / the opmode action frame"
+why = "the length checks are in net/mac80211/rx.c:3739-3744, not in vht.c; the test only gives the function the minimum frame rx.c lets through"
+
+[[skipped]]
+what = "real ieee80211_sta_current_bw, ieee80211_sta_recalc_aggregates, rate_control_rate_update, ieee80211_recalc_min_chandef, cfg80211_sta_opmode_change_notify"
+why = "live in sta_info.c, rate.c, chan.c and cfg80211 and need live kernel objects; replaced by recording stubs (common.h), so bandwidth values after an opmode notification are the stub's"
+
+[[skipped]]
+what = "the rx_mcs_map == 0xFFFF exit (vht.c:296-302) leaving cap and vht_mcs populated with vht_supported false, and the reserved Maximum MPDU Length value 3 being treated as 'at least ours'"
+why = "no contract sentence says which behaviour is right; noted for the reviewer, only the weaker properties (vht_supported value, limit never above ours) are asserted"
+
+[review]
+agent = "R3-03"
+started = "2026-11-30T18:31"
+finished = "2026-11-30T18:42"
+build_fixes = []
+property_fixes = []
+removed = []
+added = []
+build_confidence = "high"        # the module as a whole; nothing was compiled
+# What was read, with no change needed:
+# - include chain end to end: shim/ first, then tools/include (types.h,
+#   compiler.h, kernel.h, bitfield.h, bitfield-fix-width.h, asm/bug.h,
+#   export.h), then the system for asm/types.h, asm/posix_types.h,
+#   asm/byteorder.h -> linux/byteorder/little_endian.h -> linux/swab.h (all
+#   present); nothing in the repo root or tools/include shadows a libc header
+# - ieee80211_i.h:11 and rate.h:9 open with the guards common.h pre-defines
+#   and have nothing outside them
+# - every identifier vht.c uses has one definition on the path: struct fields
+#   in the shims, min_t / cpu_to_le* / le*_to_cpu in tools kernel.h,
+#   le32_get_bits in bitfield-fix-width.h:136, GFP_KERNEL / gfp_t in tools
+#   types.h, EXPORT_SYMBOL_GPL in tools export.h, NL80211_IFTYPE_NAN_DATA /
+#   NL80211_VHT_NSS_MAX / NUM_NL80211_BANDS in the uapi nl80211.h
+# - stub definitions in common.h match the shim prototypes; each test is one
+#   translation unit with one main
+# - hegel-c calls against hegel_c.h (hegel_draw_int / _u64 / _bool / _bytes,
+#   hegel_run_test_n, hegel_note, hegel_health_fail, hegel_fail_with_origin);
+#   comparison-assert operands are u8 / u16 / u32 / u64 / bool / int / enum
+# - gcc 14 hard errors (implicit declaration, int-conversion, incompatible
+#   pointer types): none found
+# - oracles re-derived from vht.c for the nine expected-green tests (flag
+#   pairing table, crossed MCS min, MPDU min incl. the reserved value, gating
+#   conditions, opmode model incl. the op_mode_nss / rx_nss invariant it
+#   relies on, override min for fully masked subfields, never-grows for
+#   partial masks): no mismatch
+# - test_sta_vht_cap_gating.c fills vht_supported (a bool) with 0xA5:
+#   vht.c:128 memsets it before any load, so UBSan's bool check stays quiet
+#
+# Suspects, none refuted:
+# - vht.c:193-205 holds: ours 0x4 (160) with peer 0x8 (160 and 80+80) stores
+#   width 0; sta_info.c:3727-3741 then gives RX_BW_80 unless ext NSS BW bits
+#   survive.  test_sta_vht_cap_width.c is red exactly at (ours 1, peer 2);
+#   the other eight pairs match min().
+# - vht.c:356 with sta_info.c:3637-3638 holds: cfg.c:2582-2591 counts
+#   opmode_notif_used as a change, cfg.c:2730 sets rx_nss = capa_nss, and
+#   cfg.c:2752 hands the same opmode byte to vht.c:356, which skips it because
+#   op_mode_nss still equals it.  Step (3) of test_opmode_nss_reinit.c is the
+#   two assignments of sta_info.c:3637-3638 (non-S1G path), nothing more.
+# - vht.c:40-55 with main.c:785 holds as a reading (Rx STBC is in the mod
+#   mask and never applied); stays low: the fix may be to drop the mask bit.
+open_risks = [
+  "le32_get_bits (vht.c:311) is always_inline and needs the optimizer to fold away __bad_mask() (error attribute): fine at the Makefile's -O1, a compile error if the night run overrides CFLAGS with -O0",
+  "the three -DKERNEL_*='\"path\"' macros break if REPO_ROOT or KERNEL contains a space or a quote",
+  "the two expected-red tests on vht.c:193 and vht.c:356 are red on the first matching case, by reading; test_opmode_nss_reinit.c depends on its stand-in for ieee80211_sta_init_nss_bw_capa staying true to sta_info.c",
+  "test_sta_vht_cap_gating.c asserts that a station losing VHT keeps its old max_amsdu_len: that is today's code (vht.c:128-155), not a documented promise",
+]

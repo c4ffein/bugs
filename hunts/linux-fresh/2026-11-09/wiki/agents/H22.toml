@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H22"
+parent = "lead"
+started = "2026-11-09T20:03"
+finished = "2026-11-09T20:33"
+status = "done"
+rule_notes = "20:10: an accidental `python3 -` with empty stdin was run once (no input, no output, nothing executed); not repeated."
+
+[[pick]]
+draw = ["Documentation/usb", "arch/mips/jazz", "drivers/bus", "tools/testing/selftests/kcmp", "arch/parisc/math-emu"]
+chosen = "arch/mips/jazz"
+skipped = [{ path = "Documentation/usb", why = "only usbdevfs-drop-permissions.c, an example program issuing ioctls to a real USB device file; no logic to test in userspace" }]
+
+[[pick]]
+draw = ["drivers/reset", "drivers/gpu/drm/amd/display/dc/hubbub/dcn20", "drivers/net/ethernet/mellanox/mlx5/core", "drivers/iio/dummy", "drivers/gpu/drm/amd/display/dc/resource/dcn60"]
+chosen = "drivers/reset"
+skipped = []
+
+[[pick]]
+draw = ["drivers/net/ethernet/qualcomm", "drivers/pinctrl/spacemit", "drivers/gpu/drm/amd/display/dc/mpc/dcn60", "net/unix", "fs/hfsplus"]
+chosen = "drivers/net/ethernet/qualcomm"
+skipped = []
+
+[summary]
+modules = ["arch/mips/jazz", "drivers/reset", "drivers/net/ethernet/qualcomm"]
+tests = 18
+spawned = "none"

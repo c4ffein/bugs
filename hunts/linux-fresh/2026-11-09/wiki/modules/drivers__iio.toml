@@ -1,0 +1,339 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/iio"
+slug = "drivers__iio"
+agent = "H20"
+claimed_at = "2026-11-09T20:02"
+draw = ["lib/raid/raid6/loongarch", "drivers/gpu/drm/nouveau/nvkm/engine/msvld", "drivers/iio", "drivers/dma/amd/ae4dma", "tools/testing/selftests/intel_pstate"]
+draw_rank = 3
+kernel = "v7.4-rc2"
+summary = "The IIO core (top-level drivers/iio files): sysfs value formatting and parsing, channel attribute naming, the in-kernel consumer API (inkern.c: channel maps, raw->processed conversion), and the gain-time-scale helper light sensors use. Buffers, triggers, events and configfs glue are the rest."
+include_strategy = "include-the-.c + one shim: each test #includes the kernel .c (<drivers/iio/x.c>, <lib/kstrtox.c>) through the tree root on -idirafter; every <linux/*.h> those sources pull is shim/linux/X.h -> shim/kshim.h (libc allocators, no-op locks, inert device model, sysfs_emit_at/seq_buf/sysfs_match_string written from their kernel contracts, WARN -> hegel failure). linux/errno.h and linux/limits.h are left to the system uapi copies (glibc includes them). linux/iio/{types,events,buffer}.h forward to <include/linux/iio/...> because /usr/include/linux/iio holds same-named uapi copies; the other kernel-internal headers (iio.h, iio-opaque.h, sysfs.h, consumer.h, machine.h, iio-gts-helper.h, args.h, kstrtox.h, uapi/...) are used as-is via -idirafter $(KERNEL)/include. CONFIG_IIO_BUFFER/TRIGGER/DEBUG_FS/KUNIT off. -fwrapv (kernel is -fno-strict-overflow), UBSan without recover, -fpermissive as a safety net for GCC 14's implicit-declaration errors."
+
+[[file]]
+path = "drivers/iio/industrialio-gts-helper.c"
+functions = ["devm_iio_init_iio_gts", "iio_gts_all_avail_scales", "iio_gts_avail_scales_for_time", "iio_gts_avail_times", "iio_gts_find_sel_by_gain", "iio_gts_find_gain_by_sel", "iio_gts_get_min_gain", "iio_find_closest_gain_low", "iio_gts_find_gain_sel_for_scale_using_time", "iio_gts_find_gain_time_sel_for_scale", "iio_gts_get_total_gain", "iio_gts_get_scale", "iio_gts_total_gain_to_scale", "iio_gts_find_new_gain_sel_by_old_gain_time", "iio_gts_find_new_gain_by_old_gain_time", "iio_gts_find_new_gain_by_gain_time_min", "do_combined_scaletable", "iio_gts_build_avail_time_table"]
+loc = 1253
+
+[[file]]
+path = "include/linux/iio/events.h"
+functions = ["_IIO_EVENT_CODE", "IIO_MOD_EVENT_CODE", "IIO_UNMOD_EVENT_CODE", "IIO_DIFF_EVENT_CODE"]
+loc = 80
+
+[[test]]
+file = "test_gts_avail_tables.c"
+targets = ["devm_iio_init_iio_gts", "iio_gts_avail_times", "iio_gts_avail_scales_for_time", "iio_gts_all_avail_scales"]
+property = "the availability tables match a model: sorted distinct times as INT_PLUS_MICRO; per-time scales floor(max/(gain*mul)) for ascending gains; the combined table non-increasing and set-equal to all per-pair scales"
+kind = "model"
+bug_classes = ["wrong-result", "oob-read", "sort-order"]
+shims = ["kcalloc", "kzalloc_objs", "sort->qsort", "devm_add_action_or_reset (not run)"]
+build_confidence = "medium"
+expected = "green"
+notes = "at least one integration time (zero times crashes, see test_gts_no_time_table.c)"
+
+[[test]]
+file = "test_gts_all_scales_unique.c"
+targets = ["do_combined_scaletable", "iio_gts_all_avail_scales"]
+property = "the combined scale table lists no scale twice"
+kind = "contract"
+bug_classes = ["duplicate-entries"]
+shims = ["kcalloc", "kzalloc_objs"]
+build_confidence = "medium"
+expected = "red?"
+notes = "documented as 'all the unique scales'; fails if two gains of the LAST time table floor to the same nano-scale (large total gains against a small max_scale)"
+
+[[test]]
+file = "test_gts_no_time_table.c"
+targets = ["devm_iio_init_iio_gts", "do_combined_scaletable"]
+property = "a gain table with no integration-time table (allowed by the sanity check, handled by iio_gts_get_total_gain) is accepted or rejected without out-of-bounds access"
+kind = "robustness"
+bug_classes = ["oob-read", "null-deref"]
+shims = ["kzalloc_objs (zero-size -> ASan-visible empty block)"]
+build_confidence = "medium"
+expected = "red?"
+notes = "ASan heap-buffer-overflow (8 bytes left of a 0-byte block) at the scales[t_idx] read in do_combined_scaletable"
+
+[[test]]
+file = "test_gts_scale_roundtrip.c"
+targets = ["iio_gts_get_scale", "iio_gts_find_gain_time_sel_for_scale", "iio_gts_find_gain_by_sel", "iio_gts_find_int_time_by_sel"]
+property = "a scale reported for a supported (gain, time) pair is accepted back and maps to selectors giving the same scale; run 2 makes max_scale an exact multiple of the pair's total gain, where it must succeed with the same total gain"
+kind = "roundtrip"
+bug_classes = ["lossy-inverse", "wrong-result"]
+shims = []
+build_confidence = "medium"
+expected = "red?"
+notes = "run 1 expected red when total_gain^2 > max_scale (floor(max/floor(max/T)) != T); run 2 should be green. Uses hegel_run_test_result_n so both runs execute"
+
+[[test]]
+file = "test_gts_find_gain_model.c"
+targets = ["iio_gts_find_gain_sel_for_scale_using_time", "iio_gts_find_gain_time_sel_for_scale"]
+property = "differential vs an exact u64 model: success iff floor(max/lin) = gain*mul for a supported gain; return is 0 or -EINVAL; selectors equal the model's (first time in table order)"
+kind = "differential"
+bug_classes = ["integer-truncation", "wrong-result", "bogus-errno"]
+shims = []
+build_confidence = "medium"
+expected = "red?"
+notes = "scale mode 2 crafts max/lin = T + k*2^32 or T + 2^31 to hit the int truncation in iio_gts_get_gain"
+
+[[test]]
+file = "test_gts_new_gain_model.c"
+targets = ["iio_gts_find_new_gain_by_old_gain_time", "iio_gts_find_new_gain_sel_by_old_gain_time", "iio_gts_find_new_gain_by_gain_time_min", "iio_find_closest_gain_low"]
+property = "new-gain-for-new-time helpers match the kernel-doc model: return code, new_gain (-1 when nothing computable, floored gain otherwise), and the _min fallback (closest lower gain / minimum gain, in_range)"
+kind = "differential"
+bug_classes = ["wrong-result", "contract"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_gts_lookups.c"
+targets = ["iio_find_closest_gain_low", "iio_gts_get_min_gain", "iio_gts_find_sel_by_gain", "iio_gts_find_gain_by_sel", "iio_gts_get_total_gain", "iio_gts_get_scale", "iio_gts_total_gain_to_scale"]
+property = "lookup contracts on hand-built descriptors (unsorted, duplicates, empty tables): closest lower gain + in_range, min gain, first-match selectors, total gain (bare gain without times), scale = floor(max/T)"
+kind = "contract"
+bug_classes = ["off-by-one", "wrong-result"]
+shims = []
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_gts_init_sanity.c"
+targets = ["devm_iio_init_iio_gts", "iio_gts_sanity_check"]
+property = "init returns exactly the model's verdict (-EINVAL bad entry / both tables empty, -EOVERFLOW gain*mul > INT_MAX, else 0) and on success max_scale and every table is readable"
+kind = "contract"
+bug_classes = ["validation", "oob-read"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+notes = "excludes zero times with gains (crash case)"
+
+[[test]]
+file = "test_event_code_roundtrip.c"
+targets = ["_IIO_EVENT_CODE", "IIO_MOD_EVENT_CODE", "IIO_UNMOD_EVENT_CODE", "IIO_DIFF_EVENT_CODE", "IIO_EVENT_CODE_EXTRACT_*"]
+property = "event codes built by the kernel macros decode to the same fields with the uapi extract macros; run 1 channels <= 0x7fff, run 2 chan2 over its whole 16-bit field"
+kind = "roundtrip"
+bug_classes = ["sign-extension", "shift-overflow"]
+shims = []
+build_confidence = "high"
+expected = "red?"
+notes = "run 1 green; run 2 expected red (UBSan shift report or corrupted upper fields)"
+
+[[suspect]]
+where = "drivers/iio/industrialio-gts-helper.c:203 (do_combined_scaletable)"
+why = "t_idx = num_itime - 1 is -1 when the integration-time table is empty, which iio_gts_sanity_check() allows (only 'no gains and no times' is rejected) and iio_gts_get_total_gain() explicitly supports; memcpy(all_scales, scales[-1], ...) then reads before a zero-length allocation"
+test = "test_gts_no_time_table.c"
+
+[[suspect]]
+where = "drivers/iio/industrialio-gts-helper.c:41 (iio_gts_get_gain)"
+why = "returns div64_u64(max, scale) as int: a small scale against a large max_scale truncates the u64 quotient, giving a negative pseudo-errno (leaked by iio_gts_find_gain_sel_for_scale_using_time) or a wrapped positive gain that can match a real gain, so an unachievable scale gets accepted"
+test = "test_gts_find_gain_model.c"
+
+[[suspect]]
+where = "drivers/iio/industrialio-gts-helper.c:203-215 (do_combined_scaletable)"
+why = "the last per-time table is memcpy'd wholesale; equal floored scales inside it are never deduplicated, so scale_available can list a value twice"
+test = "test_gts_all_scales_unique.c"
+
+[[suspect]]
+where = "drivers/iio/industrialio-gts-helper.c:60 / :1086 (gain_get_scale_fraction vs iio_gts_get_scale)"
+why = "scale = floor(max/T) is not inverted by floor(max/scale) once T^2 > max, so a scale the driver advertises can be refused when written back"
+test = "test_gts_scale_roundtrip.c"
+
+[[suspect]]
+where = "include/linux/iio/events.h:31 (_IIO_EVENT_CODE)"
+why = "(((u16)chan2) << 16) is computed in int; for chan2 >= 0x8000 it overflows and sign-extends into bits 63..32 of the u64 code"
+test = "test_event_code_roundtrip.c"
+
+[[file]]
+path = "drivers/iio/industrialio-core.c"
+functions = ["iio_format_value", "__iio_format_value", "iio_format_list", "iio_format_avail_list", "iio_format_avail_range", "__iio_str_to_fixpoint", "iio_read_channel_info", "iio_write_channel_info", "__iio_chan_prefix_emit", "__iio_add_chan_devattr", "iio_device_add_channel_sysfs", "iio_free_chan_devattr_list", "iio_enum_available_read", "iio_enum_read", "iio_enum_write"]
+loc = 2288
+
+[[file]]
+path = "lib/kstrtox.c (compiled in: the real kstrtoint / kstrtoll / kstrtodec64 behind the sysfs write path)"
+functions = ["kstrtoint", "kstrtoll", "kstrtodec64"]
+loc = 545
+
+[[file]]
+path = "drivers/iio/inkern.c"
+functions = ["iio_multiply_value", "iio_convert_raw_to_processed", "iio_read_channel_processed_scale", "iio_read_channel_raw", "iio_read_channel_scale", "iio_read_max_channel_raw", "iio_read_min_channel_raw", "iio_read_avail_channel_raw", "iio_map_array_register", "iio_map_array_unregister", "iio_channel_get", "iio_channel_get_all", "iio_channel_release", "iio_channel_release_all"]
+loc = 1045
+
+[[test]]
+file = "test_core_format_value.c"
+targets = ["iio_format_value", "__iio_format_value"]
+property = "every IIO_VAL_* type prints the value an independent decimal model gives (INT_PLUS sign convention shared with iio_multiply_value, FRACTIONAL/LOG2 truncated toward zero at 9 decimals, DECIMAL64 exact), plus newline; return = length"
+kind = "differential"
+bug_classes = ["wrong-result", "sign", "truncation"]
+shims = ["sysfs_emit_at (fs/sysfs contract)", "div_s64*/int_pow/shift_right semantics"]
+build_confidence = "low"
+expected = "green"
+notes = "first build of the core.c translation unit (core.c + lib/kstrtox.c through kshim): if the build log shows errors, they are in kshim.h, shared by every test_core_*.c. val == INT_MIN left out of INT_PLUS/FRACTIONAL ('--2147483648', INT_MIN/-1)"
+
+[[test]]
+file = "test_core_sysfs_roundtrip.c"
+targets = ["iio_read_channel_info", "iio_write_channel_info", "__iio_str_to_fixpoint", "kstrtodec64", "kstrtoll", "kstrtoint"]
+property = "cat-then-echo round trip through the real sysfs show/store handlers: the value write_raw receives equals what read_raw returned, for INT, INT_PLUS_MICRO/_DB/NANO (by value), INT_64, DECIMAL64_*, CHAR, and MICRO with the default write format"
+kind = "roundtrip"
+bug_classes = ["parse/format mismatch", "precision loss"]
+shims = ["fake iio_dev (read_raw/write_raw/write_raw_get_fmt scripted)"]
+build_confidence = "low"
+expected = "green"
+notes = "DECIMAL64 write via kstrtodec64 is new code"
+
+[[test]]
+file = "test_core_fixpoint_parse.c"
+targets = ["__iio_str_to_fixpoint"]
+property = "well-formed decimals parse to the model (integer part, truncated fraction, sign on integer or on fract when integer is 0, dB suffix, trailing newline); run 2: a success implies the integer part fits in int"
+kind = "model"
+bug_classes = ["integer-overflow", "silent-wrap"]
+shims = []
+build_confidence = "low"
+expected = "red?"
+notes = "run 1 green expected; run 2 expected red (integer part accumulated in int without range check)"
+
+[[test]]
+file = "test_core_fixpoint_nodigits.c"
+targets = ["iio_write_channel_info", "__iio_str_to_fixpoint"]
+property = "a write holding no digits ('\\n', '-', '.', '+.', ' dB') is rejected and never reaches write_raw, for every write format"
+kind = "contract"
+bug_classes = ["input-validation"]
+shims = ["fake iio_dev"]
+build_confidence = "low"
+expected = "red?"
+notes = "INT/INT_64/DECIMAL64 reject via kstrto*; the INT_PLUS_* parser returns 0 with value 0"
+
+[[test]]
+file = "test_core_format_list.c"
+targets = ["iio_format_avail_list", "iio_format_avail_range", "iio_format_list"]
+property = "available lists/ranges print exactly the space-separated model text with [] / newline; when the text exceeds PAGE_SIZE the result is -EFBIG or the full text, never a silently cut list"
+kind = "model"
+bug_classes = ["silent-truncation", "dead-error-path"]
+shims = ["sysfs_emit_at clamps like vscnprintf"]
+build_confidence = "low"
+expected = "red?"
+notes = "run 1 (short lists) green expected; run 2 (100..1200 values) expected red: the -EFBIG checks cannot fire because sysfs_emit_at never lets len reach PAGE_SIZE"
+
+[[test]]
+file = "test_core_chan_prefix.c"
+targets = ["__iio_chan_prefix_emit", "iio_chan_type_name_spec", "iio_modifier_names", "iio_chan_info_postfix"]
+property = "the attribute name prefix matches the ABI model per shared_by (index, differential, modifier, extend_name), -EINVAL for bad differential channels, -EOVERFLOW iff the name does not fit; every channel type, modifier and info enum value is named"
+kind = "model"
+bug_classes = ["off-by-one", "missing-table-entry"]
+shims = ["seq_buf (lib/seq_buf.c contract)"]
+build_confidence = "low"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_core_channel_attrs.c"
+targets = ["iio_device_add_channel_sysfs", "iio_device_add_info_mask_type", "iio_device_add_info_mask_type_avail", "__iio_add_chan_devattr", "__iio_device_attr_init", "iio_free_chan_devattr_list"]
+property = "for random channel sets (shared types, differential, modifiers, extend_name, parents, ext_info), each call returns the model's attribute count or error (-EINVAL bit >= 32, -EBUSY separate duplicate, prefix errors) and the final attribute list has the model's names and modes"
+kind = "model"
+bug_classes = ["duplicate-attributes", "wrong-count", "leak"]
+shims = ["kasprintf/kstrdup -> libc", "list_head"]
+build_confidence = "low"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_core_enum.c"
+targets = ["iio_enum_available_read", "iio_enum_read", "iio_enum_write"]
+property = "enum helpers on item tables with holes: available list of named items with final newline, read of get()'s index (-EINVAL for holes/out of range), write maps a matching item (trailing newline allowed) to set(); run 2: num_items > 0 with every item NULL must not write outside the buffer"
+kind = "model"
+bug_classes = ["oob-write"]
+shims = ["__sysfs_match_string/sysfs_streq (lib/string.c contract)"]
+build_confidence = "low"
+expected = "red?"
+notes = "run 1 green expected; run 2 expected red (buf[len - 1] with len == 0). Low practical reach: needs an all-NULL item table"
+
+[[test]]
+file = "test_inkern_multiply.c"
+targets = ["iio_multiply_value"]
+property = "result equals exact 128-bit m*value (toward zero; LOG2 floored as KUnit pins) whenever it fits in int; run 2 lets the multiplier reach 2^40"
+kind = "differential"
+bug_classes = ["s64-overflow"]
+shims = []
+build_confidence = "low"
+expected = "red?"
+notes = "run 1 green; run 2 expected red via FRACTIONAL_LOG2 (multiplier * val formed in s64 before >> val2). First build of the inkern.c translation unit"
+
+[[test]]
+file = "test_inkern_raw_to_processed.c"
+targets = ["iio_convert_raw_to_processed", "iio_read_channel_processed_scale", "iio_read_channel_scale", "iio_read_channel_raw"]
+property = "raw->processed conversion matches the model (offset by type, scale through iio_multiply_value or plain consumer scale, -EINVAL for unknown types), PROCESSED preferred over RAW, plain reads honour the info bits"
+kind = "model"
+bug_classes = ["wrong-result", "error-propagation"]
+shims = ["fake provider (scripted read_raw)"]
+build_confidence = "low"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_inkern_minmax.c"
+targets = ["iio_read_max_channel_raw", "iio_read_min_channel_raw", "iio_read_avail_channel_raw"]
+property = "min/max of RAW from read_avail lists and ranges match the model, with the documented -EINVAL cases"
+kind = "model"
+bug_classes = ["wrong-index", "error-propagation"]
+shims = ["fake provider (scripted read_avail)"]
+build_confidence = "low"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_inkern_channel_map.c"
+targets = ["iio_map_array_register", "iio_map_array_unregister", "iio_channel_get", "iio_channel_get_all", "iio_channel_release", "iio_channel_release_all"]
+property = "random register/unregister/get/get_all sequences match an array model of the board-file map list (first match, label lookup, -ENODEV/-EINVAL, NULL-terminated get_all with consumer_data); run 2 adds maps with no consumer_channel and requires no crash"
+kind = "model"
+bug_classes = ["null-deref", "wrong-match"]
+shims = ["no firmware nodes (fwnode_* stubs return -ENOENT/-EINVAL)"]
+build_confidence = "low"
+expected = "red?"
+notes = "run 1 green expected; run 2 expected red (strcmp on a NULL consumer_channel; sun4i-gpadc-iio.c registers such a map)"
+
+[[suspect]]
+where = "drivers/iio/industrialio-core.c:1030 (__iio_str_to_fixpoint)"
+why = "the integer part accumulates in an int with no range check: '4294967297.5' silently becomes 1.5 and the write succeeds; kstrtoint returns -ERANGE for the same input on IIO_VAL_INT attributes"
+test = "test_core_fixpoint_parse.c"
+
+[[suspect]]
+where = "drivers/iio/industrialio-core.c:1008-1076 (__iio_str_to_fixpoint)"
+why = "accepts strings without any digit ('\\n', '-', '.', ' dB') as 0, so 'echo > in_X_scale' writes 0 to a fixed-point attribute"
+test = "test_core_fixpoint_nodigits.c"
+
+[[suspect]]
+where = "drivers/iio/industrialio-core.c:926,931 (iio_format_list)"
+why = "the -EFBIG checks compare len against PAGE_SIZE, but sysfs_emit_at() clamps every write to the space left, so len never reaches PAGE_SIZE: an over-long available list is cut silently and loses its closing ']' and newline"
+test = "test_core_format_list.c"
+
+[[suspect]]
+where = "drivers/iio/industrialio-core.c:622 (iio_enum_available_read)"
+why = "when num_items > 0 but every item is NULL, len stays 0 and buf[len - 1] writes before the buffer"
+test = "test_core_enum.c"
+
+[[suspect]]
+where = "drivers/iio/inkern.c:337 (iio_channel_get_sys)"
+why = "strcmp(channel_name, map->consumer_channel) without a NULL check; maps with a NULL consumer_channel exist (sun4i-gpadc-iio.c), so a named lookup that reaches one dereferences NULL"
+test = "test_inkern_channel_map.c"
+
+[[suspect]]
+where = "drivers/iio/inkern.c:630 (iio_multiply_value, FRACTIONAL_LOG2)"
+why = "(multiplier * val) is formed in s64 before >> val2, so it can wrap although the shifted result fits in int (large raw * consumer scale with a wide scale numerator)"
+test = "test_inkern_multiply.c"
+
+[[skipped]]
+what = "drivers/iio/industrialio-buffer.c"
+why = "scan-mask / demux logic is interesting but the file needs dma-buf, dma-fence, dma-resv, anon inodes and poll/wait plumbing; not shimmed this session"
+
+[[skipped]]
+what = "drivers/iio/industrialio-event.c, industrialio-trigger.c, industrialio-triggered-event.c"
+why = "kfifo / irq / poll-func plumbing, little pure logic; the event-code macros are covered by test_event_code_roundtrip.c"
+
+[[skipped]]
+what = "drivers/iio/industrialio-backend.c, industrialio-acpi.c, industrialio-configfs.c, industrialio-sw-device.c, industrialio-sw-trigger.c"
+why = "firmware / configfs / registration glue"
+
+[[skipped]]
+what = "industrialio-core.c: iio_device_alloc/__iio_device_register/ioctl/chrdev paths, iio_get_time_ns, mount matrix"
+why = "device-model and clock glue (stubs only); the attribute-building logic they call is tested directly"

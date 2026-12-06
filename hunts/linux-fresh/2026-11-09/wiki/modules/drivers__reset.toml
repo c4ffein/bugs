@@ -1,0 +1,139 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/reset"
+slug = "drivers__reset"
+agent = "H22"
+claimed_at = "2026-11-09T20:12"
+draw = ["drivers/reset", "drivers/gpu/drm/amd/display/dc/hubbub/dcn20", "drivers/net/ethernet/mellanox/mlx5/core", "drivers/iio/dummy", "drivers/gpu/drm/amd/display/dc/resource/dcn60"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "The reset controller framework (core.c: controller registration, consumer lookup by fwnode, shared / exclusive / released handles with refcounted deassert and trigger counts, arrays, bulk ops, devm) and ~50 SoC reset drivers; tested: core.c and the generic reset-simple.c register driver."
+include_strategy = "include-the-.c + shim: reset_harness.h #includes drivers/reset/core.c and drivers/reset/reset-simple.c into one TU; shim/linux/*.h forward to shim/reset_shim.h (lists, kref, atomics, mutex/srcu with held-tracking, cleanup.h guard/scoped_guard as real cleanup scopes, counted allocations with failure injection, fake fwnode 'resets'/'reset-names', devres); shim/linux/reset.h, reset-controller.h, reset/reset-simple.h forward to the real headers via -I$(KERNEL). CONFIG_RESET_GPIO and CONFIG_ACPI off. No shim for linux/errno.h on purpose (glibc's <errno.h> includes it; the system uapi one supplies E*, the shim adds ENOTSUPP / EPROBE_DEFER)."
+
+[[file]]
+path = "drivers/reset/core.c"
+functions = ["reset_controller_register", "reset_controller_unregister", "devm_reset_controller_register", "reset_control_reset", "reset_control_rearm", "reset_control_assert", "reset_control_deassert", "reset_control_status", "reset_control_acquire", "reset_control_release", "reset_control_bulk_*", "reset_control_array_*", "__reset_control_get_internal", "reset_control_put_internal", "__fwnode_reset_control_get", "__reset_control_get", "__reset_control_bulk_get", "reset_control_put", "__devm_reset_control_get", "__devm_reset_control_bulk_get", "__device_reset", "fwnode_reset_control_array_get", "devm_reset_control_array_get", "reset_control_get_count"]
+loc = 1606
+
+[[file]]
+path = "drivers/reset/reset-simple.c"
+functions = ["reset_simple_update", "reset_simple_assert", "reset_simple_deassert", "reset_simple_reset", "reset_simple_status", "reset_simple_probe"]
+loc = 207
+
+[[test]]
+file = "test_reset_shared_model.c"
+targets = ["reset_control_deassert", "reset_control_assert", "reset_control_status", "reset_control_array_deassert", "reset_control_array_assert", "__reset_control_get_internal"]
+property = "stateful, 3 consumers x 3 shared lines + shared arrays, ops never fail: deassert returning 0 means the line is deasserted; a line is deasserted iff some consumer holds a deassert (asserted again when all are done); one hw call per 0<->1 transition; deassert_count == model; status == hw; one shared handle per line; no WARN"
+kind = "model"
+bug_classes = ["refcount", "state-machine"]
+shims = ["fake controller ops", "fake fwnode resets", "mutex/srcu held tracking"]
+build_confidence = "low"
+expected = "green"
+notes = "large shim (reset_shim.h); first build may need small type fixes in the shim, not in the tests"
+
+[[test]]
+file = "test_reset_shared_deassert_fail.c"
+targets = ["reset_control_deassert", "reset_control_array_deassert"]
+property = "same machine with .deassert failing 1 call in 3: a failed shared deassert must leave no trace, so a later successful deassert by another consumer really deasserts the line, and the line is asserted again when all balanced users are done"
+kind = "contract"
+bug_classes = ["error-path", "refcount-leak"]
+shims = ["failure injection drawn inside the fake .deassert"]
+build_confidence = "low"
+expected = "red?"
+
+[[test]]
+file = "test_reset_exclusive_model.c"
+targets = ["reset_control_acquire", "reset_control_release", "reset_control_assert", "reset_control_deassert", "reset_control_reset", "reset_control_rearm", "reset_control_status", "reset_control_bulk_acquire", "reset_control_bulk_release", "__reset_control_get_internal", "reset_control_put"]
+property = "stateful, 3 consumers x 2 lines of EXCLUSIVE_RELEASED handles: acquire is -EBUSY iff another handle of the line is acquired; <=1 acquired per line; ops on acquired handles reach hw, on released ones -EPERM without hw (assert/deassert WARN by design); put/re-get; EXCLUSIVE get on a held line -EBUSY; bulk_acquire from all-released succeeds iff lines free and leaves all released on failure"
+kind = "model"
+bug_classes = ["exclusivity", "state-machine"]
+shims = ["fake controller ops", "WARN counter"]
+build_confidence = "low"
+expected = "green"
+
+[[test]]
+file = "test_reset_trigger_shared.c"
+targets = ["reset_control_reset", "reset_control_rearm", "reset_control_deassert", "reset_control_assert"]
+property = "stateful, 3 consumers of one shared line, .reset failing 1 in 4: the hw is pulsed exactly once per 0->1 of outstanding successful resets; a failed pulse leaves the line untriggered; later callers get 0 without hw; balanced rearm re-arms; (de)assert while triggered is refused with -EINVAL and changes nothing; triggered_count == model"
+kind = "model"
+bug_classes = ["refcount", "error-path"]
+shims = ["failure injection in fake .reset"]
+build_confidence = "low"
+expected = "green"
+
+[[test]]
+file = "test_reset_bulk.c"
+targets = ["reset_control_bulk_assert", "reset_control_bulk_deassert", "reset_control_bulk_reset", "reset_control_bulk_acquire"]
+property = "run 1: exclusive lines with ops failing 1 in 3: failed bulk_assert leaves every line deasserted, failed bulk_deassert every line asserted (kernel-doc rollback), bulk_reset pulses exactly the entries before the failing one; NULL entries are no-ops. Run 2: a failing bulk_acquire leaves each handle's acquired flag as it was before the call, including handles the caller had already acquired"
+kind = "contract"
+bug_classes = ["error-path", "rollback"]
+shims = ["failure injection", "second consumer as holder"]
+build_confidence = "low"
+expected = "red?"
+notes = "run 1 expected green; run 2 expected red (see suspect on reset_control_bulk_acquire)"
+
+[[test]]
+file = "test_reset_lifecycle.c"
+targets = ["__reset_control_get", "__fwnode_reset_control_get", "__reset_control_get_internal", "__devm_reset_control_get", "reset_control_put", "reset_controller_unregister", "reset_control_put_internal"]
+property = "run 1: drawn get/put/devm sequences obey the sharing rules (-EBUSY conflicts, one shared handle per line, new released handles), lookup errors (-ENOENT / NULL optional / -EINVAL bad line / -EINVAL wrong cell count / -EPROBE_DEFER), *_DEASSERTED devm gets deassert and their release asserts, and after everything is put and unregistered no allocation, fwnode, device or module reference is left. Run 2: after unregistering with handles held, every op returns -ENODEV without ops calls, and putting the handles frees them"
+kind = "model"
+bug_classes = ["memory-leak", "refcount", "lookup"]
+shims = ["counted kzalloc", "fwnode/device/module ref counters", "devres list"]
+build_confidence = "low"
+expected = "red?"
+notes = "run 1 expected green; run 2 expected red (leak: shim_live_allocs > 0)"
+
+[[test]]
+file = "test_reset_array.c"
+targets = ["reset_control_get_count", "fwnode_reset_control_array_get", "reset_control_array_*", "reset_control_put", "__device_reset"]
+property = "get_count == number of resets (-ENOENT for 0); array get fails cleanly (no allocation/ref left) on injected kzalloc or module failure and on a repeated EXCLUSIVE line; on success array deassert/assert/reset/status/acquire act on every element (failed acquire leaves all released); put frees all; __device_reset pulses the first line once"
+kind = "contract"
+bug_classes = ["error-path", "memory-leak", "refcount"]
+shims = ["shim_alloc_fail_at", "shim_module_get_ok"]
+build_confidence = "low"
+expected = "green"
+
+[[test]]
+file = "test_reset_simple.c"
+targets = ["reset_simple_probe", "reset_simple_assert", "reset_simple_deassert", "reset_simple_status", "reset_simple_reset"]
+property = "probed for every dt id on an exact-size register buffer: nr_resets = devdata or size*8; assert/deassert flip exactly bit id%32 of word id/32 (active_low inverts); status follows status_active_low; reset is -ENOTSUPP; consumer API reaches the same bits; lines >= nr_resets -EINVAL; devres release unregisters. Run 2 lets the resource size be any byte count"
+kind = "model"
+bug_classes = ["bit-math", "oob-access"]
+shims = ["readl/writel on malloc buffer", "of_device_get_match_data hook", "devm_platform_get_and_ioremap_resource hook"]
+build_confidence = "low"
+expected = "red?"
+notes = "run 1 expected green; run 2 expected red only for sizes not a multiple of 4 (ASan)"
+
+[[suspect]]
+where = "drivers/reset/core.c:612-632 (reset_control_deassert, shared)"
+why = "deassert_count is incremented before rcdev->ops->deassert and not decremented when it fails (reset_control_reset does atomic_dec of triggered_count on failure). The caller sees an error and will not assert, so the count stays high: the next consumer's deassert returns 0 without touching the hardware, breaking 'After calling this function, the reset is guaranteed to be deasserted', and the line is never asserted again"
+test = "test_reset_shared_deassert_fail.c"
+
+[[suspect]]
+where = "drivers/reset/core.c:320 (reset_control_array_deassert rollback)"
+why = "while (i--) assert(rstc[i]) skips the failing element; for shared elements its incremented deassert_count is never given back (reset_control_bulk_deassert's rollback does include the failing element)"
+test = "test_reset_shared_deassert_fail.c"
+
+[[suspect]]
+where = "drivers/reset/core.c:779 (reset_control_bulk_acquire rollback; also reset_control_array_acquire:339)"
+why = "on failure releases every earlier entry, including entries the caller had acquired before the call (acquire is idempotent), so a failed bulk_acquire silently drops exclusive access the caller still believes it holds"
+test = "test_reset_bulk.c"
+
+[[suspect]]
+where = "drivers/reset/core.c:914-918 (reset_control_put_internal)"
+why = "after reset_controller_unregister has numbed a handle (rcdev = NULL), put returns early ('Already released') without kref_put, so the reset_control and its srcu_struct are never freed; unregister's comment says the handles are left for consumers to put"
+test = "test_reset_lifecycle.c"
+
+[[suspect]]
+where = "drivers/reset/reset-simple.c:183 (reset_simple_probe nr_resets)"
+why = "nr_resets = resource_size * 8 while accesses are 32-bit words: with a reg size that is not a multiple of 4 the last bank's readl/writel goes past the resource (low severity, needs an odd DT reg size)"
+test = "test_reset_simple.c"
+
+[[skipped]]
+what = "drivers/reset/core.c: __reset_add_reset_gpio_device, reset_create_gpio_aux_device, reset_gpio_add_devlink"
+why = "reset-gpio fallback needs GPIO, software nodes and the auxiliary bus; compiled with CONFIG_RESET_GPIO off (stubs), not exercised"
+
+[[skipped]]
+what = "drivers/reset/reset-*.c (other SoC drivers), amlogic/, hisilicon/, spacemit/, starfive/, sti/, tegra/"
+why = "register / regmap / firmware glue specific to one SoC each; reset-simple.c is the shared generic one; time went to core.c"

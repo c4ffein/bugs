@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H01.a"
+parent = "H01"
+started = "2026-11-09T19:35"
+finished = "2026-11-09T19:39"
+modules = ["drivers/usb/usbip (stub_*.c)"]
+status = "stopped early"
+why = "Stopped during the reading phase, before any test or shim file was written. No tests, no shim/stub/ directory and no claim files were created."

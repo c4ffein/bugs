@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H14"
+parent = "lead"
+started = "2026-11-09T19:31"
+finished = "2026-11-09T20:04"
+status = "done"
+
+[[takeover]]
+module = "drivers/media/test-drivers/visl"
+from = "H03"
+note = "H03 claimed it (19:21) and left only a shim layer; H14 reviewed and extended the shims and wrote all tests, harnesses, Makefile and the module wiki."
+
+[[pick]]
+draw = ["drivers/scsi/mpi3mr", "drivers/clk", "drivers/media/platform/xilinx", "drivers/phy/samsung", "drivers/thermal/mediatek"]
+chosen = "drivers/scsi/mpi3mr"
+skipped = []
+released = "2026-11-09T20:00: claim deleted, no tests written. Delegated to H14.c, which stopped before writing anything (its reply: a response of its was blocked by a safety classifier). The module is back in the pool."
+
+[[pick]]
+draw = ["drivers/scsi/mpi3mr", "drivers/clk", "drivers/media/platform/xilinx", "drivers/phy/samsung", "drivers/thermal/mediatek"]
+chosen = "drivers/clk"
+skipped = []
+note = "second module taken from the same draw, next free candidate in printed order"
+
+[[spawned]]
+id = "H14.a"
+brief = "drivers/clk: clk-divider.c and clk-fractional-divider.c (test_div_*, shim_div/)"
+modules = ["drivers/clk"]
+
+[[spawned]]
+id = "H14.b"
+brief = "drivers/clk: rate math of top-level chip drivers (test_drv_*, shim_drv/)"
+modules = ["drivers/clk"]
+
+[[spawned]]
+id = "H14.c"
+brief = "drivers/scsi/mpi3mr, whole module incl. its module wiki"
+modules = ["drivers/scsi/mpi3mr"]
+outcome = "stopped early, wrote no files; claim released by H14"
+
+[[module]]
+slug = "drivers__media__test-drivers__visl"
+tests = 17
+author = "H14 (over H03's shims)"
+
+[[module]]
+slug = "drivers__clk"
+tests = 31
+author = "H14 (6 test_core_*), H14.a (13 test_div_*), H14.b (12 test_drv_*)"
+
+[[not_done]]
+what = "a third fresh module"
+why = "mpi3mr went back to the pool when H14.c stopped, and all three sub-agent slots were used. drivers/media/platform/xilinx (next in the draw) was not claimed; its __xvip_dma_try_format (u32 overflow in width * bpp) needs dmaengine/media-pipeline shims that did not fit in the time left."

@@ -1,0 +1,246 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "fs/smb/server/smb_common.c"
+slug = "fs__smb__server__smb_common"
+agent = "W3-01"
+status = "written"
+started = "2026-11-30T18:09"
+finished = "2026-11-30T18:44"
+kernel = "v7.4-rc2"
+summary = "ksmbd's protocol-independent helpers: dialect negotiation for the first PDU of a connection (SMB1 multi-protocol negotiate and SMB2 NEGOTIATE), the SMB1 stub server, 8.3 short-name mangling, the '.' / '..' entries of a directory enumeration, the share-mode check on open, fsuid/fsgid override, and the generic-access mapping. The negotiate parsers run before authentication on bytes straight from the socket."
+contract_sources = [
+  "fs/smb/server/smb_common.c kernel-doc (148-155, 189-194, 521-528) and comments (170-176, 627-634, 731-734)",
+  "fs/smb/server/smb_common.h, fs/smb/common/{smb1pdu,smb2pdu,smbglob,fscc}.h (wire structures, used as they are)",
+  "MS-SMB2 2.2.3, 2.2.13, 3.3.5.3.1, 3.3.5.4, 3.3.5.18; MS-CIFS 2.2.3.1, 2.2.4.52; MS-FSA 2.1.5.1.2.2; MS-FSCC 2.1.5.2.1",
+  "callers: connection.c:698-812 (buffer and minimum sizes), server.c:124-138,239-251,407 (dispatch order), smb2misc.c:571, smb2pdu.c:4854,5147-5182,6699-6770,7311-7317,11477, oplock.c:1981, transport_ipc.c:377-386, vfs_cache.c:406-431",
+]
+include_strategy = "tools/include + shim/ksmbd_shim.h + shim/linux/user_namespace.h; common.h #includes $(KERNEL)/lib/ctype.c and $(KERNEL)/fs/smb/server/smb_common.c by -D path macros. smb_common.c opens its real sibling headers by quoted include: smb_common.h, misc.h and fs/smb/common/*.h are used as they are; the ksmbd-internal ones (glob.h, server.h, connection.h, ksmbd_work.h, smb2pdu.h, mgmt/*.h) are neutralised by pre-defining their include guards in ksmbd_shim.h, which declares reduced stand-ins (only the members smb_common.c touches). Functions smb_common.c calls in other files are recording stubs in common.h."
+config = "no CONFIG_* variants in the file; CONFIG_PROC_FS left undefined (misc.h then declares nothing proc-related); 64-bit little-endian (tools/include byteorder macros are identities)"
+build_risks = [
+  "shim/ksmbd_shim.h pre-defines nine include guards (__KSMBD_GLOB_H, _SMB2PDU_H, __SERVER_H__, __KSMBD_CONNECTION_H__, __KSMBD_WORK_H__, __USER_SESSION_MANAGEMENT_H__, __USER_CONFIG_MANAGEMENT_H__, __TREE_CONNECT_MANAGEMENT_H__, __SHARE_CONFIG_MANAGEMENT_H__), read from the headers; a wrong one pulls in linux/fs.h & co and loses the module",
+  "the real fs/smb/common/{smb2pdu,fscc}.h need __struct_group and __DECLARE_FLEX_ARRAY: tools/include/linux/stddef.h gets them by #include_next from the system /usr/include/linux/stddef.h (present here, 6.12 headers); struct_group_attr and __counted_by_le are defined in the shim, with #ifndef fallbacks for the rest",
+  "tools/include/linux/ctype.h macros (toupper, _L, _U, ...) must not meet glibc <ctype.h>: common.h includes hegel_c.h and all system headers first, and none of them includes <ctype.h>",
+  "GCC 14 makes incompatible pointer types and implicit declarations errors: every stub prototype in the shim was matched by hand against the kernel declaration (smb2pdu.h:385-433, vfs.h:155, unicode.h, misc.h:17, linux/cred.h, linux/dcache.h); signedness-only mismatches inside smb_common.c are -Wpointer-sign warnings (silenced, as the kernel does)",
+  "stand-in struct layouts (ksmbd_conn, ksmbd_work, ksmbd_file, ksmbd_inode, cred, group_info ...) keep upstream member names and types but not offsets; smb_common.c only uses them by name",
+  "tools/include/linux/string.h is deliberately not included (it defines strscpy as strcpy, two arguments); the shim has a three-argument strscpy with the kernel's semantics",
+  "comparison asserts on packed-struct members and on char vs character constant rely on hegel_c.h's _Generic dispatch after lvalue conversion",
+  "not a build risk, a licence-lint one: shim/ksmbd_shim.h keeps the upstream SPDX of the ksmbd headers it is reduced from (GPL-2.0-or-later); LICENSES/ has GPL-2.0-only.txt but no GPL-2.0-or-later.txt, so `make check-reuse` will ask for that text",
+]
+
+[[file]]
+path = "fs/smb/server/smb_common.c"
+functions = [
+  "ksmbd_lookup_protocol_idx", "ksmbd_verify_smb_message", "ksmbd_smb_request", "supported_protocol",
+  "next_dialect", "ksmbd_lookup_dialect_by_name", "ksmbd_lookup_dialect_by_id", "ksmbd_negotiate_smb_dialect",
+  "init_smb1_rsp_hdr", "smb1_check_user_session", "smb1_allocate_rsp_buf", "smb1_negotiate", "ksmbd_init_smb_server",
+  "ksmbd_populate_dot_dotdot_entries", "ksmbd_extract_shortname", "smb_handle_negotiate", "ksmbd_smb_negotiate_common",
+  "ksmbd_smb_check_shared_mode", "__ksmbd_override_fsids", "ksmbd_override_fsids", "ksmbd_revert_fsids",
+  "smb_map_generic_desired_access",
+]
+loc = 879
+
+[[file]]
+path = "lib/ctype.c"
+functions = ["_ctype (the table behind the kernel's toupper)"]
+loc = 38
+
+[[test]]
+file = "test_negotiate_bytes.c"
+targets = ["ksmbd_smb_request", "ksmbd_negotiate_smb_dialect", "ksmbd_lookup_dialect_by_name", "next_dialect", "ksmbd_lookup_dialect_by_id"]
+property = "for any first PDU (arbitrary bytes, sizes from the connection loop's minimum, DialectCount / ByteCount made to fit exactly or overshoot by one): no access outside the pdu_size+5 buffer, buffer unmodified, result within the set its protocol can select; SMB2 result equals the greatest admitted dialect of the list when it fits, 0xffff when it does not"
+kind = "robustness"
+contract = "MS-SMB2 2.2.3, MS-CIFS 2.2.4.52.1; connection.c:698-699,762-773"
+would_catch = "an off-by-one in the DialectCount or ByteCount bound; a dialect-string scan leaving the PDU"
+build_confidence = "medium"
+expected = "green"
+notes = "the buffer mirrors connection.c: one zero byte after the PDU (implied bcc[0]), which next_dialect() may legitimately read"
+
+[[test]]
+file = "test_negotiate_smb2_model.c"
+targets = ["ksmbd_smb_negotiate_common", "ksmbd_negotiate_smb_dialect", "ksmbd_lookup_dialect_by_id", "supported_protocol"]
+property = "SMB2 NEGOTIATE on a new / need-negotiate connection sets conn->dialect to the greatest admitted dialect (0xffff if none or if DialectCount overruns the PDU) and calls smb2_handle_negotiate once under the connection lock; in any other connection state nothing connection-wide changes, no response, connection exits; lock released on every path"
+kind = "model"
+contract = "MS-SMB2 3.3.5.4; smb_common.c:627-634"
+would_catch = "first-listed instead of greatest dialect; min/max protocol ignored; a second negotiate replacing conn->dialect; lock left held"
+build_confidence = "medium"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_negotiate_smb1_upgrade.c"
+targets = ["ksmbd_init_smb_server", "ksmbd_verify_smb_message", "smb1_negotiate", "ksmbd_smb_negotiate_common", "ksmbd_lookup_dialect_by_name", "next_dialect", "smb_handle_negotiate", "init_smb1_rsp_hdr", "smb1_allocate_rsp_buf", "smb1_check_user_session"]
+property = "an SMB1 negotiate with well-formed dialect strings, driven in server.c's order: dialect 0x02ff if 'SMB 2.???' offered, else 0x0210 if 'SMB 2.1' offered and admitted, else 0xffff; SMB2 dialect -> upgrade (init_smb3_11_server + init_smb2_neg_rsp once, no SMB1 response); otherwise the 448-byte response carries DialectIndex 0xffff, WordCount 1, ByteCount 0, the response flag and the request's Pid/Mid"
+kind = "model"
+contract = "MS-SMB2 3.3.5.3.1; MS-CIFS 2.2.4.52.2, 2.2.3.1; server.c:124-138,239-251,407"
+would_catch = "prefix or substring dialect matching; a dialect lost after an empty string; SMB 2.1 offered below min protocol; a response written past the buffer"
+build_confidence = "medium"
+expected = "green"
+notes = "dispatch sequence retyped from server.c; unterminated last dialect is left to test_negotiate_bytes.c"
+
+[[test]]
+file = "test_dialect_by_id.c"
+targets = ["ksmbd_lookup_dialect_by_id", "supported_protocol"]
+property = "result = greatest implemented dialect of the list admitted by [min_protocol, max_protocol], 0xffff if none; independent of list order; exactly count entries read (exact-size heap arrays)"
+kind = "differential"
+contract = "MS-SMB2 3.3.5.4, 3.3.5.15.12; callers smb_common.c:308, smb2pdu.c:11477"
+would_catch = "an off-by-one in the count loop; first-match instead of greatest; a missing le16 conversion"
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_protocol_idx.c"
+targets = ["ksmbd_lookup_protocol_idx"]
+property = "(1) each of the five protocol names maps to its index; (2) any other non-empty string of at most 15 bytes maps to -1"
+kind = "contract"
+contract = "transport_ipc.c:377-386 (a result >= 0 is stored as min/max protocol); tables smb_common.c:34-74"
+would_catch = "prefix matching: strncmp bounded by strlen(input) accepts 'S', 'SMB3', 'SMB3_0' ..."
+build_confidence = "high"
+expected = "red?"
+notes = "two runs in one binary; (1) expected green, (2) expected red on proper prefixes of a name"
+
+[[test]]
+file = "test_shortname_ascii.c"
+targets = ["ksmbd_extract_shortname"]
+property = "for ASCII names not starting with '.': the name given to the UTF-16 converter is NUL-terminated, at most 12 characters, upper case, stem (<= 5 base chars + '~' + 2 mangle chars) <= 8, extension = first 3 chars after the last dot iff the long name has a dot; return value = its UTF-16 byte length; one unmapped conversion into the caller's buffer; same result on a second call"
+kind = "contract"
+contract = "smb_common.c:521-528; MS-FSCC 2.1.5.2.1; caller smb2pdu.c:7311"
+would_catch = "an overflow of out[13] or of a 26-byte destination; a length that disagrees with the string; extension taken from the first dot"
+build_confidence = "medium"
+expected = "green"
+notes = "smbConvertToUTF16 is a recording stub that writes one unit per byte plus a terminator, exact for ASCII"
+
+[[test]]
+file = "test_shortname_dotfiles.c"
+targets = ["ksmbd_extract_shortname"]
+property = "returns 0 for '.' and '..' and for nothing else: a name that merely starts with a dot gets a non-empty 8.3 name"
+kind = "contract"
+contract = "smb_common.c:528 ('Return: shortname length or 0 when source long name is '.' or '..''); dead dot-file handling at 548-549 and 565-568"
+would_catch = "the early return at line 542 testing only the first character"
+build_confidence = "medium"
+expected = "red?"
+notes = "doc and code disagree for every hidden file; which of the two is intended is upstream's call"
+
+[[test]]
+file = "test_shortname_utf8.c"
+targets = ["ksmbd_extract_shortname"]
+property = "for a long name that is valid UTF-8: (a) the short name handed to the converter is valid UTF-8, (b) the returned length is the UTF-16 byte length of that short name"
+kind = "contract"
+contract = "smb_common.c:521-528; caller smb2pdu.c:7311-7317 (FileNameLength, OutputBufferLength); connection.c:296 (utf8); unicode.c:233-271"
+would_catch = "base cut after five bytes inside a multi-byte character; bytewise toupper with the kernel's Latin-1 table rewriting UTF-8 lead bytes 0xe0..0xf4; length computed as strlen()*2"
+build_confidence = "medium"
+expected = "red?"
+notes = "(b) alone fails for a one-character name U+0080; (a) fails from U+0800 up; depends on lib/ctype.c being the ctype in use (it is compiled in)"
+
+[[test]]
+file = "test_dot_dotdot_protocol.c"
+targets = ["ksmbd_populate_dot_dotdot_entries"]
+property = "over 1..6 QUERY_DIRECTORY requests on one handle: dentry references balanced on every path; return value 0 / -ENOSPC / the attribute error; an entry is marked done only if sent or filtered out; '..' only after '.' is done; single-entry requests send at most one entry and leave no room; success with room left means both entries are dealt with; data_count matches what was sent"
+kind = "model"
+contract = "MS-SMB2 3.3.5.18; caller smb2pdu.c:6713-6728; dcache reference rules"
+would_catch = "a dput missing on the mismatch or error path; an entry marked before it was sent; '..' before '.'"
+build_confidence = "medium"
+expected = "green"
+notes = "entry callback, match_pattern, dcache and fill_dentry_attrs are stand-ins (readdir_sim.h, common.h)"
+
+[[test]]
+file = "test_dot_dotdot_once.c"
+targets = ["ksmbd_populate_dot_dotdot_entries"]
+property = "within one enumeration '.' and '..' are each sent at most once, and an entry that was sent is marked done when the call returns"
+kind = "model"
+contract = "MS-SMB2 3.3.5.18 (a request without RESTART_SCANS continues the enumeration); vfs_cache.h:160 dot_dotdot[]; smb2pdu.c:6769"
+would_catch = "smb_common.c:507 leaving the loop on out_buf_len <= 0 before line 510 sets the mark, after the callback already wrote an entry that fits the buffer exactly"
+build_confidence = "medium"
+expected = "red?"
+notes = "rests on the callback contract retyped from smb2pdu.c:5904-5910, 6269-6272 (equal size accepted, larger is -ENOSPC)"
+
+[[test]]
+file = "test_shared_mode_model.c"
+targets = ["ksmbd_smb_check_shared_mode"]
+property = "for opens of the file itself: -EPERM exactly when some other open of the same inode through another struct file conflicts under the share-access rules in either direction (read/execute vs SHARE_READ, write/append vs SHARE_WRITE, delete vs SHARE_DELETE), attribute-only opens taking no part; m_lock released, list untouched"
+kind = "model"
+contract = "MS-FSA 2.1.5.1.2.2, MS-SMB2 2.2.13; smb2pdu.c:5147,5157-5182; oplock.c:1981"
+would_catch = "a share bit paired with the wrong access right; one direction dropped; stopping at the first non-conflicting open; lock left held"
+build_confidence = "medium"
+expected = "green"
+notes = "model constants typed from the specification, not from the kernel macros"
+
+[[test]]
+file = "test_shared_mode_symmetry.c"
+targets = ["ksmbd_smb_check_shared_mode"]
+property = "the verdict for two opens (file or named stream each) does not depend on which one already exists"
+kind = "differential"
+contract = "MS-FSA 2.1.5.1.2.2 (the check is symmetric by construction); smb_common.c:722-781 written as three symmetric pairs"
+would_catch = "smb_common.c:735-736 skipping the read/write/access-vs-new-share tests only when the EXISTING open is a stream and the new one is the file"
+build_confidence = "medium"
+expected = "red?"
+notes = "green for same-kind pairs; expected red for a (file, stream) pair"
+
+[[test]]
+file = "test_generic_access_map.c"
+targets = ["smb_map_generic_desired_access"]
+property = "no GENERIC_* bit in the result; all other input bits kept; each generic bit adds exactly its MS-SMB2 file-specific set (0x120089 / 0x120116 / 0x1200a0 / 0x1f01ff); idempotent"
+kind = "differential"
+contract = "MS-SMB2 2.2.13.1.1; callers smb2pdu.c:4854, smbacl.c:478"
+would_catch = "a generic bit left set; a generic bit mapped to the wrong rights; non-generic bits cleared"
+build_confidence = "high"
+expected = "green"
+notes = ""
+
+[[test]]
+file = "test_override_fsids.c"
+targets = ["__ksmbd_override_fsids", "ksmbd_override_fsids", "ksmbd_revert_fsids"]
+property = "success: new cred with forced-or-user fsuid/fsgid, the user's groups sorted, fs capabilities dropped unless root, previous cred saved, and revert restores it and frees cred and group list; failure of either allocation: -ENOMEM, nothing changed, nothing leaked"
+kind = "error-path"
+contract = "callers smb2pdu.c:6642 (STATUS_NO_MEMORY on failure, one revert per override); kernel/cred.c reference rules; share_config.h:37-42"
+would_catch = "a cred leaked when groups_alloc fails; a group_info reference leaked or double-dropped; gid[] written past ngroups; capabilities kept for a non-root fsuid"
+build_confidence = "medium"
+expected = "green"
+notes = "cred and group functions are counting stand-ins in common.h"
+
+[[suspect]]
+where = "fs/smb/server/smb_common.c:504-510"
+why = "after fn() has written an entry, `if (d_info->out_buf_len <= 0) break;` runs before `dir->dot_dotdot[i] = 1`. smb2_populate_readdir_entry refuses only an entry LARGER than the room (smb2pdu.c:5907), so an entry that fits exactly is written, leaves out_buf_len == 0, and stays unmarked: the next QUERY_DIRECTORY returns '.' (or '..') again, on every request while the client's buffer equals the entry size. The directory enumeration contract (each entry once) is broken."
+test = "test_dot_dotdot_once.c"
+confidence = "medium"
+
+[[suspect]]
+where = "fs/smb/server/smb_common.c:553-594"
+why = "the mangled name is built bytewise from the local-charset (utf8) name: the base is cut after five bytes and every byte goes through the kernel's toupper(), whose table (lib/ctype.c) treats 0xdf..0xfe as Latin-1 lowercase, so UTF-8 lead bytes 0xe0..0xf4 become 0xc0..0xd4. The string given to smbConvertToUTF16 is then invalid UTF-8 for any name with a character >= U+0800 near the start or in the extension, and the return value is strlen(out) * 2, the BYTE count doubled, not the UTF-16 length the converter wrote (its own return value is ignored): FileNameLength of FileAlternateNameInformation is too large for every non-ASCII name."
+test = "test_shortname_utf8.c"
+confidence = "high"
+
+[[suspect]]
+where = "fs/smb/server/smb_common.c:542"
+why = "`if ((*p == '.') || (!(strcmp(p, \"..\"))))` returns 0 for every name that starts with a dot, although the kernel-doc promises 0 only for '.' and '..' and lines 548-549 and 565-568 handle dot-leading names (extension '___', leading dot skipped); that code is unreachable. Hidden files get an empty alternate name."
+test = "test_shortname_dotfiles.c"
+confidence = "medium"
+
+[[suspect]]
+where = "fs/smb/server/smb_common.c:731-736"
+why = "the share-mode check is order dependent for a (file, named stream) pair: with the stream open first only FILE_SHARE_DELETE is checked; with the file open first all six tests run. An exclusive open of file:s followed by a read open of file passes, the reverse order is a sharing violation, so the refusal in one order protects nothing."
+test = "test_shared_mode_symmetry.c"
+confidence = "low"
+
+[[suspect]]
+where = "fs/smb/server/smb_common.c:125-143"
+why = "strncmp(str, proto, strlen(str)) bounds the comparison by the INPUT length, so every prefix of a protocol name is accepted ('S' -> SMB2X_PROT, 'SMB3' -> SMB311_PROT, 'SMB3_0' -> SMB302_PROT rather than SMB3_00); transport_ipc.c:377-386 stores any result >= 0 as min/max protocol. Only matters if ksmbd.mountd can send such a string."
+test = "test_protocol_idx.c"
+confidence = "low"
+
+[[skipped]]
+what = "ksmbd_get_protocol_string, ksmbd_min_protocol, ksmbd_max_protocol, ksmbd_server_side_copy_max_*, is_asterisk"
+why = "constant or one-line table lookups; no property beyond restating them. Read-only note: version_strings has no entry for SMB2X_PROT (3), so /proc (proc.c:152) prints an empty min_protocol when 'SMB2_22' is configured"
+
+[[skipped]]
+what = "supported_protocol as a separate target"
+why = "covered through the dialect tests. Read-only note: for idx == SMB2X_PROT the condition `min >= SMB21_PROT || max <= SMB311_PROT` (line 214-215) is true for every configurable pair, so the wildcard dialect is offered even when min_protocol > max_protocol; no test asserts otherwise because no contract says what an empty window should do"
+
+[[skipped]]
+what = "ksmbd_verify_smb_message for SMB2 PDUs, set_smb1_rsp_status"
+why = "the SMB2 branch only forwards to ksmbd_smb2_check_message (smb2misc.c, another module); the SMB1 branch is exercised by test_negotiate_smb1_upgrade.c"
+
+[[skipped]]
+what = "the real smbConvertToUTF16 / nls utf8 tables, the real match_pattern, real cred and dcache code"
+why = "other files (unicode.c, fs/nls, misc.c, kernel/cred.c) with their own dependency trees; replaced by stubs whose contracts are quoted in common.h and readdir_sim.h"

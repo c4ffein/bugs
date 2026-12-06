@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H01"
+parent = "lead"
+started = "2026-11-09T19:20"
+finished = "2026-11-09T19:44"
+notes = "Stopped after two modules; no third module was drawn."
+
+[[pick]]
+draw = ["drivers/gpu/drm/amd/display/dc/dccg/dcn42", "samples/rust", "drivers/platform/mips", "arch/arm/lib", "arch/mips/lantiq"]
+chosen = "drivers/platform/mips"
+skipped = [
+  { path = "drivers/gpu/drm/amd/display/dc/dccg/dcn42", why = "device-register glue: per-instance REG_UPDATE switches, no logic beyond dispatch (read in full, consistent)" },
+  { path = "samples/rust", why = "Rust samples; the one .c file only instantiates trace points" },
+]
+
+[[pick]]
+draw = ["drivers/usb/usbip", "net/ceph", "arch/mips/mm", "drivers/acpi", "drivers/iio/multiplexer"]
+chosen = "drivers/usb/usbip"
+skipped = []
+
+[[spawned]]
+id = "H01.a"
+brief = "usbip stub_*.c tests; stopped early, wrote no tests"
+modules = ["drivers/usb/usbip (stub_*.c)"]
+
+[[spawned]]
+id = "H01.b"
+brief = "usbip vhci_*.c tests; stopped early, wrote no tests"
+modules = ["drivers/usb/usbip (vhci_*.c)"]

@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H27"
+parent = "lead"
+started = "2026-11-09T20:09"
+finished = "2026-11-09T20:46"
+kernel = "v7.4-rc2"
+modules = ["fs/kernfs", "drivers/media/platform/nuvoton", "drivers/net/ethernet/nxp"]
+
+[[pick]]
+draw = ["fs/kernfs", "drivers/i2c/algos", "drivers/leds/blink", "drivers/firmware/efi/libstub", "net/xdp"]
+chosen = "fs/kernfs"
+rank = 1
+skipped = []
+note = "Rank 1 free with ample testable logic (rbtree hierarchy, path printing, readdir, symlinks). Took it."
+
+[[pick]]
+draw = ["drivers/media/platform/nuvoton", "arch/powerpc/kernel/ptrace", "sound/soc/sof/xtensa", "drivers/gpu/drm/amd/display/dc/irq/dcn21", "drivers/gpu/drm/vkms/tests"]
+chosen = "drivers/media/platform/nuvoton"
+rank = 1
+skipped = []
+note = "Rank 1 free; npcm-video has self-contained rect-table (frame-diff) logic. Took it even though the full file needs the whole V4L2 stack, so only the rect helpers are reproduced."
+
+[[pick]]
+draw = ["drivers/net/ethernet/nxp", "drivers/accel/rocket", "drivers/gpio", "tools/objtool", "drivers/clk/imgtec"]
+chosen = "drivers/net/ethernet/nxp"
+rank = 1
+skipped = []
+note = "Rank 1 free; lpc_eth has self-contained station-address and multicast-hash register logic. Reproduced those helpers."
+
+# No sub-agents spawned (brief: keep agent slots for top-level hunters).
+
+[notes]
+include_strategy = "Module 1 (fs/kernfs) #includes the kernel's lib/rbtree.c + fs/kernfs/{dir,symlink}.c straight from the checkout behind a linux/*.h shim (counted allocs, queued RCU, counting locks, replaceable name hash, list idr). Modules 2 and 3 reproduce only their self-contained static helpers (GPL-2.0 files with SPDX-FileCopyrightText + modification notices) because the full driver files embed V4L2/vb2/regmap (nuvoton) and netdevice/phy/dma (nxp) by value and cannot compile in userspace."
+not_run = "Nothing was compiled or run (brief rule 1); build confidence is a code read, not a build. The fs/kernfs harness is the most complex and the most likely to need a small fix on first build."
+suspects = "3 logged, all in the module wikis: kernfs_path truncation return value via scnprintf (dir.c:170) and the buflen==0 buf[0] write (dir.c:153); npcm merge_rect NULL member-access code smell (npcm-video.c:434)."

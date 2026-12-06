@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H08"
+parent = "lead"
+started = "2026-11-09T19:21"
+finished = "2026-11-09T20:00"
+status = "partial: module 1 complete; module 2 claimed, no tests written; module 3 not drawn"
+
+[[pick]]
+draw = ["drivers/net/wireless/realtek/rtlwifi/rtl8192ee", "drivers/iio", "drivers/gpu/drm/xe", "drivers/gpib/agilent_82357a", "drivers/staging/media/atomisp/pci/isp/kernels/anr/anr_2"]
+chosen = "drivers/net/wireless/realtek/rtlwifi/rtl8192ee"
+skipped = []
+
+[[pick]]
+draw = ["tools/testing/selftests/arm64/gcs", "drivers/hid/intel-thc-hid/intel-quicki2c", "drivers/gpu/drm/amd/display/dc/core2", "drivers/infiniband/hw/bnxt_re", "drivers/gpu/drm/amd/display/dc/dml/dcn31"]
+chosen = "tools/testing/selftests/arm64/gcs"
+skipped = []
+notes = "claimed 19:49; no tests or module wiki written (agent stopped early)"
+
+[[spawned]]
+id = "H08.a"
+brief = "rtl8192ee phy.c (+rf.c, table.c) property tests on the shared shim"
+modules = ["drivers/net/wireless/realtek/rtlwifi/rtl8192ee"]
+
+[[spawned]]
+id = "H08.b"
+brief = "rtl8192ee hw.c and fw.c property tests on the shared shim"
+modules = ["drivers/net/wireless/realtek/rtlwifi/rtl8192ee"]

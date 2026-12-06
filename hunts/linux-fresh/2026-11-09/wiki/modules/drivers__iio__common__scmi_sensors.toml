@@ -1,0 +1,297 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+
+module = "drivers/iio/common/scmi_sensors"
+slug = "drivers__iio__common__scmi_sensors"
+agent = "H04"
+claimed_at = "2026-11-09T19:21"
+draw = ["drivers/iio/common/scmi_sensors", "drivers/dma/xilinx", "tools/testing/selftests/exec", "arch/loongarch/pci", "tools/testing/selftests/powerpc/pmu/ebb"]
+draw_rank = 1
+kernel = "v7.4-rc2"
+summary = "IIO driver exposing SCMI (firmware) 3-axis accelerometer/gyro sensors: maps SCMI sensor info to IIO channels, converts between IIO sampling_frequency (Hz + uHz) and SCMI update intervals (secs * 10^exp), formats raw_available, and pushes SENSOR_UPDATE notifications to the IIO buffer. All the testable logic is fixed-point arithmetic on firmware-provided bitfields."
+include_strategy = "include-the-.c over a full shim: scmi_harness.h #includes lib/math/int_pow.c and drivers/iio/common/scmi_sensors/scmi_iio.c from the checkout (reached via -idirafter $(KERNEL)); every <linux/...> they name is a one-line shim/linux/*.h that includes shim/kshim.h (types, BIT/GENMASK/FIELD_PREP/FIELD_GET, do_div with the kernel's u32 divisor, ERR_PTR, devm alloc -> hegel_alloc, minimal IIO structs). The REAL include/linux/scmi_protocol.h and device-id/scmi.h come in through -idirafter $(KERNEL)/include (nothing of them in /usr/include). tools/include is not used. A mock SCMI sensor protocol (config_get/config_set storing one u32, reading_get_timestamped, notifier register) stands in for firmware."
+
+[[file]]
+path = "drivers/iio/common/scmi_sensors/scmi_iio.c"
+functions = ["scmi_iio_sensor_update_cb", "scmi_iio_buffer_preenable", "scmi_iio_buffer_postdisable", "scmi_iio_set_odr_val", "scmi_iio_write_raw", "scmi_iio_read_avail", "convert_ns_to_freq", "scmi_iio_get_odr_val", "scmi_iio_read_channel_data", "scmi_iio_read_raw", "scmi_iio_get_raw_available", "scmi_iio_set_data_channel", "scmi_iio_get_chan_modifier", "scmi_iio_get_chan_type", "scmi_iio_convert_interval_to_ns", "scmi_iio_set_sampling_freq_avail", "scmi_alloc_iiodev", "scmi_iio_dev_probe"]
+loc = 706
+
+[[file]]
+path = "lib/math/int_pow.c"
+functions = ["int_pow"]
+loc = 32
+
+[[test]]
+file = "test_odr_set_mid.c"
+targets = ["scmi_iio_write_raw", "scmi_iio_set_odr_val"]
+property = "for f in [16 uHz, 4294.967295 Hz] the programmed secs*10^exp is within 0.1% of 1/f, round=AUTO, timestamp bit set iff timestamped, other bits kept"
+kind = "contract"
+bug_classes = ["wrong-result", "overflow"]
+shims = ["do_div", "FIELD_PREP", "int_pow (real)", "config_get/config_set mock"]
+build_confidence = "medium"
+expected = "green"
+notes = "green control for the two set_odr reds below"
+
+[[test]]
+file = "test_odr_set_high.c"
+targets = ["scmi_iio_set_odr_val"]
+property = "same, for f in (4294.967295 Hz, INT_MAX Hz]"
+kind = "boundary"
+bug_classes = ["truncation", "divide-by-zero"]
+shims = ["do_div"]
+build_confidence = "medium"
+expected = "red?"
+notes = "do_div(sec, uHz) with u64 uHz > 2^32: the kernel's do_div divisor is u32; uHz = k*2^32 gives SIGFPE"
+
+[[test]]
+file = "test_odr_set_low.c"
+targets = ["scmi_iio_set_odr_val"]
+property = "same, for uHz 1..15 (periods 66667 s..1e6 s, representable with exp > 0)"
+kind = "boundary"
+bug_classes = ["truncation"]
+shims = ["FIELD_PREP"]
+build_confidence = "medium"
+expected = "red?"
+notes = "sf = 0, mult = 0, sec = 1e6/uHz > 0xFFFF silently masked by FIELD_PREP"
+
+[[test]]
+file = "test_odr_zero.c"
+targets = ["scmi_iio_write_raw", "scmi_iio_set_odr_val"]
+property = "writing 0 Hz returns an error and sends nothing to the platform"
+kind = "robustness"
+bug_classes = ["divide-by-zero"]
+shims = ["do_div"]
+build_confidence = "medium"
+expected = "red?"
+notes = "uHz = 0 is the divisor of do_div(sec, uHz): SIGFPE (a kernel divide error from sysfs)"
+
+[[test]]
+file = "test_odr_negative.c"
+targets = ["scmi_iio_set_odr_val"]
+property = "a negative frequency (val < 0, or val == 0 && val2 < 0) is rejected, nothing sent"
+kind = "contract"
+bug_classes = ["missing-validation", "wrong-result"]
+shims = ["do_div"]
+build_confidence = "medium"
+expected = "red?"
+notes = "uHz computed in u64 wraps; e.g. 0 / -1 programs a garbage interval and returns 0"
+
+[[test]]
+file = "test_odr_get_model.c"
+targets = ["scmi_iio_read_raw", "scmi_iio_get_odr_val", "convert_ns_to_freq"]
+property = "reported frequency == 64-bit model of 1e9/interval_ns (Hz + uHz, truncated), exp in [-9,0], interval < 2^32 ns; config_get errors propagate"
+kind = "differential"
+bug_classes = ["wrong-result"]
+shims = ["do_div", "config_get mock"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_odr_get_slow.c"
+targets = ["convert_ns_to_freq", "scmi_iio_get_odr_val"]
+property = "same model for intervals >= 2^32 ns (~4.29 s), exp in [-4,5]"
+kind = "differential"
+bug_classes = ["truncation"]
+shims = ["do_div"]
+build_confidence = "medium"
+expected = "red?"
+notes = "do_div(freq, interval_ns): u64 interval truncated to the u32 divisor; a 5 s interval reads back as 1 Hz"
+
+[[test]]
+file = "test_odr_get_fine_exp.c"
+targets = ["scmi_iio_get_odr_val"]
+property = "same model for exp in [-13,-10] (interval still >= 1 ns)"
+kind = "differential"
+bug_classes = ["truncation"]
+shims = ["do_div", "int_pow"]
+build_confidence = "medium"
+expected = "red?"
+notes = "do_div(interval, int_pow(10, 10..)) truncates the divisor to u32"
+
+[[test]]
+file = "test_odr_get_zero.c"
+targets = ["scmi_iio_get_odr_val", "convert_ns_to_freq"]
+property = "reading sampling_frequency never traps, for any platform config with a 0 ns interval (secs == 0, or fine exp)"
+kind = "robustness"
+bug_classes = ["divide-by-zero"]
+shims = ["do_div"]
+build_confidence = "medium"
+expected = "red?"
+notes = "a never-configured sensor (config 0) is enough"
+
+[[test]]
+file = "test_freq_avail_list.c"
+targets = ["scmi_iio_set_sampling_freq_avail", "scmi_iio_convert_interval_to_ns", "convert_ns_to_freq", "scmi_iio_read_avail"]
+property = "1..16 discrete intervals (green domain, reserved bits random): IIO_AVAIL_LIST, INT_PLUS_MICRO, length 2*count, entry i == model frequency of interval i"
+kind = "differential"
+bug_classes = ["wrong-result", "oob-write"]
+shims = ["devm_kzalloc_objs -> hegel_alloc", "do_div"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_freq_avail_robust.c"
+targets = ["scmi_iio_set_sampling_freq_avail"]
+property = "probe-time conversion of arbitrary platform interval descriptors never traps"
+kind = "robustness"
+bug_classes = ["divide-by-zero"]
+shims = ["do_div"]
+build_confidence = "medium"
+expected = "red?"
+notes = "a descriptor with secs == 0 crashes probe; the protocol layer copies descriptors unchecked"
+
+[[test]]
+file = "test_freq_avail_segmented.c"
+targets = ["scmi_iio_set_sampling_freq_avail", "scmi_iio_read_avail"]
+property = "segmented intervals: IIO_AVAIL_RANGE [min step max] is ordered (min <= max) and min == f(highest interval)"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = []
+build_confidence = "medium"
+expected = "red?"
+notes = "driver stores f(lowest interval) (the max frequency) first; the IIO core prints it as min. Step is also an interval-domain step, not a frequency step (not asserted)."
+
+[[test]]
+file = "test_update_cb.c"
+targets = ["scmi_iio_sensor_update_cb"]
+property = "count 0 -> NOTIFY_DONE, no push; else one push of the 3 values, timestamp = ktime ns, or time*10^(tstamp_scale+9) exactly when it fits s64"
+kind = "model"
+bug_classes = ["wrong-result", "overflow"]
+shims = ["iio_push_to_buffers_with_timestamp (records)"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_raw_available_int.c"
+targets = ["scmi_iio_get_raw_available"]
+property = "exponent >= scale: printed resolution == res*10^(exponent-scale) exactly, min/max printed; no extended attrs -> 0 bytes"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = ["sysfs_emit"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_raw_available_frac.c"
+targets = ["scmi_iio_get_raw_available"]
+property = "exponent - scale in [-9,-1]: printed decimal == res * 10^(exponent-scale)"
+kind = "contract"
+bug_classes = ["format", "wrong-result"]
+shims = ["sysfs_emit"]
+build_confidence = "medium"
+expected = "red?"
+notes = "\"%llu.%llu\" of quotient and remainder, remainder not zero-padded: 105e-2 prints 1.5"
+
+[[test]]
+file = "test_raw_available_bigfrac.c"
+targets = ["scmi_iio_get_raw_available"]
+property = "exponent - scale in [-31,-10]: same"
+kind = "boundary"
+bug_classes = ["truncation"]
+shims = ["do_div", "int_pow"]
+build_confidence = "medium"
+expected = "red?"
+notes = "do_div(resolution, int_pow(10, >=10)) truncates the divisor to u32"
+
+[[test]]
+file = "test_read_scale.c"
+targets = ["scmi_iio_read_raw"]
+property = "in_*_scale for |scale| <= 9 is exactly 10^scale (INT or FRACTIONAL 1/10^-scale) of the channel's axis"
+kind = "contract"
+bug_classes = ["wrong-result"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_read_scale_wide.c"
+targets = ["scmi_iio_read_raw"]
+property = "same for |scale| in 10..16 (the 5-bit protocol field reaches them)"
+kind = "boundary"
+bug_classes = ["truncation", "overflow"]
+shims = []
+build_confidence = "medium"
+expected = "red?"
+notes = "int_pow(10, |scale|) stored into an int"
+
+[[test]]
+file = "test_read_channel_raw.c"
+targets = ["scmi_iio_read_raw", "scmi_iio_read_channel_data"]
+property = "busy -> -EBUSY untouched; enable/read/disable sequence with first error returned; IIO_VAL_INT_64 low/high 32 bits of the channel's reading"
+kind = "model"
+bug_classes = ["wrong-result", "error-path"]
+shims = ["iio_device_claim_direct", "reading_get_timestamped mock"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_buffer_ops.c"
+targets = ["scmi_iio_buffer_preenable", "scmi_iio_buffer_postdisable", "scmi_iio_write_raw", "scmi_iio_read_raw", "scmi_iio_read_avail"]
+property = "preenable enables (+ timestamp iff timestamped), postdisable disables, errors returned; unknown masks -EINVAL"
+kind = "contract"
+bug_classes = ["error-path"]
+shims = []
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_alloc_iiodev.c"
+targets = ["scmi_alloc_iiodev", "scmi_iio_get_chan_type", "scmi_iio_get_chan_modifier", "scmi_iio_set_data_channel"]
+property = "ERR_PTR(-EINVAL) iff an axis has a bad unit or no _X/_Y/_Z after the last '_'; notifier error propagated; else 4 channels set up per model with a soft timestamp last"
+kind = "model"
+bug_classes = ["wrong-result", "error-path"]
+shims = ["devm_iio_device_alloc", "notify_ops mock"]
+build_confidence = "medium"
+expected = "green"
+
+[[suspect]]
+where = "drivers/iio/common/scmi_sensors/scmi_iio.c:165 (scmi_iio_set_odr_val, do_div(sec, uHz))"
+why = "uHz is u64 but do_div's divisor is u32: wrong interval above ~4.295 kHz, divide error when uHz is a multiple of 2^32; uHz == 0 (writing 0) divides by zero"
+test = "test_odr_set_high.c, test_odr_zero.c"
+
+[[suspect]]
+where = "drivers/iio/common/scmi_sensors/scmi_iio.c:241-246 (convert_ns_to_freq)"
+why = "do_div(freq, interval_ns) / do_div(*uhz, interval_ns) with a u64 interval: intervals >= 4.29 s give wrong frequencies; interval 0 (platform config secs 0, or exp <= -10) divides by zero, at probe (freq_avail) or on reading sampling_frequency"
+test = "test_odr_get_slow.c, test_odr_get_zero.c, test_freq_avail_robust.c"
+
+[[suspect]]
+where = "drivers/iio/common/scmi_sensors/scmi_iio.c:272,494 (get_odr_val / convert_interval_to_ns: do_div(x, int_pow(10, abs(mult))))"
+why = "for exp <= -10 (5-bit field allows -16) the power of ten is truncated to u32"
+test = "test_odr_get_fine_exp.c"
+
+[[suspect]]
+where = "drivers/iio/common/scmi_sensors/scmi_iio.c:174 (set_odr_val, sec > 0xFFFF for uHz < 16)"
+why = "only non-positive exponents are ever programmed; sub-16-uHz requests are silently masked to a wrong interval instead of using exp > 0 or failing"
+test = "test_odr_set_low.c"
+
+[[suspect]]
+where = "drivers/iio/common/scmi_sensors/scmi_iio.c:402 (get_raw_available, \"%llu.%llu\")"
+why = "fraction printed without zero padding: resolution 105, exp-scale -2 prints 1.5 instead of 1.05; and 10^>=10 truncated by do_div"
+test = "test_raw_available_frac.c, test_raw_available_bigfrac.c"
+
+[[suspect]]
+where = "drivers/iio/common/scmi_sensors/scmi_iio.c:517-544 (set_sampling_freq_avail, segmented)"
+why = "IIO_AVAIL_RANGE wants [min step max] but gets [f(low interval)=max, f(step), f(high interval)=min]"
+test = "test_freq_avail_segmented.c"
+
+[[suspect]]
+where = "drivers/iio/common/scmi_sensors/scmi_iio.c:341-347 (read_raw SCALE: *val = int_pow(10, scale))"
+why = "u64 power of ten into an int for |scale| >= 10"
+test = "test_read_scale_wide.c"
+
+[[suspect]]
+where = "drivers/iio/common/scmi_sensors/scmi_iio.c:96,302 (preenable / read_channel_data config_set)"
+why = "these send a sensor_config holding only the enable (and timestamp) bits, so the update-interval and rounding fields set by write_raw are sent as 0; whether the platform keeps its interval then depends on SCMI spec semantics for a 0 interval -- not asserted by any test (the mock stores verbatim)"
+
+[[suspect]]
+where = "drivers/iio/common/scmi_sensors/scmi_iio.c:325,341 (readings[ch->scan_index], axis[ch->scan_index])"
+why = "scan_index is the firmware's axis id, used as an index into a 3-entry stack array and the axis array; nothing checks it is < num_axis. Not tested (the protocol numbers axes 0..n-1 in practice)"
+
+[[skipped]]
+what = "scmi_iio_dev_probe"
+why = "glue over count_get/info_get/devm registration; its logic (skip non-3-axis / non-accel-gyro sensors) is two ifs, and scmi_alloc_iiodev is tested directly"
+
+[[skipped]]
+what = "positive update exponents >= 6 in get_odr_val (u64 overflow of secs*1e9*10^exp)"
+why = "intervals of 10^6 s and more; overflow there is real but not a plausible platform value"

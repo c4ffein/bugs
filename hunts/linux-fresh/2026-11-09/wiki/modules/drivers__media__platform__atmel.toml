@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+module = "drivers/media/platform/atmel"
+slug = "drivers__media__platform__atmel"
+agent = "H26"
+claimed_at = "2026-11-09T20:21"
+draw = ["arch/loongarch/mm", "drivers/media/platform/atmel", "drivers/firmware/efi/stmm", "tools/testing/selftests/ia64", "drivers/net/pse-pd"]
+draw_rank = 2
+kernel = "v7.4-rc2"
+summary = "Atmel Image Sensor Interface (ISI) V4L2 capture driver: negotiates formats with a parallel-bus sensor subdev, programs ISI geometry/DMA registers and runs a vb2 queue with a pool of 32 DMA descriptors. One file, atmel-isi.c (1376 lines), plus register definitions in atmel-isi.h."
+include_strategy = "include-the-.c with shims: isi_harness.h #includes drivers/media/platform/atmel/atmel-isi.c (via -I$(KERNEL)) after shim/prelude_isi.h, which defines userspace stand-ins for lists, locks, device model, OF/fwnode, runtime PM (with a usage count and an MMIO-while-suspended check), V4L2 core, subdev (same dispatch as v4l2_subdev_call), async notifier and videobuf2; every linux/* and media/* header the driver includes is an empty file in shim/. UAPI types from the system <linux/videodev2.h>/<linux/v4l2-subdev.h> (linux-libc-dev). The harness probes the driver, binds a fake sensor whose code list and size negotiation (clamp to a range, or snap to the nearest of a few modes) are drawn, and runs notify_complete."
+
+[[file]]
+path = "drivers/media/platform/atmel/atmel-isi.c"
+functions = ["configure_geometry", "atmel_isi_handle_streaming", "isi_interrupt", "atmel_isi_wait_status", "queue_setup", "buffer_init", "buffer_prepare", "buffer_cleanup", "start_dma", "buffer_queue", "start_streaming", "stop_streaming", "find_format_by_fourcc", "isi_try_fse", "isi_try_fmt", "isi_set_fmt", "isi_s_fmt_vid_cap", "isi_try_fmt_vid_cap", "isi_enum_fmt_vid_cap", "isi_enum_input", "isi_s_input", "isi_enum_framesizes", "isi_camera_set_bus_param", "atmel_isi_parse_dt", "isi_set_default_fmt", "isi_formats_init", "isi_graph_notify_complete", "isi_graph_notify_bound", "isi_graph_init", "atmel_isi_probe"]
+loc = 1376
+
+[[test]]
+file = "test_try_fmt_limits.c"
+targets = ["isi_try_fmt", "isi_try_fse", "find_format_by_fourcc"]
+property = "TRY_FMT result: enumerated pixelformat (kept if supported), 1 <= width,height <= 2048, field NONE, bytesperline = width*bpp, sizeimage = bpl*height exactly"
+kind = "contract"
+bug_classes = ["missing-clamp", "overflow"]
+shims = ["fake sensor subdev (range clamp or nearest-mode snap)", "vb2/v4l2 stand-ins"]
+build_confidence = "medium"
+expected = "red?"
+notes = "Two runs in one binary: sensor sizes <= 2048 (expected green) then up to 4096 (expected red on the 2048-limit assert: the request is clamped before the sensor is asked, the sensor's answer is copied back unclamped). The binary exits 1 if either run fails; the first run's verdict is printed first."
+
+[[test]]
+file = "test_geometry_regs.c"
+targets = ["configure_geometry", "isi_s_fmt_vid_cap", "isi_set_fmt"]
+property = "after S_FMT (sensor within 2048): CFG2 size fields + 1 == width/height, other CFG2 bits == format swap, preview path iff RGB565/RGB32/Y16, PSIZE preview fields + 1 == width/height on the preview path, PDECF == 16"
+kind = "contract"
+bug_classes = ["field-truncation"]
+shims = ["MMIO window array"]
+build_confidence = "medium"
+expected = "red?"
+notes = "PSIZE fields are 10 bits (ISI_PSIZE_PREV_*_MASK = 0x3FF) but try_fmt allows 2048 for preview formats: expect a red on the PSIZE assert for RGB565/Y16 with width or height > 1024. Datasheets limit the preview path (often 640x480 on older ISIs); the driver advertises 2048 for all formats."
+
+[[test]]
+file = "test_formats_init.c"
+targets = ["isi_formats_init", "isi_enum_fmt_vid_cap", "isi_enum_framesizes", "isi_enum_input", "isi_s_input", "isi_set_default_fmt"]
+property = "user_formats = unique fourccs reachable from the sensor's codes, in discovery order, -ENXIO iff none; ENUM_FMT index contract; unknown fourcc rejected by ENUM_FRAMESIZES; only input 0"
+kind = "model"
+bug_classes = ["dedup", "off-by-one"]
+shims = ["fake sensor enum_mbus_code"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_streaming_model.c"
+targets = ["queue_setup", "buffer_init", "buffer_prepare", "buffer_queue", "start_dma", "start_streaming", "stop_streaming", "isi_interrupt", "atmel_isi_handle_streaming", "buffer_cleanup"]
+property = "under a videobuf2-core call-sequence model (QBUF/DQBUF/STREAMON/STREAMOFF + frame-done IRQs): buffer_done only on driver-owned buffers, FIFO order, sequence 0,1,2..; nothing owned after stop; distinct descriptors with right fb_address; DSCR register = active descriptor; all 32 descriptors free once after cleanup; no MMIO while runtime-suspended"
+kind = "model"
+bug_classes = ["ordering", "runtime-pm", "list-corruption", "double-completion"]
+shims = ["vb2 core model in the test", "pm_runtime usage counter + MMIO check"]
+build_confidence = "medium"
+expected = "red?"
+notes = "The vb2 model follows videobuf2-core.c v7.4-rc2: STREAMON sets q->streaming after vb2_start_streaming and only starts with >= min_queued_buffers (2) queued; otherwise the QBUF reaching 2 calls vb2_start_streaming, whose buf_queue loop runs with q->streaming == 1. Expected red on the MMIO assert via that path (see suspect)."
+
+[[test]]
+file = "test_buffer_prepare.c"
+targets = ["queue_setup", "buffer_prepare", "buffer_cleanup", "buffer_init"]
+property = "queue_setup size contract; buf_prepare -EINVAL iff plane < sizeimage, else payload = sizeimage and a fresh descriptor (fb_address, next 0, WB); re-prepare keeps it; pool exhaustion at VIDEO_MAX_FRAME fails cleanly; cleanup returns every descriptor"
+kind = "contract"
+bug_classes = ["pool-exhaustion", "size-check"]
+shims = ["as harness"]
+build_confidence = "medium"
+expected = "green"
+
+[[test]]
+file = "test_parse_dt.c"
+targets = ["atmel_isi_parse_dt", "atmel_isi_probe", "isi_camera_set_bus_param"]
+property = "bus width 8/10 accepted (others -EINVAL, parser errors propagated); data_width_flags/width_flags mapping; polarity flags one to one; BT656 = embedded sync; CFG1 = exactly those bits | FULL_MODE | THMASK_BEATS_16; PM usage balanced"
+kind = "contract"
+bug_classes = ["flag-mapping"]
+shims = ["v4l2_fwnode_endpoint_parse double"]
+build_confidence = "medium"
+expected = "green"
+
+[[suspect]]
+where = "drivers/media/platform/atmel/atmel-isi.c:605-617 (isi_try_fmt)"
+why = "width/height are clamped to 2048 before the sensor's set_fmt, but the size the sensor returns is copied back by v4l2_fill_pix_format without re-clamping; a sensor that snaps to a larger mode (e.g. 2592x1944) yields a format CFG2's 11-bit fields cannot express, and sizeimage no longer matches what the ISI captures"
+test = "test_try_fmt_limits.c"
+
+[[suspect]]
+where = "drivers/media/platform/atmel/atmel-isi.c:166-169 (configure_geometry) / atmel-isi.h:84-85"
+why = "preview-path formats (RGB565, RGB32, Y16) are programmed through PSIZE whose size fields are 10 bits, while try_fmt accepts up to 2048: sizes above 1024 are silently truncated"
+test = "test_geometry_regs.c"
+
+[[suspect]]
+where = "drivers/media/platform/atmel/atmel-isi.c:411-414 (buffer_queue, line 413)"
+why = "uses vb2_is_streaming() to decide whether to start DMA; when STREAMON precedes the second QBUF, vb2 calls buf_queue with q->streaming already set but before start_streaming(), so start_dma() writes DMA/CTRL registers before pm_runtime_resume_and_get and before the ISI reset/geometry setup. vb2_start_streaming_called() is the usual check"
+test = "test_streaming_model.c"
+
+[[skipped]]
+what = "isi_open / isi_release / isi_g_parm / isi_s_parm / isi_enum_frameintervals / isi_querycap"
+why = "thin wrappers over V4L2 core helpers stubbed out here; nothing of the driver's own logic to check"
+
+[[skipped]]
+what = "atmel_isi_remove, runtime PM callbacks, isi_graph_notify_unbind"
+why = "teardown/clock glue with no state logic"

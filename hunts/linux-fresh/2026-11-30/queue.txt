@@ -1,0 +1,131 @@
+# The draw of the 2026-11-30 fresh hunt (pool.py, 18:07 UTC), in the order agents
+# take it: entry i (0-based, vetoes not counted) goes to lane i % 3.
+# Lead vetoes, made on the file name alone before any agent started:
+#   vetoed: drivers/gpu/drm/nouveau/nvkm/subdev/pmu/memx.c — hardware glue
+#   vetoed: drivers/gpu/drm/nouveau/nvkm/subdev/i2c/anx9805.c — hardware glue
+#   vetoed: drivers/net/wireless/intel/iwlwifi/pcie/ctxt-info.c — hardware glue
+#   vetoed: net/netfilter/nft_set_pipapo_avx2.c — AVX2 intrinsics under kernel_fpu
+#   vetoed: drivers/acpi/acpica/dbdisply.c — debugger display
+#   vetoed: lib/crc/gen_crc64table.c — host build tool
+#   vetoed: drivers/gpu/drm/msm/disp/dpu1/dpu_hw_dsc.c — register writes
+#   vetoed: lib/crc/gen_crc32table.c — host build tool
+#   vetoed: drivers/gpu/drm/amd/amdgpu/gfx_v12_0.c — hardware bring-up
+#   vetoed: fs/jffs2/debug.c — debug dumps
+#   vetoed: drivers/net/wireless/broadcom/b43/phy_lcn.c — PHY register sequences
+#   vetoed: security/selinux/genheaders.c — host build tool
+#   vetoed: crypto/aegis128-neon-inner.c — ARM NEON intrinsics
+#   vetoed: lib/extable.c — arch exception tables
+#   vetoed: lib/iomem_copy.c — MMIO copy loops
+#   vetoed: drivers/net/wireless/ath/ath9k/ar9002_calib.c — hardware calibration
+#   vetoed: drivers/gpu/drm/amd/amdgpu/gfx_v12_1.c — hardware bring-up
+#   vetoed: drivers/gpu/drm/msm/adreno/a6xx_gpu_state.c — hardware state capture
+#   vetoed: fs/unicode/mkutf8data.c — host build tool
+#   vetoed: kernel/kallsyms_selftest.c — a self-test
+#   vetoed: crypto/krb5/selftest.c — a self-test
+lib/raid/xor/xor-core.c
+kernel/bpf/bpf_insn_array.c
+fs/smb/server/smb_common.c
+fs/afs/addr_list.c
+fs/ubifs/scan.c
+net/ceph/osdmap.c
+lib/string.c
+drivers/acpi/acpica/pstree.c
+net/mac80211/vht.c
+fs/ntfs/unistr.c
+fs/exfat/misc.c
+crypto/cmac.c
+lib/math/cordic.c
+block/partitions/amiga.c
+crypto/tea.c
+lib/zlib_inflate/inflate.c
+lib/crypto/mpi/mpih-div.c
+lib/ucs2_string.c
+fs/jfs/jfs_dmap.c
+net/ceph/crush/mapper.c
+net/sunrpc/auth_unix.c
+lib/seq_buf.c
+block/badblocks.c
+kernel/bpf/states.c
+security/selinux/ss/avtab.c
+fs/ntfs3/lib/lzx_decompress.c
+drivers/gpu/drm/nouveau/nvkm/subdev/bios/base.c
+fs/nfs_common/common.c
+crypto/aegis128-core.c
+lib/decompress_unlzo.c
+fs/ntfs/runlist.c
+crypto/asymmetric_keys/pkcs7_verify.c
+fs/smb/server/asn1.c
+lib/reed_solomon/decode_rs.c
+fs/smb/client/cifs_unicode.c
+security/apparmor/lib.c
+lib/842/842_compress.c
+lib/crypto/mpi/mpi-bit.c
+lib/objpool.c
+lib/decompress.c
+lib/oid_registry.c
+fs/afs/vlclient.c
+lib/cmdline.c
+net/sunrpc/xprtrdma/svc_rdma_pcl.c
+fs/smb/common/compress/lz77.c
+lib/xz/xz_dec_bcj.c
+fs/adfs/dir_f.c
+security/selinux/ss/policydb.c
+fs/ntfs3/lznt.c
+drivers/gpu/drm/radeon/radeon_legacy_tv.c
+net/rxrpc/fcrypt.c
+lib/xz/xz_dec_lzma2.c
+kernel/kallsyms.c
+fs/ntfs/lib/lzx_decompress.c
+net/core/utils.c
+net/wireless/radiotap.c
+net/sctp/stream.c
+drivers/net/ethernet/freescale/dpaa2/dpsw.c
+lib/raid/raid6/algos.c
+lib/generic-radix-tree.c
+lib/inflate.c
+lib/uuid.c
+fs/smb/common/compress/compress.c
+lib/random32.c
+net/netfilter/nft_set_pipapo.c
+fs/adfs/dir_fplus.c
+drivers/media/platform/rockchip/rkvdec/rkvdec-hevc-common.c
+drivers/net/wireless/ath/wil6210/fw_inc.c
+lib/string_helpers.c
+lib/zlib_deflate/deftree.c
+kernel/range.c
+block/partitions/cmdline.c
+lib/parser.c
+fs/ubifs/lpt.c
+kernel/rcu/rcu_segcblist.c
+lib/reed_solomon/reed_solomon.c
+net/sunrpc/auth_gss/gss_krb5_wrap.c
+drivers/net/mdio/mdio-bitbang.c
+lib/crypto/gf128mul.c
+fs/udf/unicode.c
+lib/xxhash.c
+security/integrity/ima/ima_crypto.c
+net/mac80211/rc80211_minstrel_ht.c
+kernel/trace/trace_events_inject.c
+drivers/media/pci/cx18/cx18-av-vbi.c
+fs/unicode/utf8-norm.c
+lib/lru_cache.c
+lib/decompress_unlzma.c
+lib/list_sort.c
+kernel/sched/ext/cid.c
+fs/nfsd/blocklayoutxdr.c
+lib/hexdump.c
+lib/zlib_inflate/inffast.c
+lib/crypto/gf128hash.c
+net/rxrpc/key.c
+fs/smb/client/compress.c
+fs/jffs2/compr_rubin.c
+kernel/trace/pid_list.c
+crypto/sm4.c
+lib/842/842_decompress.c
+fs/dlm/dir.c
+lib/zlib_deflate/deflate.c
+crypto/aria_generic.c
+lib/assoc_array.c
+drivers/media/platform/rockchip/rkvdec/rkvdec-h264-common.c
+lib/earlycpio.c
+security/tomoyo/util.c

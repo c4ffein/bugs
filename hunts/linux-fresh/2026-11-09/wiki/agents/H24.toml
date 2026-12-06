@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+# Part of hegel-c — see hegel/LICENSE for terms.
+id = "H24"
+parent = "lead"
+started = "2026-11-09T20:04"
+finished = "2026-11-09T20:40"
+status = "done: three modules, 40 test files, no sub-agents"
+
+[[pick]]
+draw = ["tools/lib/api", "drivers/clk/davinci", "sound/drivers/vx", "drivers/gpu/drm/verisilicon", "tools/testing/selftests/net/mptcp"]
+chosen = "tools/lib/api"
+skipped = []
+
+[[pick]]
+draw = ["drivers/fwctl", "drivers/usb/phy", "drivers/staging/iio/adc", "drivers/staging/media/atomisp/pci/isp/kernels/de/de_1.0", "fs/autofs"]
+chosen = "drivers/fwctl"
+skipped = []
+
+[[pick]]
+draw = ["drivers/perf/amlogic", "tools/lib/perf", "drivers/gpu/drm/msm/disp/dpu1", "drivers/clk/rockchip", "drivers/gpu/drm/amd/display/dc/irq/dce120"]
+chosen = "drivers/perf/amlogic"
+skipped = []
