@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { type Bug, ROOT } from "./lib";
 import {
-  type Tracker, discoveriesOf, discoveryDate, fields, flat, importedSummary, load, presenceOf, residueOf, witnessText,
+  type Tracker, discoveriesOf, discoveryDate, fields, flat, importedSummary, load, presenceOf, recheckText, rechecksOf, residueOf, witnessText,
 } from "./views";
 
 // A record printed TOML-like, for reading (scripts never write TOML).
@@ -52,6 +52,13 @@ export function showText(t: Tracker, b: Bug, full = false): string {
   if (b.witness?.length) {
     section("witnesses");
     for (const x of b.witness) out.push(`  ${(x.kind ?? "?").padEnd(12)}  ${witnessText(x)}`);
+  }
+  if (b.recheck?.length) {
+    section("re-checks");
+    for (const r of rechecksOf(b)) {
+      out.push(`  ${recheckText(r)}`);
+      for (const k of ["evidence", "where", "to_fix", "notes"]) if (r[k]) out.push(`      ${k.replace("_", " ")}: ${r[k]}`);
+    }
   }
   const links = t.links(b);
   if (links.length) {

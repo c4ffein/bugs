@@ -104,7 +104,7 @@ export const FIELD_ORDER = ["uuid", "id", "project", "title", "state", "state_be
   "where", "kind", "severity", "confidence", "reach", "disclosure", "first_seen", "fixed_in", "fixed_by",
   "introduced_by", "aliases", "writeup", "notes"];
 // Shown in their own sections, or not at all.
-export const SECTIONS = ["file", "imported", "presence", "source", "discovery", "witness", "link"];
+export const SECTIONS = ["file", "imported", "presence", "source", "discovery", "witness", "link", "recheck"];
 
 export function fields(b: Bug): [string, any][] {
   const keys = [...FIELD_ORDER.filter((k) => k in b), ...Object.keys(b).filter((k) => !FIELD_ORDER.includes(k) && !SECTIONS.includes(k))];
@@ -129,6 +129,16 @@ export const discoveryDate = (d: any) => (d.date ? `${d.date}${d.date_is === "up
 // a plain string applies to every version.
 export const residueOf = (b: any, v: string): string | undefined =>
   typeof b.residue === "string" ? b.residue : b.residue?.[v];
+
+// Re-checks of a bug against an upstream version ([[recheck]]: version, date,
+// by, method, verdict, evidence, and to_fix when upstream still has work to
+// do), oldest first; lastRecheck is the latest one.
+export const rechecksOf = (b: Bug) =>
+  [...(b.recheck ?? [])].sort((x: any, y: any) => String(x.date ?? "").localeCompare(String(y.date ?? "")));
+export const lastRecheck = (b: Bug): any => rechecksOf(b).at(-1);
+export const recheckText = (r: any) =>
+  `${r.date ?? "undated"}, ${r.version ?? "?"}: ${r.verdict ?? "?"} (${r.method ?? "?"})` +
+  (r.patched ? `; our series: ${r.patched}` : "");
 
 // A witness without its kind, on one line.
 export const witnessText = (w: any) => flat(Object.fromEntries(Object.entries(w).filter(([k]) => k !== "kind")));

@@ -1,8 +1,9 @@
 // bun run lint [--dups]: field, state and link rules (PLAN.md §4).
 // Errors fail the run; warnings are listed. --dups also lists candidate
 // duplicates: bugs whose `where` names the same file and function.
+import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
-import { DATA, UUID, bugs, readToml, walk } from "./lib";
+import { DATA, ROOT, UUID, bugs, readToml, walk } from "./lib";
 
 const STATES = ["lead", "suspected", "confirmed", "patch-ready", "reported", "fixed-upstream",
   "not-a-bug", "withdrawn", "duplicate", "split", "unclear"];
@@ -41,6 +42,14 @@ for (const b of all) {
     aliasOwner.set(a, b.id);
   }
   for (const v of Object.keys(b.residue ?? {})) if (b.presence?.[v] !== "partially-fixed") errors.push(at(`residue.${v} but ${v} is not partially-fixed`));
+  for (const w of b.witness ?? []) {
+    if (w.path && !existsSync(join(ROOT, w.path))) errors.push(at(`witness ${w.path}: no such file or directory`));
+    if (w.kind === "test") {                        // a test witness: witnesses/<project>/tests/<id>/test.toml, of this bug
+      const toml = join(ROOT, w.path ?? "", "test.toml");
+      if (!w.path || !existsSync(toml)) errors.push(at(`test witness ${w.path ?? ""}: no test.toml`));
+      else if ((await readToml(toml)).bug !== b.uuid) errors.push(at(`test witness ${w.path}: its test.toml names another bug`));
+    }
+  }
   if ((b.state === "unclear") !== !!b.unclear) errors.push(at("state unclear needs an unclear line saying what's open, and only then"));
   const links = b.link ?? [];
   for (const l of links) {

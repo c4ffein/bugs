@@ -263,6 +263,16 @@ rel = "incomplete-fix-of"                      # | introduced-by | same-root-cau
 reason = "…"                                   # why, for the links set by review
 ```
 
+A bug may also carry `[[recheck]]` records: one per re-check of the bug
+against an upstream version (`version`, `date`, `by`, `method` = `ran` /
+`source-read`, `verdict` = `present` / `partially-fixed` / `fixed` /
+`not-a-bug` / `inconclusive`, `evidence`, and, when they apply, `where`,
+`patched` (our series on the same check: `green`, `still-red`, `no-patch`,
+`not-run`), `to_fix` (what upstream still has to do) and `notes`). `show`
+and the site print them; the site's "to fix" column is the latest one. The
+first round is 2026-12-06, every Scotch bug against v7.0.18 (trees and
+transcripts under `hunts/.cache/recheck/`, not committed).
+
 **Two separate fields.** `state` says where the bug is in its life;
 `[presence]` says, per upstream version, whether it's there.
 
@@ -325,7 +335,7 @@ repo, so the next sweep only shows what's new. The triage goes in
 | `bun run new <project> <slug>` | print a fresh uuid and a bug skeleton |
 | `bun run snapshot <checkout> [source…]` | copy each registered source of that repo into `data/sources/snapshots/`, print its sha256 and item count, and list every item that has no disposition yet |
 | `bun run conserve` | the no-lost-bugs check (§1); also: every source reference resolves **against its snapshot** (so references survive Phase 4 removing the originals) |
-| `bun run lint` | field and state rules (hegel-c's lint, ported), uuids well-formed and unique, links point at real bugs, `incomplete-fix-of` rules, state / presence / submission consistency, `partially-fixed` needs a residue and a witness, private bugs never in public output |
+| `bun run lint` | field and state rules (hegel-c's lint, ported), uuids well-formed and unique, links point at real bugs, `incomplete-fix-of` rules, state / presence / submission consistency, `partially-fixed` needs a residue and a witness, a witness `path` exists and a `test` witness holds a `test.toml` naming this bug, private bugs never in public output |
 | `bun run lint --dups` | also lists candidate duplicates: same file and function, or same file and overlapping 7.0.18 line ranges, not yet linked |
 | `bun run verify [--pin]` | nothing lost: conserve, lint, every uuid in `data/uuids.txt` names a bug; and against the last sound commit named in `data/verified-at.txt` (an ancestor of HEAD): `uuids.txt` only grew, every bug it had still exists, its `[imported]` records unchanged. `--pin` (clean tree, all ok) moves the pin to HEAD; commit it. The first pin is `25ab604` (v0 bugs, the last generated state) |
 | `bun run overlap [-v]` | the review's bugs we had too: before it (by date), independently after it (hegel-c), or again while working through it |
@@ -333,6 +343,7 @@ repo, so the next sweep only shows what's new. The triage goes in
 | `bun run show <id\|uuid\|alias> [--full]` | one bug in full, links in both directions, the submissions fixing it, its `[imported.*]` records (one line each; `--full` prints them) |
 | `bun run site [--public] [--out dir]` | one static page, `site/index.html` by default (replaces hegel-c's findings page and PyScotch's Tracker), anchored by uuid; `--public` renders only `disclosure = "public"` bugs |
 | `bun run report scotch <version>` | the per-version Scotch report (HTML, PDF, email draft), ported from PyScotch's `gen_upstream_report.py` |
+| `bun run witness [id…] --trees <root> \| --tree <flavour>=<tree>… [--at <version> \| --expect red\|green] [--list]` | build and run the test witnesses (`witnesses/<project>/tests/<bug id>/test.toml`, format in `witnesses/scotch/tests/README.md`) against a built upstream tree: one verdict per bug, red while the bug is there, green once it is not, and one per case. `--at 7.0.18` compares each verdict with what the bug's record says of that version. Reads `data/`, writes nothing there |
 | `bun run intake [run] [--pending] [--strict]` | what the hunts found and what became of each finding (§8, `hunts/INTAKE.md`): per run under `hunts/`, findings mapped to a bug, dismissed, or pending; `--pending` prints the item to add for each one not reviewed yet. The only command that reads `hunts/` |
 | `bun test` | tests of the importers, against the counts in §2, and of the views |
 

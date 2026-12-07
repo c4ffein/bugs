@@ -10,6 +10,7 @@
     "overlap": "bun src/overlap.ts",
     "verify": "bun src/verify.ts",
     "intake": "bun src/intake.ts",
+    "witness": "bun src/witness.ts",
     "list": "bun src/list.ts",
     "show": "bun src/show.ts",
     "site": "bun src/site.ts"
