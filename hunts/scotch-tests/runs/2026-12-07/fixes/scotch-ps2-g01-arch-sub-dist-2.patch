@@ -1,0 +1,54 @@
+--- a/src/libscotch/arch_dist.c
++++ b/src/libscotch/arch_dist.c
+@@ -166,31 +166,6 @@
+   return (0);
+ }
+ 
+-/* This routine builds the distance graph
+-** architecture of an original architecture.
+-** It returns:
+-** - 0   : if the architecture has been successfully built.
+-** - !0  : on error.
+-*/
+-
+-int
+-archDistArchBuild (
+-Arch * const                archptr,
+-Arch * const                orgarchptr,
+-const Anum                  crloval)
+-{
+-  ArchDist *          archdataptr;
+-
+-  archInit (archptr);                             /* Initialize architecture body */
+-  archptr->clasptr = archClass ("dist");          /* Set architecture class       */
+-  archptr->flagval = orgarchptr->flagval;         /* Set architecture flag        */
+-  archdataptr = (ArchDist *) (void *) &archptr->data;
+-  archdataptr->archptr = orgarchptr;
+-  archdataptr->crloval = crloval;
+-
+-  return (0);
+-}
+-
+ /* This routine initializes the matching
+ ** data structure of the sub-architecture.
+ ** It returns:
+--- a/src/libscotch/arch_dist.h
++++ b/src/libscotch/arch_dist.h
+@@ -89,7 +89,6 @@
+ void                        archDistMatchExit   (ArchDistMatch * restrict const);
+ Anum                        archDistMatchMate   (ArchDistMatch * restrict const, ArchCoarsenMulti ** restrict const);
+ 
+-int                         archDistArchBuild   (struct Arch_ * const, struct Arch_ * const, const Anum);
+ ArchDomNum                  archDistDomNum      (const ArchDist * const, const ArchDom * const);
+ int                         archDistDomTerm     (const ArchDist * const, ArchDom * restrict const, const ArchDomNum);
+ Anum                        archDistDomSize     (const ArchDist * const, const ArchDom * const);
+--- a/src/libscotch/module.h
++++ b/src/libscotch/module.h
+@@ -508,7 +508,6 @@
+ #define archDistArchFree            SCOTCH_NAME_INTERN (archDistArchFree)
+ #define archDistArchLoad            SCOTCH_NAME_INTERN (archDistArchLoad)
+ #define archDistArchSave            SCOTCH_NAME_INTERN (archDistArchSave)
+-#define archDistArchBuild           SCOTCH_NAME_INTERN (archDistArchBuild)
+ #define archDistMatchInit           SCOTCH_NAME_INTERN (archDistMatchInit)
+ #define archDistMatchExit           SCOTCH_NAME_INTERN (archDistMatchExit)
+ #define archDistMatchMate           SCOTCH_NAME_INTERN (archDistMatchMate)

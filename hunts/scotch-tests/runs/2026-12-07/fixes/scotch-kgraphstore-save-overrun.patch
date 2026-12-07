@@ -1,0 +1,26 @@
+--- a/src/libscotch/kgraph_map_st.c	2026-12-07 20:22:21.745768265 +0000
++++ b/src/libscotch/kgraph_map_st.c	2026-12-07 20:22:21.765768613 +0000
+@@ -317,15 +317,19 @@
+     case STRATNODEEMPTY :
+       break;
+     case STRATNODESELECT :
+-      if (((kgraphStoreInit (grafptr, &savetab[0])) != 0) || /* Allocate save areas */
+-          ((kgraphStoreInit (grafptr, &savetab[1])) != 0)) {
+-        errorPrint ("kgraphMapSt: out of memory");
+-        kgraphStoreExit (&savetab[0]);
++      if (kgraphStoreInit (grafptr, &savetab[1]) != 0) { /* Allocate save area for initial mapping */
++        errorPrint ("kgraphMapSt: out of memory (1)");
+         return (1);
+       }
+ 
+       kgraphStoreSave  (grafptr, &savetab[1]);    /* Save initial mapping                    */
+       o0 = kgraphMapSt (grafptr, straptr->data.seledat.stratab[0]); /* Apply first strategy  */
++      if (kgraphStoreInit (grafptr, &savetab[0]) != 0) { /* Allocate save area for result, now that mapping may have grown */
++        errorPrint ("kgraphMapSt: out of memory (2)");
++        kgraphStoreUpdt (grafptr, &savetab[1]);   /* Restore initial mapping */
++        kgraphStoreExit (&savetab[1]);
++        return (1);
++      }
+       kgraphStoreSave  (grafptr, &savetab[0]);    /* Save its result                         */
+       kgraphStoreUpdt  (grafptr, &savetab[1]);    /* Restore initial mapping                 */
+       o1 = kgraphMapSt (grafptr, straptr->data.seledat.stratab[1]); /* Apply second strategy */

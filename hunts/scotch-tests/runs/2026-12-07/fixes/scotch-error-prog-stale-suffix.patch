@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_error.c	2026-12-07 21:33:23.435710993 +0000
++++ b/src/libscotch/library_error.c	2026-12-07 21:33:23.475711687 +0000
+@@ -94,7 +94,7 @@
+     charnbr  = 28;
+   }
+   strncpy (ndstptr, nsrcptr, charnbr);
+-  _SCOTCHerrorProgName[31] = '\0';
++  ndstptr[charnbr] = '\0';                        /* strncpy() wrote no end of string: do not keep the end of a longer name */
+ }
+ 
+ /* This routine prints an error message with

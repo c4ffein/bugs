@@ -1,0 +1,25 @@
+--- a/src/libscotch/common_integer.c	2026-12-07 21:37:56.848461626 +0000
++++ b/src/libscotch/common_integer.c	2026-12-07 21:37:56.876462114 +0000
+@@ -333,6 +333,11 @@
+     errorPrint ("intRandLoad2: bad input");
+     return (2);
+   }
++  if ((statptr->randtab[0] == 0) &&               /* Generator never leaves the all-zero state */
++      (statptr->randtab[1] == 0)) {
++    errorPrint ("intRandLoad2: invalid state");
++    return (2);
++  }
+ 
+   return (0);
+ }
+--- a/src/libscotch/library_random.c	2026-12-07 21:37:56.852461696 +0000
++++ b/src/libscotch/library_random.c	2026-12-07 21:37:56.876462114 +0000
+@@ -142,5 +142,8 @@
+ SCOTCH_randomVal (
+ SCOTCH_Num                  randmax)
+ {
++  if (intranddat.flagval == 0)                    /* If generator not initialized yet, by a context or by the user */
++    intRandInit (&intranddat);
++
+   return ((SCOTCH_Num) intRandVal (&intranddat, (UINT) randmax));
+ }

@@ -1,0 +1,22 @@
+--- a/src/esmumps/symbol_cost.c
++++ b/src/esmumps/symbol_cost.c
+@@ -161,9 +161,9 @@
+ 
+ #ifndef DEAD_CODE
+       opcval += ((double) (rdofnbr)) *            /* Count Upsilon_{ki} */
+-                ((double) (rdofnbr + 1 + 2 * rdofsum)) * 0.5L +
++                (((double) rdofnbr) + 1.0L + 2.0L * ((double) rdofsum)) * 0.5L +
+                 ((double) (rdofnbr + rdofsum)) *  /* Count Lambda_{k}(i) */
+-                ((double) (cdofnbr)) * ((double) (2 * rdofnbr + 1));
++                ((double) (cdofnbr)) * (2.0L * ((double) rdofnbr) + 1.0L);
+ #else /* DEAD_CODE */
+       opcval += ((double) (rdofnbr)) *            /* Count C3'(k,i) + C3''(k,i) */
+                 ((double) (rdofnbr + rdofsum)) *
+@@ -175,6 +175,6 @@
+     *nnzptr += ((double) (cdofnbr + rdofsum)) * ((double) cdofnbr); /* Sum-up stored coefficients */
+     *opcptr += opcval +
+                ((double) cdofnbr) *               /* Count C1(k) + C2(k) */
+-               (((double) cdofnbr) * ((double) (2 * cdofnbr + 6 * rdofsum + 3)) + 1.0L) / 6.0L;
++               (((double) cdofnbr) * (2.0L * ((double) cdofnbr) + 6.0L * ((double) rdofsum) + 3.0L) + 1.0L) / 6.0L;
+   }
+ }

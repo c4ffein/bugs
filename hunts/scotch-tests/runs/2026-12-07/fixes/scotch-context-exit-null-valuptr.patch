@@ -1,0 +1,12 @@
+--- a/src/libscotch/common_context.c	2026-12-07 20:21:53.161272496 +0000
++++ b/src/libscotch/common_context.c	2026-12-07 20:21:53.185272912 +0000
+@@ -96,7 +96,8 @@
+   }
+   if (contptr->randptr != &intranddat)            /* If not global random generator */
+     memFree (contptr->randptr);
+-  if (contptr->valuptr != &valudat) {             /* If not global values array           */
++  if ((contptr->valuptr != NULL) &&               /* If values array was allocated        */
++      (contptr->valuptr != &valudat)) {           /* And is not global values array       */
+     if (contptr->valuptr->dataptr != contptr->valuptr->dainptr) /* If modified data array */
+       memFree (contptr->valuptr->dataptr);
+     memFree (contptr->valuptr);

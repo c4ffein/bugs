@@ -1,0 +1,35 @@
+--- a/src/libscotch/bgraph_bipart_gg.c	2026-12-07 20:05:17.924003594 +0000
++++ b/src/libscotch/bgraph_bipart_gg.c	2026-12-07 20:05:17.932003733 +0000
+@@ -58,7 +58,7 @@
+ /**                # Version 6.0  : from : 23 feb 2011     **/
+ /**                                 to   : 01 may 2016     **/
+ /**                # Version 7.0  : from : 12 sep 2019     **/
+-/**                                 to   : 08 oct 2026     **/
++/**                                 to   : 02 nov 2026     **/
+ /**                                                        **/
+ /************************************************************/
+ 
+@@ -374,7 +374,7 @@
+     }
+     if ( (passdat.thrdtab[thrdnum].cmloval <  cmloval) || /* If better partition */
+         ((passdat.thrdtab[thrdnum].cmloval == cmloval) &&
+-         (passdat.thrdtab[thrdnum].cpl0dlt <  cpl0dlt))) {
++         (ABS (passdat.thrdtab[thrdnum].cpl0dlt) < ABS (cpl0dlt)))) {
+       memFree (passdat.thrdtab[thrdbst].parttab); /* Free preserved former best partition */
+       goto found;                                 /* Record new best partition            */
+     }
+@@ -387,11 +387,11 @@
+     goto fail;
+   }
+ 
+-  grafptr->compload0dlt = cpl0dlt;               /* Set graph parameters */
++  grafptr->compload0dlt = cpl0dlt;                /* Set graph parameters */
+   grafptr->commload     = cmloval;
+-  if (thrdbst != 0)                              /* Put partition data in place if not first thread */
++  if (thrdbst != 0)                               /* Put partition data in place if not first thread */
+     memCpy (grafptr->parttax + grafptr->s.baseval, passdat.thrdtab[thrdbst].parttab, grafptr->s.vertnbr * sizeof (GraphPart));
+-  memFree (passdat.thrdtab[thrdbst].parttab);    /* Free group leader of best thread */
++  memFree (passdat.thrdtab[thrdbst].parttab);     /* Free group leader of best thread */
+ 
+   parttax = grafptr->parttax;
+   frontab = grafptr->frontab;

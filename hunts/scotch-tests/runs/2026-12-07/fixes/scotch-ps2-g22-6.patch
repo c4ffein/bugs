@@ -1,0 +1,23 @@
+--- a/src/check/test_arch_deco.c	2026-12-07 19:36:03.669559668 +0000
++++ b/src/check/test_arch_deco.c	2026-12-07 19:36:03.693560084 +0000
+@@ -189,7 +189,7 @@
+       }
+ 
+       distval = archDomDist (&archdat, &domntab[0], &domntab[1]); /* Get distance between path terminal domains   */
+-      if (distval != abs (termnum - termend)) {   /* If distance not equal to difference between terminal indices */
++      if (distval != ABS (termnum - termend)) {   /* If distance not equal to difference between terminal indices */
+         errorPrint ("main: invalid terminal distance");
+         exit       (EXIT_FAILURE);
+       }
+--- a/src/check/test_scotch_arch_build.c	2026-12-07 19:36:03.669559668 +0000
++++ b/src/check/test_scotch_arch_build.c	2026-12-07 19:36:03.693560084 +0000
+@@ -351,7 +351,8 @@
+         (darcptr->sizetab[domnnum]     != 1))
+       continue;
+ 
+-    if (abs (darcptr->labltab[domnnum] - darcptr->labltab[domnnum - 1]) != 1) { /* Labels must be path-adjacent */
++    if (((darcptr->labltab[domnnum] - darcptr->labltab[domnnum - 1]) !=  1) && /* Labels must be path-adjacent */
++        ((darcptr->labltab[domnnum] - darcptr->labltab[domnnum - 1]) != -1)) {
+       SCOTCH_errorPrint ("C_archCheck: non-adjacent terminal domains");
+       return (1);
+     }

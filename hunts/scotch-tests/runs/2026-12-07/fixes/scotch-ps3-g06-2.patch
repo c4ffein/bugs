@@ -1,0 +1,22 @@
+Smallest fix of the start-up abort path of threadContextInit(): the hunk of
+reports/scotch/7.0.18/series/0035 (which also fixes scotch-cor-09).
+The calling thread reduces the thread number under the lock, then joins the
+start-up barrier, so that the threads already launched leave it and terminate
+before threadContextExit3() destroys the condition variable and the mutex.
+
+--- a/src/libscotch/common_thread.c
++++ b/src/libscotch/common_thread.c
+@@ -142,8 +142,11 @@ const int * const           coretab)
+ 
+     if (threadCreate (&desctab[thrdnum], thrdnum, corenum) != 0) {
+       errorPrint ("threadContextInit: cannot create thread (%d)", thrdnum);
+-      contptr->thrdnbr = thrdnum;                 /* Terminate all threads that have been launched to date */
+-      threadContextExit3 (contptr);               /* Wait for already launched threads to terminate        */
++      pthread_mutex_lock   (&contptr->lockdat);
++      contptr->thrdnbr = thrdnum;                 /* Only threads launched to date take part in start-up barrier */
++      pthread_mutex_unlock (&contptr->lockdat);
++      threadContextBarrier (contptr);             /* Let launched threads complete their start-up barrier        */
++      threadContextExit3 (contptr);               /* Wait for already launched threads to terminate              */
+       memFree (desctab);
+       return  (1);
+     }

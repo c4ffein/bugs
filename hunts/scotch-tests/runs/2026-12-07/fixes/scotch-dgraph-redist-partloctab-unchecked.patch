@@ -1,0 +1,23 @@
+--- a/src/libscotch/dgraph_redist.c	2026-12-07 21:32:34.458861616 +0000
++++ b/src/libscotch/dgraph_redist.c	2026-12-07 21:32:34.486862101 +0000
+@@ -104,6 +104,20 @@
+ 
+   cheklocval = 0;
+   procglbnbr = srcgrafptr->procglbnbr;
++  for (vertlocnum = srcgrafptr->baseval; vertlocnum < srcgrafptr->vertlocnnd; vertlocnum ++) { /* Part numbers are process numbers */
++    if ((srcpartloctax[vertlocnum] < 0) || (srcpartloctax[vertlocnum] >= procglbnbr)) {
++      errorPrint ("dgraphRedist: invalid part array");
++      cheklocval = 1;
++      break;
++    }
++  }
++  if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, srcgrafptr->proccomm) != MPI_SUCCESS) {
++    errorPrint ("dgraphRedist: communication error (0)");
++    return (1);
++  }
++  if (chekglbval != 0)
++    return (1);
++
+   if (srcpermgsttax != NULL) {                    /* Do not allocate permutation array if already provided */
+     permgstnbr =
+     vadjglbnbr = 0;

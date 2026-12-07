@@ -1,0 +1,45 @@
+diff --git a/src/libscotch/mesh_induce_sepa.c b/src/libscotch/mesh_induce_sepa.c
+index 51ead485..14219ed3 100644
+--- a/src/libscotch/mesh_induce_sepa.c
++++ b/src/libscotch/mesh_induce_sepa.c
+@@ -44,7 +44,7 @@
+ /**                # Version 5.0  : from : 12 sep 2007     **/
+ /**                                 to   : 03 apr 2008     **/
+ /**                # Version 7.0  : from : 20 jan 2023     **/
+-/**                                 to   : 07 oct 2026     **/
++/**                                 to   : 02 nov 2026     **/
+ /**                                                        **/
+ /**   NOTES      : # This routine differs from the         **/
+ /**                  standard mesh induction routine by    **/
+@@ -119,7 +119,7 @@ Mesh * restrict const             indmeshptr)     /* Pointer to induced submesh
+ {
+   Gnum                          orgvertnbr;       /* Number of vertices in original mesh                        */
+   Gnum                          orgbitssiz;       /* Size of int array holding as many bits as element vertices */
+-  unsigned int * restrict       orgbitstab;       /* Array of bit flags for mesh elements                       */
++  UINT * restrict               orgbitstab;       /* Array of bit flags for mesh elements                       */
+   Gnum                          indvnumnum;       /* Current vertex number index in separator node list         */
+   Gnum * restrict               indvneltax;       /* Array of original numbers for induced elements             */
+   Gnum                          indvelmnbr;       /* (Approximate) number of element vertices in induced mesh   */
+@@ -136,11 +136,11 @@ Mesh * restrict const             indmeshptr)     /* Pointer to induced submesh
+   void * restrict               p;
+ 
+   orgbitssiz = (orgmeshptr->velmnbr + (INTSIZEBITS - 1)) / INTSIZEBITS; /* Compute size of element bit array */
+-  if ((orgbitstab = (unsigned int *) memAlloc (orgbitssiz * sizeof (unsigned int))) == NULL) {
++  if ((orgbitstab = (UINT *) memAlloc (orgbitssiz * sizeof (UINT))) == NULL) {
+     errorPrint ("meshInduceSepa: out of memory (1)");
+     return     (1);
+   }
+-  memSet (orgbitstab, ~0, orgbitssiz * sizeof (unsigned int));
++  memSet (orgbitstab, ~0, orgbitssiz * sizeof (UINT));
+ 
+   for (indvnumnum = 0, indvelmnbr = 0, indedgenbr = 0; /* For all separator nodes in list */
+        indvnumnum < orgsepanbr; indvnumnum ++) {
+@@ -158,7 +158,7 @@ Mesh * restrict const             indmeshptr)     /* Pointer to induced submesh
+       orgvelmbit  = orgvelmidx & (INTSIZEBITS - 1);
+       orgvelmidx /= INTSIZEBITS;
+       indvelmnbr += (orgbitstab[orgvelmidx] >> orgvelmbit) & 1; /* Count element vertex if not yet accounted for */
+-      orgbitstab[orgvelmidx] &= ~(1U << orgvelmbit);
++      orgbitstab[orgvelmidx] &= ~((UINT) 1 << orgvelmbit);
+     }
+   }
+   indedgenbr *= 2;                                /* Number of arcs is twice number of edges */

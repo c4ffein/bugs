@@ -1,0 +1,15 @@
+--- a/src/libscotch/graph_coarsen.c
++++ b/src/libscotch/graph_coarsen.c
+@@ -468,8 +468,10 @@
+ 
+       coaredlooft = (byte *) coargrafptr->edlotax - (byte *) coargrafptr->edgetax;
+       coaredgetab = memRealloc (coargrafptr->edgetax + baseval, coaredlooft + (coargrafptr->edgenbr * sizeof (Gnum)));
+-      coargrafptr->edgetax = (Gnum *) coaredgetab - baseval;
+-      coargrafptr->edlotax = (Gnum *) (coaredgetab + coaredlooft) - baseval;
++      if (coaredgetab != NULL) {                  /* If array could not be shrunk, keep it as it is */
++        coargrafptr->edgetax = (Gnum *) coaredgetab - baseval;
++        coargrafptr->edlotax = (Gnum *) (coaredgetab + coaredlooft) - baseval;
++      }
+     }
+   }
+ 

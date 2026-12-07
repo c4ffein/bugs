@@ -1,0 +1,18 @@
+--- a/src/check/CMakeLists.txt
++++ b/src/check/CMakeLists.txt
+@@ -515,11 +515,13 @@
+ 
+ add_test(NAME gmk_m2 COMMAND ${BASH} -c "'$<TARGET_FILE:gmk_m2>' 5 1 | '$<TARGET_FILE:gtst>'")
+ 
+-add_test(NAME gmk_m2_b1 COMMAND ${BASH} -c "'$<TARGET_FILE:gmk_m2>' -b1 5 4 -g${dev_null} | '$<TARGET_FILE:gtst>'")
++add_test(NAME gmk_m2_b1 COMMAND ${BASH} -c "'$<TARGET_FILE:gmk_m2>' -b1 -e 5 4 -g${dev_null} | '$<TARGET_FILE:gtst>'")
+ 
+ add_test(NAME gmk_m2_t COMMAND ${BASH} -c "'$<TARGET_FILE:gmk_m2>' -t 5 4 | '$<TARGET_FILE:gtst>'")
+ 
+-add_test(NAME gmk_m2_b1_t COMMAND ${BASH} -c "'$<TARGET_FILE:gmk_m2>' -b1 -t 5 1 | '$<TARGET_FILE:gtst>'")
++add_test(NAME gmk_m2_b1_t_2 COMMAND ${BASH} -c "'$<TARGET_FILE:gmk_m2>' -b1 -e -t 5 2 | '$<TARGET_FILE:gtst>'")
++
++add_test(NAME gmk_m2_b1_t COMMAND ${BASH} -c "'$<TARGET_FILE:gmk_m2>' -b1 -e -t 5 1 | '$<TARGET_FILE:gtst>'")
+ 
+ add_test(NAME gmk_m3 COMMAND ${BASH} -c "'$<TARGET_FILE:gmk_m3>' -b1 5 4 3 -g${dev_null} | '$<TARGET_FILE:gtst>'")
+ 

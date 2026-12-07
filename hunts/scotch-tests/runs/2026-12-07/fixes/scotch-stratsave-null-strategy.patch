@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_parser.c	2026-12-06 15:24:19.107595101 +0000
++++ b/src/libscotch/library_parser.c	2026-12-07 21:42:29.265202841 +0000
+@@ -132,5 +132,8 @@
+ const SCOTCH_Strat * const  stratptr,
+ FILE * const                stream)
+ {
++  if (*((Strat **) stratptr) == NULL)             /* Strategy not set: nothing to write */
++    return (0);
++
+   return (stratSave (*((Strat **) stratptr), stream));
+ }

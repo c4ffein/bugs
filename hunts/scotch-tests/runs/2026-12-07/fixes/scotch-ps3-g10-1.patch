@@ -1,0 +1,11 @@
+--- a/src/libscotch/vmesh_separate_fm.c
++++ b/src/libscotch/vmesh_separate_fm.c
+@@ -467,6 +467,8 @@
+             hashsiz <<= 1;
+             hashmsk   = (hashmsk << 1) | 1;
+ 
++            for (hnodnum = (vnodnum * VMESHSEPAFMHASHPRIME) & hashmsk; /* Re-compute position of current node, which has moved */
++                 hnodtab[hnodnum].vnodnum != vnodnum; hnodnum = (hnodnum + 1) & hashmsk) ;
+             for (helmnum = (velmnum * VMESHSEPAFMHASHPRIME) & hashmsk; /* Re-compute position in table */
+                  helmtab[helmnum].velmnum != ~0; helmnum = (helmnum + 1) & hashmsk) ;
+           }

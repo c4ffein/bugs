@@ -1,0 +1,11 @@
+--- a/src/check/test_scotch_graph_coarsen.c
++++ b/src/check/test_scotch_graph_coarsen.c
+@@ -355,7 +355,7 @@
+     exit (EXIT_FAILURE);
+   }
+ 
+-  SCOTCH_graphSize (&coargrafdat, &coarvertnbr, NULL);
++  SCOTCH_graphSize (&coargrafdat, &coarvertnbr, &coaredgenbr);
+   printf ("Coarse graph has " SCOTCH_NUMSTRING " vertices and " SCOTCH_NUMSTRING " edges\n",
+           coarvertnbr,
+           coaredgenbr);

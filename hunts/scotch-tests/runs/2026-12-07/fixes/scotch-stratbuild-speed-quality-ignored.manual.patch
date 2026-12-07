@@ -1,0 +1,20 @@
+--- a/doc/src/scotch/s_l.tex	2026-12-06 15:24:19.259597741 +0000
++++ b/doc/src/scotch/s_l.tex	2026-12-07 21:41:27.436127309 +0000
+@@ -722,13 +722,15 @@
+ \iteme[{\tt SCOTCH\_STRATBALANCE}]
+ Enforce load balance as much as possible.
+ \iteme[{\tt SCOTCH\_STRATQUALITY}]
+-Privilege quality over speed.
++Privilege quality over speed. This is the default behavior of the
++ordering strategy building routines.
+ \iteme[{\tt SCOTCH\_STRATSAFETY}]
+ Do not use methods that can lead to the occurrence of problematic
+ events, such as floating point exceptions, which could not be properly
+ handled by the calling software.
+ \iteme[{\tt SCOTCH\_STRATSPEED}]
+-Privilege speed over quality.
++Privilege speed over quality. This is the default behavior of the
++mapping strategy building routines.
+ \end{itemize}
+ 
+ \paragraph{Mapping and partitioning flags}

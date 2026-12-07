@@ -1,0 +1,20 @@
+--- a/src/libscotch/vmesh_separate_fm.c
++++ b/src/libscotch/vmesh_separate_fm.c
+@@ -125,7 +125,7 @@
+   if (memReallocGroup ((void *) *helmptr,         /* Get old group leader */
+         &helmtab, (size_t) (hashsiz * sizeof (VmeshSeparateFmElement)),
+         &hnodtab, (size_t) (hashsiz * sizeof (VmeshSeparateFmNode)),
+-        &movetab, (size_t) (hashmax * sizeof (VmeshSeparateFmSave)), NULL) == NULL) {
++        &movetab, (size_t) (2 * hashmax * sizeof (VmeshSeparateFmSave)), NULL) == NULL) {
+     errorPrint ("vmeshSeparateFmResize: cannot resize arrays");
+     return (1);                                   /* If cannot reallocate */
+   }
+@@ -367,7 +367,7 @@
+       (memAllocGroup ((void **) (void *)
+                       &helmtab, (size_t) (hashsiz * sizeof (VmeshSeparateFmElement)),
+                       &hnodtab, (size_t) (hashsiz * sizeof (VmeshSeparateFmNode)),
+-                      &movetab, (size_t) (hashmax * sizeof (VmeshSeparateFmSave)), NULL) == NULL)) {
++                      &movetab, (size_t) (2 * hashmax * sizeof (VmeshSeparateFmSave)), NULL) == NULL)) {
+     if (tablptr != NULL) {
+       errorPrint   ("vmeshSeparateFm: out of memory (1)");
+       gainTablExit (tablptr);

@@ -1,0 +1,17 @@
+--- a/src/libscotch/kdgraph_map_rb_part.c	2026-12-07 19:50:28.448545085 +0000
++++ b/src/libscotch/kdgraph_map_rb_part.c	2026-12-07 19:50:28.460545293 +0000
+@@ -135,8 +135,12 @@
+   fragptr->domntab = kgrfdat.m.domntab;
+   kgrfdat.m.parttax = NULL;                       /* Keep sequential mapping arrays for distributed mapping fragment */
+   kgrfdat.m.domntab = NULL;
+-  if (kgrfdat.m.domnmax > kgrfdat.m.domnnbr)
+-    fragptr->domntab = memRealloc (fragptr->domntab, kgrfdat.m.domnnbr * sizeof (ArchDom)); /* Reallocate mapping array */
++  if (kgrfdat.m.domnmax > kgrfdat.m.domnnbr) {
++    ArchDom *           domntab;
++
++    if ((domntab = memRealloc (fragptr->domntab, kgrfdat.m.domnnbr * sizeof (ArchDom))) != NULL) /* Shrink mapping array if possible */
++      fragptr->domntab = domntab;                 /* Else keep it as it is */
++  }
+ 
+   if (cgrfptr->vnumtax != NULL)
+     memCpy (fragptr->vnumtab, cgrfptr->vnumtax + cgrfptr->baseval, cgrfptr->vertnbr * sizeof (Gnum));

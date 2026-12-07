@@ -1,0 +1,11 @@
+--- a/src/libscotch/parser.c	2026-12-07 19:53:23.003569851 +0000
++++ b/src/libscotch/parser.c	2026-12-07 19:53:23.015570059 +0000
+@@ -610,7 +610,7 @@
+     case STRATTESTVAL :                           /* Constant value */
+       switch (testptr->nodeval) {
+         case STRATPARAMDOUBLE :
+-          o = (fprintf (stream, "%lf", testptr->data.val.valdbl) == EOF);
++          o = (fprintf (stream, "%.16e", testptr->data.val.valdbl) == EOF);
+           break;
+         case STRATPARAMINT :
+           o = (fprintf (stream, INTSTRING, (INT) testptr->data.val.valint) == EOF);

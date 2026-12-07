@@ -1,0 +1,56 @@
+--- a/src/libscotch/library_graph_map.c	2026-12-06 15:24:19.103595032 +0000
++++ b/src/libscotch/library_graph_map.c	2026-12-07 21:34:31.892898218 +0000
+@@ -634,6 +634,11 @@
+   if (*((Strat **) straptr) != NULL)
+     stratExit (*((Strat **) straptr));
+ 
++  if (string[0] == '\0') {                       /* No method: default strategy */
++    *((Strat **) straptr) = NULL;
++    return (0);
++  }
++
+   if ((*((Strat **) straptr) = stratInit (&kgraphmapststratab, string)) == NULL) {
+     errorPrint (STRINGIFY (SCOTCH_stratGraphMap) ": error in mapping strategy");
+     return (1);
+--- a/src/libscotch/library_graph_order.c	2026-12-06 15:24:19.103595032 +0000
++++ b/src/libscotch/library_graph_order.c	2026-12-07 21:34:31.892898218 +0000
+@@ -481,6 +481,11 @@
+   if (*((Strat **) straptr) != NULL)
+     stratExit (*((Strat **) straptr));
+ 
++  if (string[0] == '\0') {                       /* No method: default strategy */
++    *((Strat **) straptr) = NULL;
++    return (0);
++  }
++
+   if ((*((Strat **) straptr) = stratInit (&hgraphorderststratab, string)) == NULL) {
+     errorPrint (STRINGIFY (SCOTCH_stratGraphOrder) ": error in ordering strategy");
+     return (1);
+--- a/src/libscotch/library_dgraph_map.c	2026-12-06 15:24:19.099594962 +0000
++++ b/src/libscotch/library_dgraph_map.c	2026-12-07 21:34:31.892898218 +0000
+@@ -270,6 +270,11 @@
+   if (*((Strat **) straptr) != NULL)
+     stratExit (*((Strat **) straptr));
+ 
++  if (string[0] == '\0') {                       /* No method: default strategy */
++    *((Strat **) straptr) = NULL;
++    return (0);
++  }
++
+   if ((*((Strat **) straptr) = stratInit (&kdgraphmapststratab, string)) == NULL) {
+     errorPrint (STRINGIFY (SCOTCH_stratDgraphMap) ": error in parallel mapping strategy");
+     return (1);
+--- a/src/libscotch/library_dgraph_order.c	2026-12-06 15:24:19.099594962 +0000
++++ b/src/libscotch/library_dgraph_order.c	2026-12-07 21:34:31.892898218 +0000
+@@ -364,6 +364,11 @@
+   if (*((Strat **) straptr) != NULL)
+     stratExit (*((Strat **) straptr));
+ 
++  if (string[0] == '\0') {                       /* No method: default strategy */
++    *((Strat **) straptr) = NULL;
++    return (0);
++  }
++
+   if ((*((Strat **) straptr) = stratInit (&hdgraphorderststratab, string)) == NULL) {
+     errorPrint (STRINGIFY (SCOTCH_stratDgraphOrder) ": error in ordering strategy");
+     return (1);

@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_graph_map_io.c	2026-12-07 20:20:05.627407372 +0000
++++ b/src/libscotch/library_graph_map_io.c	2026-12-07 20:20:05.707408759 +0000
+@@ -97,7 +97,7 @@
+   memSet (parttab, ~0, vertnbr * sizeof (Anum));  /* Pre-initialize the partition array */
+ 
+   if ((fscanf (stream, GNUMSTRING, &mappfileval) != 1) || /* Read number of mapping pairs */
+-      (mappfileval < 1)) {
++      (mappfileval < 0)) {
+     errorPrint (STRINGIFY (SCOTCH_graphTabLoad) ": bad input (1)");
+     return     (1);
+   }

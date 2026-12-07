@@ -1,0 +1,62 @@
+--- a/src/libscotch/kgraph_map_fm.c
++++ b/src/libscotch/kgraph_map_fm.c
+@@ -1087,13 +1087,22 @@
+   if (kgraphMapFmTablInit (tablptr) != 0) {
+     errorPrint ("kgraphMapFm: internal error (1)"); /* Unable to do proper initialization */
+     kgraphMapFmTablExit (tablptr);
++    memFree (comploadmax);                        /* Free group leader */
+     return (1);
+   }
+   else {
++    vexxtab = NULL;                               /* In case of partial allocation failure */
++    savetab = NULL;
++    edxxtab = NULL;
+     if (((vexxtab = memAlloc ((size_t) hashsiz * sizeof (KgraphMapFmVertex))) == NULL) ||
+         ((savetab = memAlloc ((size_t) savesiz * sizeof (KgraphMapFmSave)))   == NULL) ||
+         ((edxxtab = memAlloc ((size_t) edxxsiz * sizeof (KgraphMapFmEdge)))   == NULL)) {
+       errorPrint ("kgraphMapFm: out of memory (4)");
++      if (savetab != NULL)
++        memFree (savetab);
++      if (vexxtab != NULL)
++        memFree (vexxtab);
++      memFree (comploadmax);                      /* Free group leader */
+       kgraphMapFmTablExit (tablptr);
+       return (1);
+     }
+@@ -1105,7 +1114,10 @@
+   while (hashnbr >= hashmax) {
+     if (kgraphMapFmResize (&vexxtab, &hashmax, &hashmsk, savetab, 0, tablptr, edxxtab, &lockptr) != 0) {
+       errorPrint ("kgraphMapFm: out of memory (5)");
+-      memFree    (vexxtab);                       /* Free group leader */
++      memFree    (edxxtab);
++      memFree    (savetab);
++      memFree    (vexxtab);
++      memFree    (comploadmax);                   /* Free group leader */
+       kgraphMapFmTablExit (tablptr);
+       return (1);
+     }
+@@ -1473,7 +1485,11 @@
+ 
+           if ((saveptr = memRealloc (savetab, savesiz * sizeof (KgraphMapFmSave))) == NULL) {
+             errorPrint ("kgraphMapFm: out of memory (6)");
+-            memFree    (savetab);                 /* Free group leader */
++            memFree    (edxxtab);
++            memFree    (savetab);
++            memFree    (vexxtab);
++            memFree    (comploadmax);             /* Free group leader */
++            kgraphMapFmTablExit (tablptr);
+             return (1);
+           }
+           savetab = saveptr;
+@@ -1481,7 +1497,10 @@
+         if (hashnbr >= hashmax) {                 /* If extended vertex table is already full */
+           if (kgraphMapFmResize (&vexxtab, &hashmax, &hashmsk, savetab, savenbr, tablptr, edxxtab, &lockptr) != 0) {
+             errorPrint ("kgraphMapFm: out of memory (7)");
+-            memFree    (vexxtab);                 /* Free group leader */
++            memFree    (edxxtab);
++            memFree    (savetab);
++            memFree    (vexxtab);
++            memFree    (comploadmax);             /* Free group leader */
+             kgraphMapFmTablExit (tablptr);
+             return (1);
+           }

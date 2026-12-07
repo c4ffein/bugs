@@ -1,0 +1,11 @@
+--- a/src/libscotch/bgraph_bipart_zr.c	2026-12-07 19:34:08.583565366 +0000
++++ b/src/libscotch/bgraph_bipart_zr.c	2026-12-07 19:34:08.587565436 +0000
+@@ -80,7 +80,7 @@
+ bgraphBipartZr (
+ Bgraph * restrict const     grafptr)              /*+ Active graph +*/
+ {
+-  if (grafptr->compload0 != grafptr->s.velosum)   /* If not all vertices already in part zero */
++  if (grafptr->compsize0 != grafptr->s.vertnbr)   /* If not all vertices already in part zero */
+     bgraphZero (grafptr);
+ 
+ #ifdef SCOTCH_DEBUG_BGRAPH2

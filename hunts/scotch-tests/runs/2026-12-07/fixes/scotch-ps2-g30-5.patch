@@ -1,0 +1,19 @@
+--- a/src/check/test_scotch_arch_build.c
++++ b/src/check/test_scotch_arch_build.c
+@@ -208,6 +208,7 @@
+     return (1);
+   }
+ 
++  SCOTCH_stratExit (&stradat);
+   SCOTCH_graphExit (&grafdat);
+ 
+   return (0);
+@@ -460,6 +461,8 @@
+         SCOTCH_errorPrint ("main: invalid architecture (2)");
+         exit (EXIT_FAILURE);
+       }
++
++      SCOTCH_archExit (&archdat);
+     }
+   }
+ 

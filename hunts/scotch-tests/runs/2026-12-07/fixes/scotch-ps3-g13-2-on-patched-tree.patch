@@ -1,0 +1,10 @@
+--- a/src/libscotch/kgraph_map_fm.c
++++ b/src/libscotch/kgraph_map_fm.c
+@@ -1105,6 +1105,7 @@
+   if (kgraphMapFmTablInit (tablptr) != 0) {
+     errorPrint ("kgraphMapFm: internal error (1)"); /* Unable to do proper initialization */
+     kgraphMapFmTablExit (tablptr);
++    memFree (comploadmax);                        /* Free group leader */
+     return (1);
+   }
+   else {

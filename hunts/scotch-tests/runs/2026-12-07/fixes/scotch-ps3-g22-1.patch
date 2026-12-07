@@ -1,0 +1,21 @@
+--- a/src/libscotch/bdgraph_bipart_sq.c	2026-12-07 20:17:02.268226850 +0000
++++ b/src/libscotch/bdgraph_bipart_sq.c	2026-12-07 20:17:02.284227127 +0000
+@@ -210,16 +210,10 @@
+     return (1);
+   }
+ 
+-  if ((reduglbtab[4] != 0) && (reduglbtab[4] != dgrfptr->s.procglbnbr)) {
+-    errorPrint ("bdgraphBipartSq: internal error");
+-fail:
+-    bgraphExit (&cgrfdat);
+-    return (1);
+-  }
+-
+   if ((reduglbtab[5] != 0) ||                     /* In case of memory allocation error             */
+       (reduglbtab[3] != 0)) {                     /* Or if none of the sequential methods succeeded */
+-    goto fail;
++    bgraphExit (&cgrfdat);
++    return (1);
+   }
+ 
+   bestprocnum = (int) reduglbtab[2];

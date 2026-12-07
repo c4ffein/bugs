@@ -1,0 +1,14 @@
+--- a/src/libscotch/context.h	2026-12-07 21:26:57.757022651 +0000
++++ b/src/libscotch/context.h	2026-12-07 21:27:07.645194121 +0000
+@@ -114,8 +114,9 @@
+    : (c##_contptr = (void *) &c##_contdat,      \
+       c##_cdatptr = (void *) (c),               \
+       contextInit        (&c##_contdat),        \
+-      contextOptionsInit (&c##_contdat),        \
+-      contextCommit      (&c##_contdat)))
++      ((contextOptionsInit (&c##_contdat) != 0) \
++       ? (contextCommit (&c##_contdat), 1)      \
++       : contextCommit (&c##_contdat))))
+ 
+ #define CONTEXTGETDATA(c)           c##_contptr
+ #define CONTEXTGETOBJECT(c)         c##_cdatptr

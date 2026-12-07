@@ -1,0 +1,15 @@
+--- a/src/libscotch/bgraph_bipart_fm.c	2026-12-07 19:38:33.468155480 +0000
++++ b/src/libscotch/bgraph_bipart_fm.c	2026-12-07 19:38:33.484155757 +0000
+@@ -480,8 +480,10 @@
+         bgraphBipartFmTablDel (tablptr, &hashtab[hashnum]); /* Unlink it           */
+         bgraphBipartFmSetFree (&hashtab[hashnum]);          /* Set it as free      */
+       }
+-      if (bgraphBipartFmIsFree (&hashtab[hashnum]) && (partval == 2)) /* If vertex not locked and in separator */
+-        bgraphBipartFmTablAdd (tablptr, &hashtab[hashnum]); /* Re-link it                                      */
++      if (bgraphBipartFmIsFree (&hashtab[hashnum]) &&       /* If vertex not locked                        */
++          ((typeval == BGRAPHBIPARTFMTYPEALL) ||            /* And all vertices are to be considered       */
++           (hashtab[hashnum].commcut > 0)))                 /* Or vertex belongs to the frontier           */
++        bgraphBipartFmTablAdd (tablptr, &hashtab[hashnum]); /* Re-link it                                  */
+     }
+     compload0dlt = compload0dltbst;               /* Restore best separator parameters */
+     commload     = commloadbst;

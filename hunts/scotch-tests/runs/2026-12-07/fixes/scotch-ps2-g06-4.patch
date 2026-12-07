@@ -1,0 +1,40 @@
+Smallest fix that keeps "deterministic implies fixed random seed": the setter
+does not let the fixed seed option go back to 0 in a deterministic context
+(library_context.c), and the initial values read from the environment are bound
+by the implication too (context.c).
+
+--- a/src/libscotch/library_context.c
++++ b/src/libscotch/library_context.c
+@@ -307,6 +307,13 @@
+     case CONTEXTOPTIONNUMRANDOMFIXEDSEED :
+       if (optitmp != 0)
+         optitmp = 1;                              /* Only two values available */
++      else {
++        SCOTCH_Num          deteval;
++
++        if ((contextValuesGetInt ((Context *) libcontptr, CONTEXTOPTIONNUMDETERMINISTIC, &deteval) == 0) &&
++            (deteval != 0))                       /* Deterministic behavior implies fixed random seed */
++          optitmp = 1;
++      }
+       break;
+     case CONTEXTOPTIONNUMDETERMINISTIC :
+       if (optitmp != 0) {
+--- a/src/libscotch/context.c
++++ b/src/libscotch/context.c
+@@ -99,10 +99,14 @@
+     INT                 rafival;
+ 
+     contextValuesGetInt (contptr, CONTEXTOPTIONNUMDETERMINISTIC, &deteval);
+-    contextValuesSetInt (contptr, CONTEXTOPTIONNUMDETERMINISTIC, envGetInt ("SCOTCH_DETERMINISTIC", deteval));
++    deteval = envGetInt ("SCOTCH_DETERMINISTIC", deteval);
++    contextValuesSetInt (contptr, CONTEXTOPTIONNUMDETERMINISTIC, deteval);
+ 
+     contextValuesGetInt (contptr, CONTEXTOPTIONNUMRANDOMFIXEDSEED, &rafival);
+-    contextValuesSetInt (contptr, CONTEXTOPTIONNUMRANDOMFIXEDSEED, envGetInt ("SCOTCH_RANDOM_FIXED_SEED", rafival));
++    rafival = envGetInt ("SCOTCH_RANDOM_FIXED_SEED", rafival);
++    if (deteval != 0)                             /* Deterministic behavior implies fixed random seed */
++      rafival = 1;
++    contextValuesSetInt (contptr, CONTEXTOPTIONNUMRANDOMFIXEDSEED, rafival);
+   }
+ 
+   return (o);

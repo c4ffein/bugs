@@ -1,0 +1,14 @@
+--- a/src/libscotch/CMakeLists.txt
++++ b/src/libscotch/CMakeLists.txt
+@@ -544,8 +544,10 @@
+ elseif(SCOTCH_DETERMINISTIC STREQUAL FIXED_SEED)
+   target_compile_definitions(scotch PUBLIC COMMON_RANDOM_FIXED_SEED)
+   message(STATUS "Determinism: fixed random seed")
+-else()
++elseif(SCOTCH_DETERMINISTIC STREQUAL NONE)
+   message(STATUS "Determinism: none")
++else()
++  message(FATAL_ERROR "SCOTCH_DETERMINISTIC is '${SCOTCH_DETERMINISTIC}': must be NONE, FIXED_SEED or FULL")
+ endif()
+ 
+ # Link the imported targets, not the raw *_LIBRARIES variables, so the

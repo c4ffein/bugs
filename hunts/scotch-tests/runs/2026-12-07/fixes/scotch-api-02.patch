@@ -1,0 +1,27 @@
+Smallest fix for the option set through the setter: SCOTCH_contextOptionSetNum()
+reseeds the generator of the context with the seed of COMMON_RANDOM_FIXED_SEED
+when it sets the fixed random seed option, by itself or with the deterministic
+option. It is the library_context.c hunk of
+reports/scotch/7.0.18/alt/G06-threads-context/PS2-G06-1-a-reseed-when-option-set.diff.
+
+--- a/src/libscotch/library_context.c
++++ b/src/libscotch/library_context.c
+@@ -305,14 +305,16 @@
+ 
+   switch (optinum) {
+     case CONTEXTOPTIONNUMRANDOMFIXEDSEED :
+-      if (optitmp != 0)
++      if (optitmp != 0) {
+         optitmp = 1;                              /* Only two values available */
++        intRandSeed (((Context *) libcontptr)->randptr, 1); /* Use fixed random seed from now on */
++      }
+       break;
+     case CONTEXTOPTIONNUMDETERMINISTIC :
+       if (optitmp != 0) {
+         optitmp = 1;                              /* Only two values available */
+ 
+-        o = contextValuesSetInt ((Context *) libcontptr, CONTEXTOPTIONNUMRANDOMFIXEDSEED, 1); /* If deterministic behavior wanted, use fixed random seed */
++        o = SCOTCH_contextOptionSetNum (libcontptr, CONTEXTOPTIONNUMRANDOMFIXEDSEED, 1); /* If deterministic behavior wanted, use fixed random seed */
+       }
+       break;
+     default :

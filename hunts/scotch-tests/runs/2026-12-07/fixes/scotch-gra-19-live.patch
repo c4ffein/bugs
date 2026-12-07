@@ -1,0 +1,23 @@
+--- a/src/libscotch/kgraph_cost.c
++++ b/src/libscotch/kgraph_cost.c
+@@ -148,8 +148,8 @@
+     Gnum                        veloval;
+ 
+     for (domnnum = 0; domnnum < domnnbr; domnnum ++)
+-      if ((grafptr->s.verttax[vertancnnd + domnnum + 1] - grafptr->s.verttax[vertancnnd + domnnum]) != 0)
+-        continue;
++      if ((grafptr->s.verttax[vertancnnd + domnnum + 1] - grafptr->s.verttax[vertancnnd + domnnum]) == 0)
++        break;
+ 
+     if (domnnum != domnnbr) {
+       for (domnnum = 0; domnnum < domnnbr; domnnum ++) {
+@@ -175,6 +175,9 @@
+   domnrat -= fdomwgt;
+   velosum = grafptr->s.velosum - fvelsum;
+   for (domnnum = 0; domnnum < domnnbr; domnnum ++) {
++    if (((grafptr->s.flagval & KGRAPHHASANCHORS) != 0) && /* Isolated anchors have already been processed */
++        ((grafptr->s.verttax[grafptr->s.vertnnd - domnnbr + domnnum + 1] - grafptr->s.verttax[grafptr->s.vertnnd - domnnbr + domnnum]) == 0))
++      continue;
+     compload[domnnum]            -=
+     grafptr->comploadavg[domnnum] = (Gnum) ((double) velosum * ((double) archDomWght (archptr, &domntab[domnnum]) / domnrat));
+   }

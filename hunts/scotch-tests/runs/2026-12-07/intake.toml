@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+#
+# What became of this run's findings (hunts/INTAKE.md; `bun run intake`).
+# One [[item]] per finding reviewed: bug = "<uuid>" or dismissed = "<reason>".
+# None reviewed yet.
+format  = "findings"
+project = "scotch"

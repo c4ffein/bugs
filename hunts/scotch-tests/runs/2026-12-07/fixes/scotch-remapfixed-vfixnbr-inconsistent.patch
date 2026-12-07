@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_graph_map.c	2026-12-06 15:24:19.103595032 +0000
++++ b/src/libscotch/library_graph_map.c	2026-12-07 20:17:35.556804296 +0000
+@@ -382,7 +382,7 @@
+ 
+   for (vertnum = 0, vertnbr = ((Graph *) CONTEXTOBJECT (grafptr))->vertnbr, vfixnbr = 0; /* Compute number of fixed vertices */
+        vertnum < vertnbr; vertnum ++) {
+-    if (pfixtab[vertnum] != ~0)
++    if (pfixtab[vertnum] >= 0)                    /* A fixed vertex is what kgraphMapRbVfloBuild() takes as one */
+       vfixnbr ++;
+   }
+ 

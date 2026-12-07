@@ -1,0 +1,50 @@
+--- a/src/libscotch/bgraph_bipart_gg.c	2026-12-07 20:05:18.068006094 +0000
++++ b/src/libscotch/bgraph_bipart_gg.c	2026-12-07 20:05:18.072006164 +0000
+@@ -124,7 +124,6 @@
+ {
+   Context                 contdat;                /* Local context, only used for its random section */
+   Context *               contptr;                /* Pointer to active local context                 */
+-  IntRandContext          randdat;                /* Local random context                            */
+   BgraphBipartGgTabl      tabldat;                /* Gain table                                      */
+   BgraphBipartGgVertex *  vexxtax;                /* Extended vertex array [norestrict]              */
+   BgraphBipartGgVertex *  vexxptr;                /* Pointer to current vertex to swap [norestrict]  */
+@@ -173,9 +172,8 @@
+     contptr = grafptr->contptr;                   /* Use provided context */
+   }
+   else {
+-    parttax = thrdptr->parttab - grafptr->s.baseval; /* Use local array                       */
+-    intRandSpawn (grafptr->contptr->randptr, thrdnum, &randdat); /* Create fake local context */
+-    contdat.randptr = &randdat;
++    parttax = thrdptr->parttab - grafptr->s.baseval; /* Use local array        */
++    contdat.randptr = &thrdptr->randdat;          /* Use spawned local context */
+     contptr = &contdat;
+   }
+ 
+@@ -326,6 +324,8 @@
+   passdat.cmg0tax -= grafptr->s.baseval;
+   passdat.grafptr  = grafptr;
+   passdat.passnbr  = (paraptr->passnbr + (thrdnbr - 1)) / thrdnbr; /* Share passes across threads */
++  for (thrdnum = 1; thrdnum < thrdnbr; thrdnum ++) /* Spawn local random contexts before threads are launched */
++    intRandSpawn (grafptr->contptr->randptr, thrdnum, &passdat.thrdtab[thrdnum].randdat);
+ 
+   if (edlotax == NULL) {                          /* If graph has no edge weights */
+     Gnum                vertnum;
+--- a/src/libscotch/bgraph_bipart_gg.h	2026-12-07 20:05:18.068006094 +0000
++++ b/src/libscotch/bgraph_bipart_gg.h	2026-12-07 20:05:18.076006233 +0000
+@@ -52,7 +52,7 @@
+ /**                # Version 6.0  : from : 23 feb 2011     **/
+ /**                                 to   : 05 apr 2018     **/
+ /**                # Version 7.0  : from : 17 jan 2023     **/
+-/**                                 to   : 16 sep 2026     **/
++/**                                 to   : 02 nov 2026     **/
+ /**                                                        **/
+ /************************************************************/
+ 
+@@ -97,6 +97,7 @@
+   Gnum                      cmloval;              /*+ Communication load value +*/
+   Gnum                      cpl0dlt;              /*+ Computation imbalance    +*/
+   GraphPart *               parttab;              /*+ Local part array         +*/
++  IntRandContext            randdat;              /*+ Local random context     +*/
+ } BgraphBipartGgThread;
+ 
+ /*+ The loop routine parameter

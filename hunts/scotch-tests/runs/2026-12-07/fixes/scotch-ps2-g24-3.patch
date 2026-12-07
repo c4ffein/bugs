@@ -1,0 +1,32 @@
+--- a/src/libscotch/dorder_io.c	2026-12-06 15:24:19.087594754 +0000
++++ b/src/libscotch/dorder_io.c	2026-12-07 21:27:47.017876875 +0000
+@@ -111,6 +111,29 @@
+   }
+   protnum = (int) reduglbtab[1];                  /* Get rank of root process */
+ 
++  {                                               /* Fragments must make up the whole inverse permutation */
++    const DorderLink *    linkptr;
++    Gnum                  vnodlocnbr;
++    Gnum                  vnodglbnbr;
++
++    for (linkptr = ordeptr->linkdat.nextptr, vnodlocnbr = 0;
++         linkptr != &ordeptr->linkdat; linkptr = linkptr->nextptr) {
++      const DorderCblk *    cblkptr;
++
++      cblkptr = (DorderCblk *) linkptr;           /* TRICK: FIRST */
++      if ((cblkptr->typeval & DORDERCBLKLEAF) != 0)
++        vnodlocnbr += cblkptr->data.leaf.vnodlocnbr;
++    }
++    if (MPI_Allreduce (&vnodlocnbr, &vnodglbnbr, 1, GNUM_MPI, MPI_SUM, ordeptr->proccomm) != MPI_SUCCESS) {
++      errorPrint ("dorderSave: communication error (0)");
++      return (1);
++    }
++    if (vnodglbnbr != ordeptr->vnodglbnbr) {
++      errorPrint ("dorderSave: incomplete ordering");
++      return (1);
++    }
++  }
++
+   reduloctab[0] = 0;
+   permtab       = NULL;
+   if (protnum == ordeptr->proclocnum) {

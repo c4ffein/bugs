@@ -1,0 +1,30 @@
+diff --git a/src/libscotch/hall_order_hd.c b/src/libscotch/hall_order_hd.c
+index b3b07e13..ef7bb5b8 100644
+--- a/src/libscotch/hall_order_hd.c
++++ b/src/libscotch/hall_order_hd.c
+@@ -1,4 +1,4 @@
+-/* Copyright 2004,2007,2012,2018-2020,2023,2024 IPB, Universite de Bordeaux, INRIA & CNRS
++/* Copyright 2004,2007,2012,2018-2020,2023,2024,2026 IPB, Universite de Bordeaux, INRIA & CNRS
+ **
+ ** This file is part of the Scotch software package for static mapping,
+ ** graph partitioning and sparse matrix ordering.
+@@ -53,7 +53,7 @@
+ /**                # Version 6.1  : from : 01 nov 2019     **/
+ /**                                 to   : 11 feb 2020     **/
+ /**                # Version 7.0  : from : 19 jan 2023     **/
+-/**                                 to   : 06 aug 2024     **/
++/**                                 to   : 02 nov 2026     **/
+ /**                                                        **/
+ /**   NOTES      : # This module contains pieces of code   **/
+ /**                  that belong to other people; see      **/
+@@ -494,8 +494,8 @@ Gnum * restrict     w)                            /* Flag array
+       next[i]   = inext;
+       head[deg] = i;
+     }
+-    else {
+-      nel ++;
++    else {                                        /* Variable can be eliminated at once because no off-diagonal non-zero in its row */
++      nel    += nv[i];
+       elen[i] = - nel;
+       pe[i]   = 0;
+       w[i]    = 0;

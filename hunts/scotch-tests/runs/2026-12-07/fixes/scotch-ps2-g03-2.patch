@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_graph_map_view.c
++++ b/src/libscotch/library_graph_map_view.c
+@@ -470,7 +470,7 @@
+       distval = archDomDist (archptr, &domnorg, &domnend);
+       if (edlotax != NULL)                        /* Get edge weight if any */
+         edloval = edlotax[edgenum];
+-      commdist[(distval > 255) ? 255 : distval] += edloval;
++      commdist[(distval > 255) ? 255 : ((distval < 0) ? 0 : distval)] += edloval;
+       commload  += edloval;
+       commdilat += distval;
+       commexpan += distval * edloval;

@@ -1,0 +1,16 @@
+The library is linked by "$(AR) $(ARFLAGS) libscotch$(LIB) <objects>" (src/libscotch/Makefile),
+and LDFLAGS is only given to the executables. The smallest fix, in Makefile.inc
+(src/Make.inc/Makefile.inc.x86-64_pc_linux2.shlib and the like), is to make the link
+of a shared library name its dependencies:
+
+--- a/src/libscotch/Makefile
++++ b/src/libscotch/Makefile
+@@ libscotch$(LIB) rule
+-					$(AR) $(ARFLAGS) $(@) $(^)
++					$(AR) $(ARFLAGS) $(@) $(^) $(LDFLAGS)
+
+(the exact rule text differs between targets; this file records what was run, not a
+patch that applies as it is.) What was run for the proof, in hunts/.cache/infra18/plain/src/libscotch,
+with the 230 objects that "make -n -B libscotch.so" lists:
+
+  gcc -shared -o <group dir>/trees/scotch-libscotch-so-missing-needed/lib/libscotch.so arch.o ... wgraph_store.o -lz -lm -lrt -pthread

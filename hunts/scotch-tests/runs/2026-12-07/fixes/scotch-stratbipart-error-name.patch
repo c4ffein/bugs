@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_arch_build.c	2026-12-06 15:24:19.099594962 +0000
++++ b/src/libscotch/library_arch_build.c	2026-12-07 21:38:51.737417496 +0000
+@@ -92,7 +92,7 @@
+     stratExit (*((Strat **) stratptr));
+ 
+   if ((*((Strat **) stratptr) = stratInit (&bgraphbipartststratab, string)) == NULL) {
+-    errorPrint (STRINGIFY (SCOTCH_stratBipart) ": error in bipartitioning strategy");
++    errorPrint (STRINGIFY (SCOTCH_stratGraphBipart) ": error in bipartitioning strategy");
+     return (1);
+   }
+ 

@@ -1,0 +1,12 @@
+--- a/src/libscotch/arch_sub.c	2026-12-06 15:24:19.079594615 +0000
++++ b/src/libscotch/arch_sub.c	2026-12-07 19:56:38.890980847 +0000
+@@ -406,7 +406,8 @@
+     errorPrint ("archSubArchBuild: out of memory (1)");
+     return (2);
+   }
+-  if ((treetab = memAlloc ((orgtermnbr + 1) * sizeof (ArchSubTree))) == NULL) { /* TRICK: One more slot to link to coarser array */
++  if ((orgtermnbr >= ANUMMAX) ||                  /* One more slot must be counted */
++      ((treetab = memAlloc (((size_t) orgtermnbr + 1) * sizeof (ArchSubTree))) == NULL)) { /* TRICK: One more slot to link to coarser array */
+     errorPrint ("archSubArchBuild: out of memory (2)");
+     memFree    (termtab);
+     return (2);

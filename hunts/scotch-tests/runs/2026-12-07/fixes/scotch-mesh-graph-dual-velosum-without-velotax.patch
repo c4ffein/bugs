@@ -1,0 +1,11 @@
+--- a/src/libscotch/mesh_graph.c	2026-12-07 21:36:09.098584140 +0000
++++ b/src/libscotch/mesh_graph.c	2026-12-07 21:36:09.122584558 +0000
+@@ -268,7 +268,7 @@
+   grafptr->verttax -= grafptr->baseval;
+   grafptr->vendtax  = grafptr->verttax + 1;
+   grafptr->velotax  = NULL;                       /* TODO: not implemented */
+-  grafptr->velosum  = meshptr->velosum;
++  grafptr->velosum  = meshptr->velmnbr;           /* No vertex loads: load sum is number of vertices */
+   grafptr->vnumtax  =
+   grafptr->vlbltax  = NULL;
+ 

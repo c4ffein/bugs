@@ -1,0 +1,29 @@
+--- a/src/libscotch/dgraph_halo.c	2026-12-07 20:20:51.896209893 +0000
++++ b/src/libscotch/dgraph_halo.c	2026-12-07 20:20:51.928210448 +0000
+@@ -205,6 +205,8 @@
+   int                   procngbnum;
+   int * restrict        recvdsptab;
+   const int * restrict  procrcvtab;
++  int                   cheklocval;
++  int                   chekglbval;
+ 
+   if (dgraphGhst (grafptr) != 0) {                /* Compute ghost edge array if not already present */
+     errorPrint ("dgraphHaloSync2: cannot compute ghost edge array");
+@@ -224,6 +226,17 @@
+                      recvdspptr, (size_t) (grafptr->procglbnbr * sizeof (int)),
+                      requptr,    (size_t) (procngbsiz * 2      * sizeof (MPI_Request)), NULL) == NULL) {
+     errorPrint ("dgraphHaloSync2: out of memory");
++    cheklocval = 1;
++  }
++  else
++    cheklocval = 0;
++  if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, grafptr->proccomm) != MPI_SUCCESS) { /* All processes return together */
++    errorPrint ("dgraphHaloSync2: communication error");
++    chekglbval = 1;
++  }
++  if (chekglbval != 0) {
++    if (cheklocval == 0)
++      memFree (*attrsndptr);                      /* Free group leader */
+     return (1);
+   }
+ 

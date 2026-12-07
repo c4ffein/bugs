@@ -1,0 +1,13 @@
+--- a/src/libscotch/hdgraph_order_nd.c
++++ b/src/libscotch/hdgraph_order_nd.c
+@@ -228,8 +228,8 @@
+   {
+     fldthrdtab[1].orggrafptr = orggrafptr;
+ 
+-    o = hdgraphOrderNdFold2 (&fldthrdtab[0]) ||   /* Perform inductions in sequence */
+-        hdgraphOrderNdFold2 (&fldthrdtab[1]);
++    o  = hdgraphOrderNdFold2 (&fldthrdtab[0]);    /* Perform inductions in sequence                              */
++    o |= hdgraphOrderNdFold2 (&fldthrdtab[1]);    /* Even if first one failed, since other processes perform both */
+   }
+ 
+   return (o);

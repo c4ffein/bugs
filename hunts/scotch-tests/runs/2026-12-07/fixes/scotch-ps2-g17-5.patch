@@ -1,0 +1,482 @@
+--- a/doc/src/scotch/s_l.tex
++++ b/doc/src/scotch/s_l.tex
+@@ -1931,6 +1931,31 @@
+ without access to the ``{\tt scotch.h}'' include file.
+ \end{itemize}
+ 
++\subsubsection{{\tt SCOTCH\_archVar}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++int SCOTCH\_archVar ( & const SCOTCH\_Arch * & archptr)
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfarchvar ( & doubleprecision (*) & archdat, \\
++                 & integer             & flagval)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_archVar} routine tells whether the target architecture
++pointed to by {\tt archptr} is a variable-sized architecture.
++
++\progret
++
++{\tt SCOTCH\_archVar} returns $1$ if the architecture is variable-sized,
++and $0$ else.
++\end{itemize}
++
+ \subsection{Target architecture creation routines}
+ \label{sec-lib-arch-create}
+ 
+@@ -2133,6 +2158,38 @@
+ architecture has been successfully built, and $1$ else.
+ \end{itemize}
+ 
++\subsubsection{{\tt SCOTCH\_archCmpltws}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++int SCOTCH\_archCmpltws ( & SCOTCH\_Arch *      & archptr, \\
++                          & const SCOTCH\_Num   & vertnbr, \\
++                          & const SCOTCH\_Num * & velotab)
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfarchcmpltws ( & doubleprecision (*)   & archdat, \\
++                     & integer*{\it num}     & vertnbr, \\
++                     & integer*{\it num} (*) & velotab, \\
++                     & integer               & ierr)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_archCmpltws} routine fills the {\tt SCOTCH\_\lbt Arch}
++structure pointed to by {\tt archptr} with the description of a
++weighted complete graph architecture with {\tt vertnbr} processors,
++of the ``{\tt cmpltws}'' class. The weights of the processors are
++given in the {\tt velotab} array.
++
++\progret
++
++{\tt SCOTCH\_archCmpltws} returns $0$ if the target architecture has
++been successfully built, and $1$ else.
++\end{itemize}
++
+ \subsubsection{{\tt SCOTCH\_archHcub}}
+ 
+ \begin{itemize}
+@@ -4982,6 +5039,51 @@
+ been partially or completely filled, but their contents are not significant.
+ \end{itemize}
+ 
++\subsubsection{{\tt SCOTCH\_graphOrderList}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++int SCOTCH\_graphOrderList ( & const SCOTCH\_Graph * & grafptr, \\
++                             & SCOTCH\_Num           & listnbr, \\
++                             & SCOTCH\_Num *         & listtab, \\
++                             & const SCOTCH\_Strat * & straptr, \\
++                             & SCOTCH\_Num *         & permtab, \\
++                             & SCOTCH\_Num *         & peritab, \\
++                             & SCOTCH\_Num *         & cblkptr, \\
++                             & SCOTCH\_Num *         & rangtab, \\
++                             & SCOTCH\_Num *         & treetab)
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfgraphorderlist ( & doubleprecision (*)   & grafdat, \\
++                        & integer*{\it num}     & listnbr, \\
++                        & integer*{\it num} (*) & listtab, \\
++                        & doubleprecision (*)   & stradat, \\
++                        & integer*{\it num} (*) & permtab, \\
++                        & integer*{\it num} (*) & peritab, \\
++                        & integer*{\it num}     & cblknbr, \\
++                        & integer*{\it num} (*) & rangtab, \\
++                        & integer*{\it num} (*) & treetab, \\
++                        & integer               & ierr)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_graphOrderList} routine computes a block ordering of
++the subgraph of the graph pointed to by {\tt grafptr} that is induced
++by the {\tt listnbr} vertices of the {\tt listtab} array, using the
++ordering strategy pointed to by {\tt stratptr}, and returns ordering
++data in the arrays that are passed to it, as {\tt SCOTCH\_\lbt
++graph\lbt Order} does for the whole graph.
++
++\progret
++
++{\tt SCOTCH\_graphOrderList} returns $0$ if the ordering of the
++subgraph has been successfully computed, and $1$ else.
++\end{itemize}
++
+ \subsection{Low-level graph ordering routines}
+ 
+ All of the following routines operate on a {\tt SCOTCH\_\lbt Ordering}
+@@ -6128,6 +6230,51 @@
+ been partially or completely filled, but their contents are not significant.
+ \end{itemize}
+ 
++\subsubsection{{\tt SCOTCH\_meshOrderList}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++int SCOTCH\_meshOrderList ( & const SCOTCH\_Mesh *  & meshptr, \\
++                            & SCOTCH\_Num           & listnbr, \\
++                            & SCOTCH\_Num *         & listtab, \\
++                            & const SCOTCH\_Strat * & straptr, \\
++                            & SCOTCH\_Num *         & permtab, \\
++                            & SCOTCH\_Num *         & peritab, \\
++                            & SCOTCH\_Num *         & cblkptr, \\
++                            & SCOTCH\_Num *         & rangtab, \\
++                            & SCOTCH\_Num *         & treetab)
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfmeshorderlist ( & doubleprecision (*)   & meshdat, \\
++                       & integer*{\it num}     & listnbr, \\
++                       & integer*{\it num} (*) & listtab, \\
++                       & doubleprecision (*)   & stradat, \\
++                       & integer*{\it num} (*) & permtab, \\
++                       & integer*{\it num} (*) & peritab, \\
++                       & integer*{\it num}     & cblknbr, \\
++                       & integer*{\it num} (*) & rangtab, \\
++                       & integer*{\it num} (*) & treetab, \\
++                       & integer               & ierr)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_meshOrderList} routine computes a block ordering of
++the submesh of the mesh pointed to by {\tt meshptr} that is induced by
++the {\tt listnbr} node vertices of the {\tt listtab} array, using the
++ordering strategy pointed to by {\tt stratptr}, and returns ordering
++data in the arrays that are passed to it, as {\tt SCOTCH\_\lbt
++mesh\lbt Order} does for the whole mesh.
++
++\progret
++
++{\tt SCOTCH\_meshOrderList} returns $0$ if the ordering of the submesh
++has been successfully computed, and $1$ else.
++\end{itemize}
++
+ \subsection{Low-level mesh ordering routines}
+ 
+ All of the following routines operate on a {\tt SCOTCH\_\lbt Ordering}
+@@ -6199,6 +6346,42 @@
+ contents are not significant.
+ \end{itemize}
+ 
++\subsubsection{{\tt SCOTCH\_meshOrderComputeList}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++int SCOTCH\_meshOrderComputeList ( & const SCOTCH\_Mesh *  & meshptr, \\
++                                   & SCOTCH\_Ordering *    & ordeptr, \\
++                                   & SCOTCH\_Num           & listnbr, \\
++                                   & SCOTCH\_Num *         & listtab, \\
++                                   & const SCOTCH\_Strat * & straptr)
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfmeshordercomputelist ( & doubleprecision (*)   & meshdat, \\
++                              & doubleprecision (*)   & ordedat, \\
++                              & integer*{\it num}     & listnbr, \\
++                              & integer*{\it num} (*) & listtab, \\
++                              & doubleprecision (*)   & stradat, \\
++                              & integer               & ierr)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_meshOrderComputeList} routine fills the ordering
++structure pointed to by {\tt ordeptr} with a block ordering of the
++submesh of the mesh pointed to by {\tt meshptr} that is induced by the
++{\tt listnbr} node vertices of the {\tt listtab} array, using the
++ordering strategy pointed to by {\tt stratptr}.
++
++\progret
++
++{\tt SCOTCH\_meshOrderComputeList} returns $0$ if the ordering has
++been successfully computed, and $1$ else.
++\end{itemize}
++
+ \subsubsection{{\tt SCOTCH\_meshOrderExit}}
+ 
+ \begin{itemize}
+@@ -6449,6 +6632,27 @@
+ unpredictable results.
+ \end{itemize}
+ 
++\subsubsection{{\tt SCOTCH\_stratFree}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++void SCOTCH\_stratFree ( & SCOTCH\_Strat * & straptr)
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfstratfree ( & doubleprecision (*) & stradat)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_stratFree} routine frees the contents of the {\tt
++SCOTCH\_\lbt Strat} structure pointed to by {\tt straptr} and leaves
++it empty, ready to receive another strategy, without a call to {\tt
++SCOTCH\_\lbt strat\lbt Init}.
++\end{itemize}
++
+ \subsubsection{{\tt SCOTCH\_stratInit}}
+ 
+ \begin{itemize}
+@@ -7197,6 +7401,43 @@
+ been successfully allocated and filled with the data read, and $1$ else.
+ \end{itemize}
+ 
++\subsubsection{{\tt SCOTCH\_graphGeomLoadMmkt}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++int SCOTCH\_graphGeomLoadMmkt ( & SCOTCH\_Graph * & grafptr,    \\
++                                & SCOTCH\_Geom *  & geomptr,    \\
++                                & FILE *          & grafstream, \\
++                                & FILE *          & geomstream, \\
++                                & const char *    & string)
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfgraphgeomloadmmkt ( & doubleprecision (*) & grafdat,    \\
++                           & doubleprecision (*) & geomdat,    \\
++                           & integer             & graffildes, \\
++                           & integer             & geomfildes, \\
++                           & character (*)       & string,     \\
++                           & integer             & ierr)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_graphGeomLoadMmkt} routine fills the {\tt
++SCOTCH\_\lbt Graph} structure pointed to by {\tt grafptr} with the
++adjacency graph of the matrix available from stream {\tt graf\lbt
++stream} in the Matrix Market format. {\tt geom\lbt stream} is not
++used. {\tt string}, when not empty, is the base value of the graph,
++written in decimal; the Fortran routine does not pass it on.
++
++\progret
++
++{\tt SCOTCH\_graphGeomLoadMmkt} returns $0$ if the graph structure has
++been successfully allocated and filled with the data read, and $1$ else.
++\end{itemize}
++
+ \subsubsection{{\tt SCOTCH\_graphGeomLoadScot}}
+ 
+ \begin{itemize}
+@@ -7280,6 +7521,41 @@
+ has been successfully written to {\tt graf\lbt stream}, and $1$ else.
+ \end{itemize}
+ 
++\subsubsection{{\tt SCOTCH\_graphGeomSaveMmkt}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++int SCOTCH\_graphGeomSaveMmkt ( & const SCOTCH\_Graph * & grafptr,    \\
++                                & const SCOTCH\_Geom *  & geomptr,    \\
++                                & FILE *                & grafstream, \\
++                                & FILE *                & geomstream, \\
++                                & const char *          & string)
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfgraphgeomsavemmkt ( & doubleprecision (*) & grafdat,    \\
++                           & doubleprecision (*) & geomdat,    \\
++                           & integer             & graffildes, \\
++                           & integer             & geomfildes, \\
++                           & character (*)       & string,     \\
++                           & integer             & ierr)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_graphGeomSaveMmkt} routine saves the contents of the
++{\tt SCOTCH\_\lbt Graph} structure pointed to by {\tt grafptr} to
++stream {\tt graf\lbt stream}, as a pattern matrix in the Matrix Market
++format. {\tt geom\lbt stream} and {\tt string} are not used.
++
++\progret
++
++{\tt SCOTCH\_graphGeomSaveMmkt} returns $0$ if the graph has been
++successfully written to {\tt graf\lbt stream}, and $1$ else.
++\end{itemize}
++
+ \subsubsection{{\tt SCOTCH\_graphGeomSaveScot}}
+ 
+ \begin{itemize}
+@@ -7660,6 +7936,36 @@
+ will contain its own pseudo-random generator (see
+ Section~\ref{sec-lib-context}).
+ 
++\subsubsection{{\tt SCOTCH\_randomLoad}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++int SCOTCH\_randomLoad ( & FILE * & stream)
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfrandomload ( & integer & fildes, \\
++                    & integer & ierr)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_randomLoad} routine sets the state of the global
++pseudo-random generator from the data available from stream {\tt
++stream}, as written by {\tt SCOTCH\_\lbt random\lbt Save}.
++
++Fortran users must use the {\tt PXFFILENO} or {\tt FNUM} functions to
++obtain the number of the Unix file descriptor {\tt fildes} associated
++with the logical unit of the file.
++
++\progret
++
++{\tt SCOTCH\_randomLoad} returns $0$ if the state has been
++successfully loaded, and a non-zero value else.
++\end{itemize}
++
+ \subsubsection{\texttt{SCOTCH\_randomProc}}
+ 
+ \begin{itemize}
+@@ -7724,6 +8030,36 @@
+ 
+ \end{itemize}
+ 
++\subsubsection{{\tt SCOTCH\_randomSave}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++int SCOTCH\_randomSave ( & FILE * & stream)
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfrandomsave ( & integer & fildes, \\
++                    & integer & ierr)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_randomSave} routine writes the state of the global
++pseudo-random generator to stream {\tt stream}, so that {\tt
++SCOTCH\_\lbt random\lbt Load} can restore it.
++
++Fortran users must use the {\tt PXFFILENO} or {\tt FNUM} functions to
++obtain the number of the Unix file descriptor {\tt fildes} associated
++with the logical unit of the file.
++
++\progret
++
++{\tt SCOTCH\_randomSave} returns $0$ if the state has been
++successfully written to {\tt stream}, and a non-zero value else.
++\end{itemize}
++
+ \subsubsection{{\tt SCOTCH\_randomSeed}}
+ \label{sec-lib-random-seed}
+ 
+--- a/doc/src/ptscotch/p_l.tex
++++ b/doc/src/ptscotch/p_l.tex
+@@ -2849,6 +2849,31 @@
+ has been successfully started, and $1$ else.
+ \end{itemize}
+ 
++\subsubsection{{\tt SCOTCH\_dgraphHaloReqSizeof}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++int SCOTCH\_dgraphHaloReqSizeof ()
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfdgraphhaloreqsizeof ( & integer & size)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_dgraphHaloReqSizeof} routine returns the size, in
++bytes, of a {\tt SCOTCH\_\lbt Dgraph\lbt Halo\lbt Req} structure,
++the request handle of {\tt SCOTCH\_\lbt dgraph\lbt Halo\lbt Async}.
++
++\progret
++
++{\tt SCOTCH\_dgraphHaloReqSizeof} returns the size in bytes of a {\tt
++SCOTCH\_\lbt Dgraph\lbt Halo\lbt Req} structure.
++\end{itemize}
++
+ \subsubsection{{\tt SCOTCH\_dgraphHaloWait}}
+ \label{sec-lib-func-dgraphhalowait}
+ 
+@@ -3514,6 +3539,39 @@
+ has been successfully written to {\tt stream}, and $1$ else.
+ \end{itemize}
+ 
++\subsubsection{{\tt SCOTCH\_dgraphOrderSaveBlock}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++int SCOTCH\_dgraphOrderSaveBlock ( & const SCOTCH\_Dgraph *    & grafptr, \\
++                                   & const SCOTCH\_Dordering * & ordeptr, \\
++                                   & FILE *                    & stream)
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfdgraphordersaveblock ( & doubleprecision (*) & grafdat, \\
++                              & doubleprecision (*) & ordedat, \\
++                              & integer             & fildes,  \\
++                              & integer             & ierr)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_dgraphOrderSaveBlock} routine saves the contents of
++the {\tt SCOTCH\_\lbt Dordering} structure pointed to by {\tt
++ordeptr} to stream {\tt stream}, in the form of a block ordering.
++Since this format is centralized, only one process should provide a
++valid output stream; other processes must pass a null pointer, or $-1$
++as {\tt fildes} from Fortran.
++
++\progret
++
++{\tt SCOTCH\_dgraphOrderSaveBlock} returns $0$ if the ordering has
++been successfully written to {\tt stream}, and $1$ else.
++\end{itemize}
++
+ \subsubsection{{\tt SCOTCH\_dgraphOrderSaveMap}}
+ 
+ \begin{itemize}

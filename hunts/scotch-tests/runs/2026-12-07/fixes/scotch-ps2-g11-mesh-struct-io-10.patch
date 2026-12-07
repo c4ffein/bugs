@@ -1,0 +1,7 @@
+--- src/libscotch/mesh_io.h	2026-12-06 15:24:19.307598574 +0000
++++ src/libscotch/mesh_io.h	2026-12-07 19:31:41.345013881 +0000
+@@ -50,4 +50,3 @@
+ **  The function prototypes.
+ */
+ 
+-int                         meshLoad2           (const Gnum, const Gnum, const Gnum * const, const Gnum * const, Gnum * const, const Gnum, const Gnum * const);

@@ -1,0 +1,10 @@
+--- a/src/libscotch/CMakeLists.txt
++++ b/src/libscotch/CMakeLists.txt
+@@ -203,7 +203,6 @@
+   common.c
+   common.h
+   common_context.c
+-  common_error.c
+   common_file.c
+   common_file.h
+   common_file_compress.c

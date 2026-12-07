@@ -1,0 +1,14 @@
+--- a/src/libscotch/vdgraph_separate_ml.c	2026-12-07 19:39:15.064876297 +0000
++++ b/src/libscotch/vdgraph_separate_ml.c	2026-12-07 19:39:15.068876366 +0000
+@@ -447,9 +447,9 @@
+   }
+ 
+   if (reduglbtab[0] == 1) {                       /* If all possible partitions are invalid */
+-#ifdef SCOTCH_DEBUG_BDGRAPH2
++#ifdef SCOTCH_DEBUG_VDGRAPH2
+     errorPrintW ("vdgraphSeparateMlUncoarsen: no valid partition");
+-#endif /* SCOTCH_DEBUG_BDGRAPH2 */
++#endif /* SCOTCH_DEBUG_VDGRAPH2 */
+     return (1);                                   /* All invalid partitions will lead to low method be applied at upper level */
+   }
+ 

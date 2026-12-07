@@ -1,0 +1,25 @@
+--- a/src/libscotch/dgraph_halo.c	2026-12-06 15:24:19.087594754 +0000
++++ b/src/libscotch/dgraph_halo.c	2026-12-07 21:06:52.392131847 +0000
+@@ -255,10 +255,21 @@
+   int *               senddsptab;
+   int *               recvdsptab;
+   MPI_Request *       requtab;
++  int                 cheklocval;
++  int                 chekglbval;
+   int                 o;
+ 
+-  if (dgraphHaloSync2 (grafptr, attrgsttab, attrglbtype, &attrsndtab, &senddsptab, &recvdsptab, &requtab) != 0) /* Prepare communication arrays */
++  attrsndtab = NULL;
++  cheklocval = dgraphHaloSync2 (grafptr, attrgsttab, attrglbtype, &attrsndtab, &senddsptab, &recvdsptab, &requtab); /* Prepare communication arrays */
++  if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, grafptr->proccomm) != MPI_SUCCESS) { /* A process that cannot exchange must not leave the others waiting for it */
++    errorPrint ("dgraphHaloSync: communication error (0)");
++    chekglbval = 1;
++  }
++  if (chekglbval != 0) {
++    if ((cheklocval == 0) && (attrsndtab != NULL))
++      memFree (attrsndtab);                       /* Free group leader */
+     return (1);
++  }
+ 
+   o = 0;                                          /* Assume success                               */
+   if ((grafptr->flagval & DGRAPHCOMMPTOP) != 0) { /* If point-to-point exchange                   */

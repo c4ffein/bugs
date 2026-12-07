@@ -1,0 +1,44 @@
+Smallest fix of threadContextInit(): with an automatic number of threads, the
+table of core numbers, which the caller could not size, is not used.
+
+--- a/src/libscotch/common_thread.c
++++ b/src/libscotch/common_thread.c
+@@ -105,15 +105,19 @@
+ const int * const           coretab)
+ {
+   ThreadDescriptor *  desctab;
++  const int *         coreptr;                    /* Core table to use, if any */
+   int                 corenbr;
+   int                 corenum;
+   int                 thrdnum;
+ 
+   threadProcessStateSave (contptr);               /* Save state of main thread */
+ 
++  coreptr = coretab;
+   corenbr = threadProcessCoreNbr (contptr);       /* Get number of assigned cores     */
+-  if (thrdnbr <= 0)                               /* If unspecified number of threads */
++  if (thrdnbr <= 0) {                             /* If unspecified number of threads */
+     thrdnbr = corenbr;                            /* Take as many as available        */
++    coreptr = NULL;                               /* Caller could not size the table  */
++  }
+ 
+   contptr->barrnbr = 0;
+   contptr->bainnum = 0;
+@@ -138,7 +142,7 @@
+   for (thrdnum = 1; thrdnum < thrdnbr; thrdnum ++) { /* Launch threads from 1 to (thrdnbr - 1) */
+     desctab[thrdnum].contptr = contptr;
+     desctab[thrdnum].thrdnum = thrdnum;
+-    corenum = threadProcessCoreNum (contptr, (coretab != NULL) ? coretab[thrdnum] : thrdnum);
++    corenum = threadProcessCoreNum (contptr, (coreptr != NULL) ? coreptr[thrdnum] : thrdnum);
+ 
+     if (threadCreate (&desctab[thrdnum], thrdnum, corenum) != 0) {
+       errorPrint ("threadContextInit: cannot create thread (%d)", thrdnum);
+@@ -150,7 +154,7 @@
+   }
+   desctab[0].contptr = contptr;
+   desctab[0].thrdnum = 0;
+-  corenum = threadProcessCoreNum (contptr, (coretab != NULL) ? coretab[0] : 0);
++  corenum = threadProcessCoreNum (contptr, (coreptr != NULL) ? coreptr[0] : 0);
+   threadCreate (&desctab[0], 0, corenum);         /* Set affinity of local thread (slaves use saved main thread mask) */
+ 
+   threadContextBarrier (contptr);                 /* Ensure all slave threads have started before cleaning-up resources */

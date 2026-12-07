@@ -1,0 +1,25 @@
+--- a/src/scotch/amk_grf.c	2026-12-07 20:21:47.817179807 +0000
++++ b/src/scotch/amk_grf.c	2026-12-07 20:21:47.837180154 +0000
+@@ -196,7 +196,12 @@
+         errorPrint ("main: duplicate list labels");
+     }
+ 
+-    if (vlbltab != NULL) {                        /* If graph has vertex labels */
++    if (vlbltab == NULL) {                        /* If graph has no vertex labels, list holds based vertex numbers */
++      if ((listnbr > 0) &&                        /* List is sorted: check its bounds                               */
++          ((listtab[0] < baseval) || (listtab[listnbr - 1] >= (vertnbr + baseval))))
++        errorPrint ("main: list vertex number out of range");
++    }
++    else {                                        /* If graph has vertex labels */
+       SCOTCH_Num          vertnum;
+ 
+       if ((sorttab = (C_VertSort *) memAlloc (vertnbr * sizeof (C_VertSort))) == NULL)
+@@ -204,7 +209,7 @@
+ 
+       for (vertnum = 0; vertnum < vertnbr; vertnum ++) { /* Initialize sort area */
+         sorttab[vertnum].vlblnum = vlbltab[vertnum];
+-        sorttab[vertnum].vertnum = vertnum;
++        sorttab[vertnum].vertnum = vertnum + baseval; /* Library expects based vertex numbers */
+       }
+       intSort2asc1 (sorttab, vertnbr);            /* Sort by ascending labels */
+ 

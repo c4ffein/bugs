@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+#
+# LeakSanitizer suppressions for a test of a parallel routine that is a leak
+# test (leaks = true and mpi > 0): what Open MPI itself leaves allocated is
+# not reported, so that only the blocks allocated by Scotch and by the test
+# are.  A case names it in its environment, with full stack unwinding so
+# that the allocations made deep inside the MPI libraries are told apart:
+#   env = { LSAN_OPTIONS = "suppressions={dir}/../_common/lsan_openmpi.supp:print_suppressions=0:fast_unwind_on_malloc=0" }
+leak:libmpi.so
+leak:libopen-pal.so
+leak:libopen-rte.so
+leak:libpmix.so
+leak:libevent
+leak:libhwloc.so

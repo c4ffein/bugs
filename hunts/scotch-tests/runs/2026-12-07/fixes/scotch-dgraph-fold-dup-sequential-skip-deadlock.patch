@@ -1,0 +1,14 @@
+--- a/src/libscotch/dgraph_fold_dup.c
++++ b/src/libscotch/dgraph_fold_dup.c
+@@ -173,9 +173,8 @@
+   if (thrdval == 0) {                             /* If need to go through the sequential run               */
+     fldspltdat.splttab[1].orggrafptr = orggrafptr; /* No need for separate graph with separate communicator */
+ 
+-    dgraphFoldDup2 (contptr, 0, &fldspltdat);     /* Run tasks in sequence */
+-    if (o == 0)
+-      dgraphFoldDup2 (contptr, 1, &fldspltdat);
++    dgraphFoldDup2 (contptr, 0, &fldspltdat);     /* Run tasks in sequence                                             */
++    dgraphFoldDup2 (contptr, 1, &fldspltdat);     /* Even if first one failed locally, since other processes run it too */
+   }
+ #ifdef SCOTCH_PTHREAD_MPI
+   if (thrdprolvl >= MPI_THREAD_MULTIPLE) {        /* If duplicated communicator was created, free it  */

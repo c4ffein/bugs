@@ -1,0 +1,16 @@
+--- a/src/libscotch/kgraph_map_rb.c	2026-12-06 15:24:19.099594962 +0000
++++ b/src/libscotch/kgraph_map_rb.c	2026-12-07 19:59:48.538280337 +0000
+@@ -463,11 +463,13 @@
+         if (domnnum >= mappptr->domnmax) {
+           if (mapResize (mappptr, mappptr->domnmax + (mappptr->domnmax >> 2) + 8) != 0) { /* Increase size by 25% */
+             errorPrint ("kgraphMapRbVfloMerge: out of memory (2)");
++            memFree    (hashtab);
+             return (1);
+           }
+         }
+         if (archDomTerm (archptr, &mappptr->domntab[domnnum], pfixval) != 0) { /* Add new domain to domain array */
+           errorPrint ("kgraphMapRbVfloMerge: invalid part array");
++          memFree    (hashtab);
+           return (1);
+         }
+ 

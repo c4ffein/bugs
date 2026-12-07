@@ -1,0 +1,18 @@
+--- a/src/libscotch/library_dmesh.c
++++ b/src/libscotch/library_dmesh.c
+@@ -102,7 +102,6 @@
+ SCOTCH_Dmesh * const        meshptr,
+ MPI_Comm                    proccomm)             /* Communicator to be used for all communications */
+ {
+-#ifdef SCOTCH_DEBUG_DMESH2
+   if (sizeof (SCOTCH_Num) != sizeof (Gnum)) {
+     errorPrint (STRINGIFY (SCOTCH_dmeshInit) ": internal error (1)");
+     return (1);
+@@ -111,7 +110,6 @@
+     errorPrint (STRINGIFY (SCOTCH_dmeshInit) ": internal error (2)");
+     return (1);
+   }
+-#endif /* SCOTCH_DEBUG_DMESH2 */
+ 
+   return (dmeshInit ((Dmesh *) meshptr, proccomm));
+ }

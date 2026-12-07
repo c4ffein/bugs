@@ -1,0 +1,24 @@
+Programs and input files written by the 2026-12-06 re-check of every Scotch
+bug against v7.0.18 (the [[recheck]] record of each bug, "group <NAME>"),
+copied here from its scratch directories so that they are kept.
+
+One directory per group of that round, laid out as the round left it: the
+"evidence" line of a [[recheck]] names its files relative to its group's
+directory (t/par is t/par.c here, bin-asan/deco is deco.c, kit/... is the
+group's kit under witnesses/scotch/<GROUP>/).  Groups G01 to G30 are the kit
+groups of witnesses/scotch/; the Z-* groups hold the bugs that had no kit.
+
+Copied: sources, scripts and their inputs.  Left out: binaries, what the runs
+printed or wrote, copies of files the kits already have, build trees, the
+scripts that only wrote the round's result files, and generated copies of
+Scotch sources when the script that generates them is here (ip/mk2.py).
+Files that are modified Scotch sources keep Scotch's CeCILL-C notice
+(G13-kgraph-fm-df-bd/hook/, G22-bdgraph/iso/).
+
+These are reproducers as the round ran them: built by hand, read by eye,
+with paths of that machine ($INFRA is hunts/.cache/infra18).  The tests
+under witnesses/scotch/tests/ replace them bug by bug.
+
+Left out for their size (bytes, sha256, path under the round's directory):
+   303915  2bdea7fc715c6847ba7087b48c266a0bfad0d99e37d7faba4edf637f42137e8b  G07-common-misc/run08/bump_b1.grf
+  2289167  12c96d2686bf0137c899eb6e37decaf65c81ddb6b26dbc4f03d4e8cea7e13f55  G13-kgraph-fm-df-bd/pt/g300.grf

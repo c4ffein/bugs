@@ -1,0 +1,14 @@
+--- /home/dev/workspace/bugs/hunts/.cache/infra18/v7.0.18/src/libscotch/bgraph_bipart_df.c	2026-12-06 15:24:19.079594615 +0000
++++ /home/dev/workspace/bugs/hunts/.cache/tests/C07-bgraph-df-ga-fm/fixbuild/sep-14/df_report_only.c	2026-12-07 20:12:45.275768355 +0000
+@@ -516,6 +516,11 @@
+   bgraphBipartDfLoop (NULL, &loopdat);
+ #endif /* BGRAPHBIPARTDFNOTHREAD */
+ 
++  if (loopdat.abrtval != 0) {                     /* EXPERIMENT: report half only */
++    memFree (loopdat.thrdtab);
++    return  (1);
++  }
++
+   grafptr->fronnbr      = loopdat.thrdtab[thrdlst].fronnnd[0]; /* Get data after scan-reduction */
+   grafptr->compload0    = grafptr->s.velosum - loopdat.thrdtab[thrdlst].compload1[0];
+   grafptr->compload0dlt = grafptr->compload0 - grafptr->compload0avg;

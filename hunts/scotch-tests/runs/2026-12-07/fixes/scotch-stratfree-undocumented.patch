@@ -1,0 +1,31 @@
+--- a/doc/src/scotch/s_l.tex	2026-12-06 15:24:19.259597741 +0000
++++ b/doc/src/scotch/s_l.tex	2026-12-07 21:43:07.849873900 +0000
+@@ -6449,6 +6449,28 @@
+ unpredictable results.
+ \end{itemize}
+ 
++\subsubsection{{\tt SCOTCH\_stratFree}}
++
++\begin{itemize}
++\progsyn
++
++{\tt\begin{tabular}{l@{}ll}
++void SCOTCH\_stratFree ( & SCOTCH\_Strat * & straptr)
++\end{tabular}}
++
++{\tt\begin{tabular}{l@{}ll}
++scotchfstratfree ( & doubleprecision (*) & stradat)
++\end{tabular}}
++
++\progdes
++
++The {\tt SCOTCH\_stratFree} function frees the contents of a
++{\tt SCOTCH\_\lbt Strat} structure and leaves it in the state in which
++{\tt SCOTCH\_\lbt strat\lbt Init} leaves it: the structure can be given
++a new strategy, or be passed as it is to the routines that then use
++their default strategy.
++\end{itemize}
++
+ \subsubsection{{\tt SCOTCH\_stratInit}}
+ 
+ \begin{itemize}

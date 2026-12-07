@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_random.c	2026-12-07 21:37:56.856461766 +0000
++++ b/src/libscotch/library_random.c	2026-12-07 21:37:56.876462114 +0000
+@@ -142,5 +142,8 @@
+ SCOTCH_randomVal (
+ SCOTCH_Num                  randmax)
+ {
++  if (randmax <= 0)                               /* If range is empty */
++    return (0);
++
+   return ((SCOTCH_Num) intRandVal (&intranddat, (UINT) randmax));
+ }

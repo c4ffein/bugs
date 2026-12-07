@@ -1,0 +1,167 @@
+--- a/src/libscotch/dmesh_dgraph.c	2026-12-07 20:19:18.018581588 +0000
++++ b/src/libscotch/dmesh_dgraph.c	2026-12-07 20:19:18.042582004 +0000
+@@ -123,6 +123,28 @@
+   return (0);
+ }
+ 
++/* This routine tells whether one of the processes
++** could not allocate its arrays.
++** It returns:
++** - 0   : if all processes can go on.
++** - !0  : if at least one of them cannot.
++*/
++
++static
++int
++dmeshDgraphDualAgree (
++MPI_Comm                    proccomm,
++int                         cheklocval)
++{
++  int                 chekglbval;
++
++  if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, proccomm) != MPI_SUCCESS) {
++    errorPrint ("dmeshDgraphDual: communication error (0)");
++    return (1);
++  }
++  return (chekglbval);
++}
++
+ static
+ int
+ dmeshDgraphDualProcNum (
+@@ -223,6 +245,7 @@
+   Gnum                                hnodsiz;
+   Gnum                                hnodmsk;
+   int                                 procnum;
++  int                                 cheklocval;
+ 
+   const int                         procglbnbr = meshptr->procglbnbr;
+   const int                         proclocnum = meshptr->proclocnum;
+@@ -266,10 +289,23 @@
+ #endif /* SCOTCH_DEBUG_DMESH2 */
+   vnodglbnbr = vnodglbmax - baseval + 1;
+ 
++  cheklocval = 0;
++  ercvcnttab = NULL;
++  prfrloctab =
++  eeneloctax = NULL;
+   if (((ercvcnttab = memAlloc (procglbnbr * sizeof (int) * 5))  == NULL) || /* TRICK: allocate all cnt/dsp arrays as well      */
+       ((prfrloctab = memAlloc (procglbnbr * sizeof (Gnum)))     == NULL) || /* Heads of linked lists to send to each process   */
+       ((eeneloctax = memAlloc (eelmlocnbr * sizeof (Gnum) * 2)) == NULL)) { /* TRICK: double array with element and edge index */
+     errorPrint ("dmeshDgraphDual: out of memory (1)");
++    cheklocval = 1;
++  }
++  if (dmeshDgraphDualAgree (meshptr->proccomm, cheklocval) != 0) { /* All processes return together */
++    if (eeneloctax != NULL)
++      memFree (eeneloctax);
++    if (prfrloctab != NULL)
++      memFree (prfrloctab);
++    if (ercvcnttab != NULL)
++      memFree (ercvcnttab);
+     return (1);
+   }
+   eeneloctax -= baseval;
+@@ -315,12 +351,33 @@
+   vnodlocnnd = DATASCAN (vnodglbnbr, procglbnbr, proclocnum + 1) + baseval;
+   vnodlocnbr = vnodlocnnd - vnodlocbas;
+ 
++  vnodloctax =
++  enodloctax =
++  ercvdattab =
++  esnddattab = NULL;
++  vnflloctax = NULL;
+   if (((vnodloctax = memAlloc ((vnodlocnbr + 1) * sizeof (Gnum))) == NULL) ||
+       ((vnflloctax = memAlloc (vnodlocnbr * sizeof (int)))        == NULL) ||
+       ((enodloctax = memAlloc (ercvdatsiz * sizeof (Gnum) / 2))   == NULL) || /* Node edge array size is half the received data pairs */
+       ((ercvdattab = memAlloc (ercvdatsiz * sizeof (Gnum)))       == NULL) ||
+       ((esnddattab = memAlloc (esnddatsiz * sizeof (Gnum)))       == NULL)) { /* Will be freed first */
+     errorPrint ("dmeshDgraphDual: out of memory (2)");
++    cheklocval = 1;
++  }
++  if (dmeshDgraphDualAgree (meshptr->proccomm, cheklocval) != 0) { /* All processes return together */
++    if (esnddattab != NULL)
++      memFree (esnddattab);
++    if (ercvdattab != NULL)
++      memFree (ercvdattab);
++    if (enodloctax != NULL)
++      memFree (enodloctax);
++    if (vnflloctax != NULL)
++      memFree (vnflloctax);
++    if (vnodloctax != NULL)
++      memFree (vnodloctax);
++    memFree (eeneloctax + baseval);
++    memFree (prfrloctab);
++    memFree (ercvcnttab);
+     return (1);
+   }
+ 
+@@ -431,11 +488,31 @@
+ 
+   velmlocnbr = meshptr->velmlocnbr;
+   edgelocnnd = nrcvdatsiz + baseval + 4;          /* Estimate on number of edges to be built; TRICK: "+4" for 25% increase to work */
++  vertloctax =
++  edgeloctax =
++  nrcvdattab =
++  nsnddattab = NULL;
+   if (((vertloctax = memAlloc ((velmlocnbr + 1)       * sizeof (Gnum))) == NULL) || /* Dual graph vertex array                     */
+       ((edgeloctax = memAlloc ((edgelocnnd - baseval) * sizeof (Gnum))) == NULL) ||
+       ((nrcvdattab = memAlloc (nrcvdatsiz             * sizeof (Gnum))) == NULL) ||
+       ((nsnddattab = memAlloc (nsnddatsiz             * sizeof (Gnum))) == NULL)) { /* Will be freed first */
+     errorPrint ("dmeshDgraphDual: out of memory (3)");
++    cheklocval = 1;
++  }
++  if (dmeshDgraphDualAgree (meshptr->proccomm, cheklocval) != 0) { /* All processes return together */
++    if (nsnddattab != NULL)
++      memFree (nsnddattab);
++    if (nrcvdattab != NULL)
++      memFree (nrcvdattab);
++    if (edgeloctax != NULL)
++      memFree (edgeloctax);
++    if (vertloctax != NULL)
++      memFree (vertloctax);
++    memFree (ercvdattab);
++    memFree (enodloctax + baseval);
++    memFree (vnflloctax + vnodlocbas);
++    memFree (vnodloctax + vnodlocbas);
++    memFree (ercvcnttab);
+     return (1);
+   }
+   vertloctax -= velmlocbas;                       /* TRICK: base vertex array with respect to global indices */
+@@ -507,9 +584,13 @@
+   for (hnodsiz = 32; hnodsiz < hnodnbr; hnodsiz *= 2) ; /* Get upper power of two                           */
+   hnodsiz *= 2;                                   /* Load node hash table at 50% capacity since large array */
+ 
++  helmtab    = NULL;
++  edgelocnum = baseval;                           /* No edges yet, for the common exit point */
++  degrlocmax = 0;
+   if ((hnodtab = memAlloc (hnodsiz * sizeof (DmeshDgraphDualHashNode))) == NULL) {
+     errorPrint ("dmeshDgraphDual: out of memory (4)");
+-    return (1);
++    velmlocnbr = -1;                              /* TRICK: make dgraphBuild2() fail collectively */
++    goto abort;
+   }
+   memSet (hnodtab, ~0, hnodsiz * sizeof (DmeshDgraphDualHashNode));
+   hnodmsk = hnodsiz - 1;
+@@ -537,7 +618,8 @@
+   helmsiz = helmmax * 4;                          /* Load edge hash table at 1/4 capacity */
+   if ((helmtab = memAlloc (helmsiz * sizeof (DmeshDgraphDualHashEdge))) == NULL) {
+     errorPrint ("dmeshDgraphDual: out of memory (5)");
+-    return (1);
++    velmlocnbr = -1;                              /* TRICK: make dgraphBuild2() fail collectively */
++    goto abort;
+   }
+   memSet (helmtab, ~0, helmsiz * sizeof (DmeshDgraphDualHashEdge));
+   helmmsk = helmsiz - 1;
+@@ -645,8 +727,10 @@
+   vertloctax[velmlocnum] = edgelocnum;            /* Set end of vertex array */
+ abort:
+ 
+-  memFree (helmtab);
+-  memFree (hnodtab);
++  if (helmtab != NULL)
++    memFree (helmtab);
++  if (hnodtab != NULL)
++    memFree (hnodtab);
+   memFree (nrcvdattab);
+ 
+   edgeloctax  = memRealloc (edgeloctax + baseval, (edgelocnum - baseval) * sizeof (Gnum)); /* Reduce size of edge array */

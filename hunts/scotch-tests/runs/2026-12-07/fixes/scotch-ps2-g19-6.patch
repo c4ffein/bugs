@@ -1,0 +1,27 @@
+--- a/src/libscotch/graph_induce.c
++++ b/src/libscotch/graph_induce.c
+@@ -357,15 +357,20 @@
+ 
+   if (indedlotax != NULL) {                       /* Re-allocate arrays and delete orgindxtab             */
+     size_t              indedlooftval;            /* Offset of edge load array with respect to edge array */
++    Gnum *              indedgetmp;
+ 
+     indedlooftval = indedlotax - indedgetax;
+-    indgrafptr->edgetax = (Gnum *) memRealloc ((indgrafptr->edgetax + indgrafptr->baseval),
+-                                               (indedlooftval + indgrafptr->edgenbr) * sizeof (Gnum)) - indgrafptr->baseval;
++    if ((indedgetmp = (Gnum *) memRealloc ((indgrafptr->edgetax + indgrafptr->baseval),
++                                           (indedlooftval + indgrafptr->edgenbr) * sizeof (Gnum))) != NULL)
++      indgrafptr->edgetax = indedgetmp - indgrafptr->baseval; /* Else keep array that could not be shrunk */
+     indgrafptr->edlotax = indgrafptr->edgetax + indedlooftval; /* Use old index into old array as new index */
+   }
+   else {
+-    indgrafptr->edgetax = (Gnum *) memRealloc ((indgrafptr->edgetax + indgrafptr->baseval),
+-                                               indgrafptr->edgenbr * sizeof (Gnum)) - indgrafptr->baseval;
++    Gnum *              indedgetmp;
++
++    if ((indedgetmp = (Gnum *) memRealloc ((indgrafptr->edgetax + indgrafptr->baseval),
++                                           indgrafptr->edgenbr * sizeof (Gnum))) != NULL)
++      indgrafptr->edgetax = indedgetmp - indgrafptr->baseval; /* Else keep array that could not be shrunk */
+     indgrafptr->edlotax = NULL;                   /* Delete link to orgindxtax */
+   }
+ 

@@ -1,0 +1,11 @@
+--- a/src/libscotch/bgraph_bipart_fm.c	2026-12-07 19:36:05.953599248 +0000
++++ b/src/libscotch/bgraph_bipart_fm.c	2026-12-07 19:36:05.969599525 +0000
+@@ -297,7 +297,7 @@
+   compload0dltmin = MIN (grafptr->compload0dlt, compload0dltmit); /* Set current maximum distance */
+   compload0dltmax = MAX (grafptr->compload0dlt, compload0dltmat);
+ 
+-  typeval = BGRAPHBIPARTFMTYPEBOUNDARY;           /* Start by using boundary moves only */
++  typeval = paraptr->typeval;                     /* Use the kind of moves that is asked for */
+ 
+   if (grafptr->fronnbr == 0) {                    /* If no current frontier    */
+     if ((grafptr->compload0dlt >= compload0dltmit) && /* If balance is correct */

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+#
+# LeakSanitizer suppressions for a leak test of a parallel routine, as
+# lsan_openmpi.supp, plus what the UCX library that Open MPI loads leaves
+# allocated when it opens its modules (ucs_load_modules(), in libucs.so):
+# with the allocation shim preloaded these blocks are reported, since their
+# malloc() goes through it.
+#   env = { LSAN_OPTIONS = "suppressions={dir}/../_common/lsan_openmpi_ucx.supp:print_suppressions=0:fast_unwind_on_malloc=0" }
+leak:libmpi.so
+leak:libopen-pal.so
+leak:libopen-rte.so
+leak:libpmix.so
+leak:libevent
+leak:libhwloc.so
+leak:libucs.so
+leak:libucp.so
+leak:libuct.so
+leak:libucm.so

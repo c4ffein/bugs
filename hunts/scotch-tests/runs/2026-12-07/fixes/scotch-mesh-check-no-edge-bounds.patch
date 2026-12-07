@@ -1,0 +1,31 @@
+--- a/src/libscotch/mesh_check.c	2026-12-07 21:36:09.094584070 +0000
++++ b/src/libscotch/mesh_check.c	2026-12-07 21:36:09.122584558 +0000
+@@ -79,6 +79,7 @@
+   Gnum                velosum;                    /* Vertex element load sum             */
+   Gnum                vnlosum;                    /* Vertex node load sum                */
+   Gnum                degrmax;                    /* Maximum degree                      */
++  Gnum                edgenbr;                    /* Number of arcs                      */
+ 
+   if ((meshptr->velmbas > meshptr->velmnnd) ||
+       (meshptr->vnodbas > meshptr->vnodnnd) ||
+@@ -91,6 +92,20 @@
+   }
+ 
+   vertnnd = meshptr->velmnbr + meshptr->vnodnbr + meshptr->baseval;
++  for (vertnum = meshptr->baseval, edgenbr = 0;   /* Check vertex arrays before any edge is read */
++       vertnum < vertnnd; vertnum ++) {
++    if ((meshptr->verttax[vertnum] < meshptr->baseval) ||
++        (meshptr->vendtax[vertnum] < meshptr->verttax[vertnum])) {
++      errorPrint ("meshCheck: invalid vertex arrays (0)");
++      return (1);
++    }
++    edgenbr += meshptr->vendtax[vertnum] - meshptr->verttax[vertnum];
++  }
++  if (edgenbr != meshptr->edgenbr) {
++    errorPrint ("meshCheck: invalid number of edges");
++    return (1);
++  }
++
+   degrmax = 0;
+   veisnbr = 0;
+   for (vertnum = meshptr->velmbas; vertnum < meshptr->velmnnd; vertnum ++) { /* For all element vertices */

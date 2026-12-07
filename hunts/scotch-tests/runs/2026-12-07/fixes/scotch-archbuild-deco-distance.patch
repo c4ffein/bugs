@@ -1,0 +1,62 @@
+--- a/src/libscotch/arch_deco_build.c	2026-12-07 20:16:43.115894615 +0000
++++ b/src/libscotch/arch_deco_build.c	2026-12-07 20:16:43.135894962 +0000
+@@ -316,35 +316,33 @@
+       disttax[tgtvertnum].distval = INTVALMAX;    /* Assume maximum distance */
+     }
+ 
+-    queuhead =                                    /* Reset the queue */
+-    queutail = 0;
+     tgtvertnum = termverttab[termdomnum].labl;
+-    queutab[queutail].vertnum    = tgtvertnum;    /* Insert root vertex */
+-    queutab[queutail ++].distval = 0;
+-    disttax[tgtvertnum].queued  = 1;              /* Mark vertex as queued */
+-    disttax[tgtvertnum].distval = 0;
+-
+-    while (queuhead < queutail) {                 /* As long as there are vertices in queue */
+-      Gnum                vertnum;                /* Number of current vertex               */
+-      Gnum                vertdist;               /* Current distance value                 */
+-      Gnum                edgenum;
+-
+-      vertnum  = queutab[queuhead].vertnum;       /* Retrieve vertex from queue */
+-      vertdist = queutab[queuhead ++].distval;
+-
+-      for (edgenum = tgtverttax[vertnum];         /* For all vertex edges */
+-           edgenum < tgtvendtax[vertnum]; edgenum ++) {
+-        Gnum                vertend;
+-
+-        vertend = tgtedgetax[edgenum];
+-        if (disttax[vertend].queued == 0) {       /* If end vertex not queued */
+-          queutab[queutail].vertnum    = vertend; /* Queue the vertex         */
+-          queutab[queutail ++].distval =
+-          disttax[vertend].distval = vertdist + ((tgtedlotax != NULL) ? tgtedlotax[edgenum] : 1);
+-          disttax[vertend].queued  = 1;           /* Mark vertex as queued */
++    disttax[tgtvertnum].distval = 0;              /* Root vertex */
++
++    do {                                          /* Relax edges as long as some distance decreases: */
++      Gnum                vertnum;                /* first-visit distances are not minimal when edges have loads */
++
++      queuhead = 0;                               /* No distance changed yet in this pass */
++      for (vertnum = tgtgrafptr->baseval; vertnum < (tgtgrafptr->vertnbr + tgtgrafptr->baseval); vertnum ++) {
++        Gnum                edgenum;
++
++        if (disttax[vertnum].distval == INTVALMAX) /* If vertex not reached yet */
++          continue;
++
++        for (edgenum = tgtverttax[vertnum];       /* For all vertex edges */
++             edgenum < tgtvendtax[vertnum]; edgenum ++) {
++          Gnum                vertend;
++          Gnum                distval;
++
++          vertend = tgtedgetax[edgenum];
++          distval = disttax[vertnum].distval + ((tgtedlotax != NULL) ? tgtedlotax[edgenum] : 1);
++          if (distval < disttax[vertend].distval) { /* If shorter path found */
++            disttax[vertend].distval = distval;
++            queuhead = 1;
++          }
+         }
+       }
+-    }
++    } while (queuhead != 0);
+ 
+     for (termdomend = 0; termdomend < termdomnum; termdomend ++) /* For all previous terminal domains */
+       termdisttab[((termdomnum * (termdomnum - 1)) / 2) + termdomend] = /* Retrieve distance          */

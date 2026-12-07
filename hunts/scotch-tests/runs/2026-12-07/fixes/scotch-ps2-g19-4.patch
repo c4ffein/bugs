@@ -1,0 +1,27 @@
+--- a/src/libscotch/dgraph_io_load.c
++++ b/src/libscotch/dgraph_io_load.c
+@@ -627,6 +627,12 @@
+   o = dgraphBuild2 (grafptr, baseval,             /* Build distributed graph */
+                     vertlocnbr, vertlocnbr, vertloctax, vertloctax + 1, veloloctax, velolocsum, NULL, vlblloctax,
+                     edgelocnbr, edgelocnbr, edgeloctax, NULL, edloloctax, degrglbmax); /* Non-readers will have degrglbmax set to 0 */
++  if ((o != 0) && (grafptr->vertloctax == NULL)) { /* If arrays have not been attached to graph */
++    if (edgeloctax != NULL)
++      memFree (edgeloctax + baseval);
++    memFree (vertloctax + baseval);
++    return  (o);
++  }
+   grafptr->flagval |= DGRAPHFREETABS | DGRAPHVERTGROUP | DGRAPHEDGEGROUP;
+ 
+   return (o);
+@@ -879,6 +885,11 @@
+   o = dgraphBuild2 (grafptr, baseval,             /* Build distributed graph */
+                     vertlocnbr, vertlocnbr, vertloctax, vertloctax + 1, veloloctax, velolocsum, NULL, vlblloctax,
+                     edgelocnbr, edgelocnbr, edgeloctax, NULL, edloloctax, degrlocmax);
++  if ((o != 0) && (grafptr->vertloctax == NULL)) { /* If arrays have not been attached to graph */
++    memFree (edgeloctax + baseval);
++    memFree (vertloctax + baseval);
++    return  (o);
++  }
+   grafptr->flagval |= DGRAPHFREETABS | DGRAPHVERTGROUP | DGRAPHEDGEGROUP;
+ 
+   return (o);

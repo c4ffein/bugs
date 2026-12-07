@@ -1,0 +1,184 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+#
+# What the writing of the Scotch test witnesses met on the way and that no
+# record holds, one [[finding]] each, for `bun run intake` (hunts/INTAKE.md).
+# REPORT.md is the account; this is the list.
+#   tier   bug (reproduced, cause identified) | suspect (reproduced, cause or
+#          blame not settled, or seen by the agent only) | finding (an
+#          observation worth a record, or a line to add to an existing one)
+# $I is a root of built Scotch trees: $I/v7.0.18 the sources, $I/asan a
+# 32-bit ASan+UBSan build, $I/plain a build without sanitizer, $I/patched
+# 7.0.18 with reports/scotch/7.0.18/series. D = $I/v7.0.18/src/check/data.
+# "Re-run" in the notes: run again by hand on 2026-12-07 after the agent's
+# report; everything else is the agent's word, to be checked at intake.
+
+[[finding]]
+id      = "scotch-mesh-exit-after-failed-load-double-free"
+tier    = "bug"
+project = "scotch"
+title   = "SCOTCH_meshExit after a failed SCOTCH_meshLoad frees the vertex array a second time"
+where   = "src/libscotch/mesh.c:121 (meshFree, from meshExit :88); first free in meshFree called by meshLoad, mesh_io.c:239"
+repro   = "leads/exit_after_failed_load.c on leads/short_unlabeled.msh, linked with -lscotch -lscotcherr"
+report  = "New leads, 1"
+notes   = "Re-run: 'meshLoad: bad input (5)', load returns 1, then ASan 'attempting double-free' on 7.0.17, 7.0.18 and the patched tree; on $I/plain glibc aborts with 'free(): double free detected in tcache 2'. meshFree() leaves flagval and the pointers as they were; graphFree() ends with 'grafptr->flagval = GRAPHNONE; /* Allow to double-call graphFree or call graphExit */'. Nearest records: scotch-ps-sep-1 (invalid free of the label array), scotch-ps3-g11-1 (mcv), scotch-ps2-g26-1 (the graph builders)."
+
+[[finding]]
+id      = "scotch-mesh-order-hd-hf-whole-mesh-memory"
+tier    = "bug"
+project = "scotch"
+title   = "mesh ordering methods d and f applied to a whole mesh read and write through indices never set"
+where   = "src/libscotch/hall_order_hd.c:843 and :907 (hallOrderHdR2Halmd, from hmesh_order_hd.c:141); hall_order_hf.c:1328 (hallOrderHfR3Hamdf4, from hmesh_order_hf.c:145); hall_order_hx.c:327, :365"
+repro   = "$I/asan/bin/mord $D/small2.msh /dev/null -od   (also: ship001.msh -od, ship001.msh -of)"
+report  = "New leads, 2"
+notes   = "Re-run: ASan SEGV at hall_order_hd.c:843 (small2.msh -od) and :907 (ship001.msh -od), hall_order_hf.c:1328 (ship001.msh -of), on 7.0.18 and on the patched tree; small2.msh -od at :843 on 7.0.17 too; on $I/plain 'malloc(): corrupted top size'. 'small2.msh -of' is clean. Not re-run: the hall_order_hx.c sites (4x4 and 5x4 meshes of mmk_m2) and the hang on plain. Upstream's own tool, option and test data. Nearest records: scotch-ps-sep-4 (same routine, runs out of pivots), scotch-hmesh-order-hd-hf-ignore-hxfill-error, scotch-sep-02; series patches 0226 and 0227 touch this code and do not remove it. Cause not looked for."
+
+[[finding]]
+id      = "scotch-hgraph-order-kp-context-unset"
+tier    = "bug"
+project = "scotch"
+title   = "ordering method k with a partitioning strategy runs the partitioner on a graph whose context pointer was never set"
+where   = "src/libscotch/hgraph_order_kp.c (hgraphOrderKp: no assignment of actgrafdat.contptr, nor in kgraphInit); read at bgraph_bipart_gg.c:308, graph_coarsen.c:504"
+repro   = "$I/asan/bin/gord $D/m4x4.grf /dev/null '-ok{siz=4,strat=r{sep=h}}'   (also: '-ok{siz=4,strat=m{vert=4,low=r{sep=h},asc=f}}')"
+report  = "New leads, 3"
+notes   = "Re-run: UBSan 'member access within null pointer of type struct Context' at bgraph_bipart_gg.c:308 and graph_coarsen.c:504 on 7.0.18 (first string on 7.0.17 too), the same on the patched tree (:310, :508); SIGSEGV on $I/plain. Nearest record: scotch-strat-k-sigabrt (same routine, another defect). Method k is not in the user's manual."
+
+[[finding]]
+id      = "scotch-graph-exit-after-failed-gather-double-free"
+tier    = "suspect"
+project = "scotch"
+title   = "after a failed dgraphGather the root's centralized graph keeps the arrays the error path freed: SCOTCH_graphExit frees them again"
+where   = "src/libscotch/dgraph_gather_all.c:209-217 (frees edgetax and verttax, leaves the pointers); graph.c:123 (graphFree)"
+repro   = "none kept: SCOTCH_dgraphGather with a failed allocation on the root (fishim, FI_RANK), then SCOTCH_graphExit on the centralized graph"
+report  = "New leads, 4"
+notes   = "Seen by the agent of scotch-dgr-10 on the patched tree only, with an earlier version of its program ('attempting double-free', graphFree graph.c:123, first freed at dgraph_gather_all.c:213); series patch 0121 does not change these statements. Pristine has the same statements: read, not run. SCOTCH_graphInit sets GRAPHFREETABS."
+
+[[finding]]
+id      = "scotch-esmumps-shrinking-realloc-unchecked"
+tier    = "suspect"
+project = "scotch"
+title   = "esmumps: two shrinking memRealloc whose result is not tested leave a NULL array that esmumps2 goes on with"
+where   = "src/esmumps/order_scotch_graph.c:199 (rangtab); src/esmumps/symbol_fax.c:499 (bloktab)"
+repro   = "the test of scotch-cli-10 with the allocation after its last case made to fail: FI_FROM=orderGraph FI_NTH=3, FI_FROM=symbolFax FI_NTH=4"
+report  = "New leads, 5"
+notes   = "Seen by the agent on the patched tree: UBSan 'symbol_fax.c:180:11 applying non-zero offset to null pointer' and 'esmumps.c:211:11'. Not re-run. Same pattern as scotch-ps2-g15-4 and scotch-ps2-g19-6 (shrinking reallocations, tree-wide), whose lists do not name these two files; not fixed by the series."
+
+[[finding]]
+id      = "scotch-fortran-mmkt-wrappers-null-string"
+tier    = "suspect"
+project = "scotch"
+title   = "the Fortran wrappers of the Matrix Market graph loader and saver pass NULL for the string argument"
+where   = "src/libscotch/library_graph_io_mmkt_f.c:115 (load), :170 (save)"
+repro   = "none: read in the source"
+report  = "New leads, 6"
+notes   = "Checked by reading: both calls end with NULL. The agent adds that SCOTCH_graphGeomLoadMmkt reads that string as the base value; not checked, not run. The defect of scotch-ps2-g11-mesh-struct-io-9 (and scotch-api-08) on a third loader."
+
+[[finding]]
+id      = "scotch-vdgraph-check-error-path-ghost-arrays"
+tier    = "suspect"
+project = "scotch"
+title   = "vdgraphCheck leaves the ghost edge array it built and procsidtab on its 'inconsistent global graph data' return"
+where   = "src/libscotch/vdgraph_check.c:153 (dgraphGhst on the local copy), the error returns after it (:180 by reading)"
+repro   = "a variant of the test of scotch-ps2-g23-3 on a graph that has no ghost edge array yet (not kept)"
+report  = "New leads, 7"
+notes   = "Agent's count with LeakSanitizer: 3 blocks per process on pristine, 2 still with the fix of series patch 0159 preloaded. Not re-run. A line to add to scotch-ps2-g23-3, and a residue of 0159."
+
+[[finding]]
+id      = "scotch-dgraph-build-grid3d-zero-dimension"
+tier    = "suspect"
+project = "scotch"
+title   = "dgraphBuildGrid3D divides by zero for a grid with a zero dimension"
+where   = "src/libscotch/dgraph_build_grid3d.c:438"
+repro   = "the program of the test of scotch-ps2-g17-1 on 2 x 0 x 2, incrval 1"
+report  = "New leads, 8"
+notes   = "Not re-run. A second site of scotch-ps2-g17-1, which names :387 (incrval = 0) only; incrval = -1 returns 0 without a crash, and a negative dimension is refused by accident ('out of memory (1)')."
+
+[[finding]]
+id      = "scotch-graph-habo-format-number-overflow"
+tier    = "finding"
+project = "scotch"
+title   = "graphGeomLoadHaboFormat accumulates a format number without bound: signed overflow"
+where   = "src/libscotch/graph_io_habo.c:425"
+repro   = "the kit file c0563.rsa of scotch-ps2-g14-1 on $I/asan with UBSAN_OPTIONS=halt_on_error=1"
+report  = "New leads, 9"
+notes   = "Agent: 'graph_io_habo.c:425:26: signed integer overflow: 2147483640 + 55'. Not re-run. A third site of scotch-ps2-g14-1 (unbounded Harwell-Boeing format numbers), not in its list."
+
+[[finding]]
+id      = "scotch-esmumps-order-save-separators-unchecked"
+tier    = "finding"
+project = "scotch"
+title   = "esmumps orderSave never looks at the result of the putc that writes each separator"
+where   = "src/esmumps/order_io.c:167, :170, :174, :177"
+repro   = "none: read in the source"
+report  = "New leads, 10"
+notes   = "Checked by reading. A line to add to scotch-cli-23 (lost write status); series patch 0094 does not change it."
+
+[[finding]]
+id      = "scotch-mesh-h-prototypes-without-definition"
+tier    = "finding"
+project = "scotch"
+title   = "mesh.h declares meshInduceList, meshInducePart and meshReorder, which nothing defines"
+where   = "src/libscotch/mesh.h:142, :143, :146; src/libscotch/module.h:1046-1047 (renames the first two)"
+repro   = "grep -n 'meshInduceList\\|meshInducePart\\|meshReorder' src/libscotch/*.c   (no definition)"
+report  = "New leads, 11"
+notes   = "Re-run (grep on v7.0.18). Cosmetic, of the kind of scotch-ps2-g11-mesh-struct-io-10; the check of that bug's test, run on mesh.h, finds them."
+
+[[finding]]
+id      = "scotch-manual-fortran-scalars-for-arrays-two-more"
+tier    = "finding"
+project = "scotch"
+title   = "two more Fortran synopses give a scalar for an array: scotchfarchsub vnumtab, scotchfcontextthreadspawn coretab"
+where   = "doc/src/scotch/s_l.tex:2323, :8207"
+repro   = "sed -n '2323p;8207p' doc/src/scotch/s_l.tex"
+report  = "New leads, 12"
+notes   = "Lines read on v7.0.18; the agent says they are still there on the patched tree. Lines to add to scotch-ps2-g17-4, whose 7.0.18 location list also dropped s_l.tex:2287 and :2467 (still there)."
+
+[[finding]]
+id      = "scotch-manual-label-defined-twice"
+tier    = "finding"
+project = "scotch"
+title   = "the user's manual defines \\label{sec-lib-graph-tab-load} twice"
+where   = "doc/src/scotch/s_l.tex:4809, :4858"
+repro   = "grep -n 'label{sec-lib-graph-tab-load}' doc/src/scotch/s_l.tex"
+report  = "New leads, 13"
+notes   = "Re-run (grep on v7.0.18); the agent says the patched tree has it too. No record names it."
+
+[[finding]]
+id      = "scotch-manual-graphpartovlview-synopsis-unclosed"
+tier    = "finding"
+project = "scotch"
+title   = "the C synopsis of SCOTCH_graphPartOvlView has no closing parenthesis"
+where   = "doc/src/scotch/s_l.tex:4083"
+repro   = "sed -n '4078,4085p' doc/src/scotch/s_l.tex"
+report  = "New leads, 14"
+notes   = "Lines read on v7.0.18. A line to add to scotch-ps3-g16-2; series patch 0110 leaves it."
+
+[[finding]]
+id      = "scotch-public-functions-undocumented-eleven-more"
+tier    = "finding"
+project = "scotch"
+title   = "eleven more public functions have no section and no synopsis in either guide"
+where   = "src/libscotch/library.h, library_pt.h against doc/src/scotch/s_l.tex and doc/src/ptscotch/p_l.tex"
+repro   = "the lookup of the test of scotch-public-functions-undocumented, run over every function the two headers declare"
+report  = "New leads, 15"
+notes   = "Agent's list: SCOTCH_archCmpltws, SCOTCH_contextAlloc, SCOTCH_contextOptionParse, SCOTCH_dgraphHaloReqAlloc, SCOTCH_dgraphHaloReqSizeof, SCOTCH_dgraphOrderSaveBlock, SCOTCH_graphRemapView, SCOTCH_graphRemapViewRaw, SCOTCH_meshOrderComputeList, SCOTCH_meshOrderList, SCOTCH_stratFree (five of them are the C side of scotch-ps2-g17-5; the last has scotch-stratfree-undocumented). Not re-run. Lines to add to scotch-public-functions-undocumented, whose count is low."
+
+[[finding]]
+id      = "scotch-mesh-load-unit-element-loads-null-write"
+tier    = "bug"
+project = "scotch"
+title   = "meshLoad writes node loads through a null pointer when the file has elements first and element loads all equal to 1"
+where   = "src/libscotch/mesh_io.c:234 (the write); :272 (velotax set to NULL after the elements, before the pass on the nodes)"
+repro   = "$I/asan/bin/mcv leads/meshload_unit_element_loads.msh /dev/null -is -os"
+report  = "New leads, 16"
+notes   = "Re-run: ASan SEGV (write at address 8) in meshLoad mesh_io.c:234, called from meshGeomLoadScot, on 7.0.16, 7.0.17 and 7.0.18, at :244 on the patched tree; signal 11 on $I/plain. The file is a valid mesh of 10 lines: 2 elements, 4 nodes, vertex loads (flag 001), elements numbered first, each element of load 1. Met by the agent that wrote the test of scotch-sep-07 (meshSave of such a mesh writes that kind of file), whose remark says where in the code; I read :234 only. Nearest records: scotch-sep-07, scotch-ps2-g11-mesh-struct-io-5."
+
+[[finding]]
+id      = "scotch-strat-cond-proc-rank-int-width"
+tier    = "bug"
+project = "scotch"
+title   = "the strategy condition variables proc and rank are declared as INT but point at int members: read 8 bytes wide in 64-bit builds"
+where   = "src/libscotch/bdgraph_bipart_st.c:220-227; hdgraph_order_st.c:135-142; vdgraph_separate_st.c:193-200 (STRATPARAMINT on Dgraph.procglbnbr and .proclocnum, both int, dgraph.h:185-186); read at parser.c:452"
+repro   = "bun run witness scotch-dmo-11 --tree plain=$I/asan64   (cases bipart-sq and separate-sq: a condition on rank)"
+report  = "New leads, 17"
+notes   = "Re-run on 7.0.18 asan64: UBSan 'parser.c:452:38: load of misaligned address ... for type int64_t' in both cases, whose strategies start with '/(rank=0)?'. Tables and member types read in the source. With 32-bit INT the widths agree and nothing shows. Not shown: a wrong branch taken (by reading, 'proc' would hold procglbnbr with proclocnum in its upper half on a little-endian machine). Same kind as scotch-gra-13 (a condition variable declared double that points at a Gnum). Met by the agent that wrote the test of scotch-dmo-11."

@@ -1,0 +1,51 @@
+--- a/src/libscotch/library_dgraph_order.c	2026-12-06 15:24:19.099594962 +0000
++++ b/src/libscotch/library_dgraph_order.c	2026-12-07 21:27:12.441277290 +0000
+@@ -177,6 +177,8 @@
+   DorderCblk *        cbl2ptr;                    /* Complement of cbl1                */
+   DorderCblk *        cblkptr;                    /* Column block to be ordered        */
+   CONTEXTDECL        (libgrafptr);
++  int                 cheklocval;
++  int                 chekglbval;
+   int                 o;
+ 
+   halgrafptr = NULL;
+@@ -187,13 +189,26 @@
+ 
+   o = 1;                                          /* Assume an error */
+ 
++  cheklocval = 0;
+   if (CONTEXTINIT (libgrafptr)) {
+     errorPrint (STRINGIFY (SCOTCH_dgraphOrderComputeList) ": cannot initialize context");
+-    goto fail;
++    cheklocval = 1;
+   }
+ 
+   srcgrafptr = (Dgraph *) CONTEXTGETOBJECT (libgrafptr);
+ 
++  if ((cheklocval == 0) &&
++      (*((Strat **) straptr) == NULL)) {          /* Set default ordering strategy if necessary */
++    if (SCOTCH_stratDgraphOrderBuild (straptr, SCOTCH_STRATQUALITY, srcgrafptr->procglbnbr, 0, 0.2))
++      cheklocval = 1;
++  }
++  if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, srcgrafptr->proccomm) != MPI_SUCCESS) { /* Local preliminaries must succeed on all processes */
++    errorPrint (STRINGIFY (SCOTCH_dgraphOrderComputeList) ": communication error (0)");
++    goto fail;
++  }
++  if (chekglbval != 0)
++    goto fail;
++
+ #ifdef SCOTCH_DEBUG_DGRAPH1
+   if ((listlocnbr < 0) || (listlocnbr > srcgrafptr->vertlocnbr)) {
+     errorPrint (STRINGIFY (SCOTCH_dgraphOrderComputeList) ": invalid parameters (1)");
+@@ -207,11 +222,6 @@
+   }
+ #endif /* SCOTCH_DEBUG_DGRAPH2 */
+ 
+-  if (*((Strat **) straptr) == NULL) {            /* Set default ordering strategy if necessary */
+-    if (SCOTCH_stratDgraphOrderBuild (straptr, SCOTCH_STRATQUALITY, srcgrafptr->procglbnbr, 0, 0.2))
+-      goto fail;
+-  }
+-
+   ordstraptr = *((Strat **) straptr);
+   if (ordstraptr->tablptr != &hdgraphorderststratab) {
+     errorPrint (STRINGIFY (SCOTCH_dgraphOrderComputeList) ": not a distributed ordering strategy");

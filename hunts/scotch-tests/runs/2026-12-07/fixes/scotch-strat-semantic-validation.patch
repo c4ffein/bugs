@@ -1,0 +1,60 @@
+--- a/src/libscotch/library_graph_order.c	2026-12-07 20:20:22.899706958 +0000
++++ b/src/libscotch/library_graph_order.c	2026-12-07 20:20:22.947707790 +0000
+@@ -473,6 +473,44 @@
+ ** - !0  : on error.
+ */
+ 
++static
++int
++stratGraphOrderSelect (                           /* Tell whether an ordering strategy holds a selection operator, */
++const Strat * const         straptr)              /* which hgraphOrderSt() cannot run                              */
++{
++  StratParamTab *     paratab;
++  unsigned int        i;
++
++  if (straptr == NULL)
++    return (0);
++
++  switch (straptr->typeval) {
++    case STRATNODECONCAT :
++      return (stratGraphOrderSelect (straptr->data.concdat.stratab[0]) ||
++              stratGraphOrderSelect (straptr->data.concdat.stratab[1]));
++    case STRATNODECOND :
++      return (stratGraphOrderSelect (straptr->data.conddat.stratab[0]) ||
++              stratGraphOrderSelect (straptr->data.conddat.stratab[1]));
++    case STRATNODESELECT :
++      if (straptr->tablptr == &hgraphorderststratab) /* Selection is available in separation strategies */
++        return (1);
++      return (stratGraphOrderSelect (straptr->data.seledat.stratab[0]) ||
++              stratGraphOrderSelect (straptr->data.seledat.stratab[1]));
++    case STRATNODEMETHOD :
++      paratab = straptr->tablptr->paratab;
++      for (i = 0; paratab[i].nameptr != NULL; i ++) {
++        if ((paratab[i].methnum == straptr->data.methdat.methnum) &&
++            (paratab[i].typeval == STRATPARAMSTRAT) &&
++            (stratGraphOrderSelect (*((Strat **) ((byte *) &straptr->data.methdat.datadat +
++                                                  (paratab[i].doffptr - paratab[i].dbasptr)))) != 0))
++          return (1);
++      }
++      return (0);
++    default :
++      return (0);
++  }
++}
++
+ int
+ SCOTCH_stratGraphOrder (
+ SCOTCH_Strat * const        straptr,
+@@ -485,6 +523,12 @@
+     errorPrint (STRINGIFY (SCOTCH_stratGraphOrder) ": error in ordering strategy");
+     return (1);
+   }
++  if (stratGraphOrderSelect (*((Strat **) straptr)) != 0) {
++    errorPrint (STRINGIFY (SCOTCH_stratGraphOrder) ": selection operator not available for graph ordering strategies");
++    stratExit  (*((Strat **) straptr));
++    *((Strat **) straptr) = NULL;
++    return (1);
++  }
+ 
+   return (0);
+ }

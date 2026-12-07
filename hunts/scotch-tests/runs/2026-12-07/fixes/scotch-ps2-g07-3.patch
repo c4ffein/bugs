@@ -1,0 +1,43 @@
+--- a/src/libscotch/common_file_compress.c
++++ b/src/libscotch/common_file_compress.c
+@@ -323,8 +323,13 @@
+   gzFile                encoptr;
+   int                   bytenbr;
+ 
+-  if ((encoptr = gzdopen (fileno (compptr->oustptr), "wb")) == NULL) {
++  int                   filenum;
++
++  filenum = dup (fileno (compptr->oustptr));      /* Descriptor that gzclose() will close */
++  fclose (compptr->oustptr);                      /* Stream is no longer needed           */
++  if ((encoptr = gzdopen (filenum, "wb")) == NULL) {
+     errorPrint ("fileCompressGz: cannot start compression");
++    close (filenum);
+     return;
+   }
+   gzsetparams (encoptr, 9, Z_DEFAULT_STRATEGY);   /* Maximum compression */
+@@ -338,7 +343,7 @@
+   if (bytenbr < 0)
+     errorPrint ("fileCompressGz: cannot read");
+ 
+-  gzclose (encoptr);                              /* Closes oustptr */
++  gzclose (encoptr);                              /* Closes duplicated descriptor */
+ }
+ #endif /* COMMON_FILE_COMPRESS_GZ */
+ 
+--- a/src/libscotch/common_file_decompress.c
++++ b/src/libscotch/common_file_decompress.c
+@@ -319,8 +319,13 @@
+   gzFile              decoptr;
+   int                 bytenbr;
+ 
+-  if ((decoptr = gzdopen (fileno (compptr->oustptr), "rb")) == NULL) {
++  int                 filenum;
++
++  filenum = dup (fileno (compptr->oustptr));      /* Descriptor that gzclose() will close */
++  fclose (compptr->oustptr);                      /* Stream is no longer needed           */
++  if ((decoptr = gzdopen (filenum, "rb")) == NULL) {
+     errorPrint ("fileDecompressGz: cannot start decompression");
++    close (filenum);
+     return;
+   }
+ 

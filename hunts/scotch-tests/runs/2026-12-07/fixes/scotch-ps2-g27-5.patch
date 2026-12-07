@@ -1,0 +1,40 @@
+--- a/man/man1/gout.1
++++ b/man/man1/gout.1
+@@ -211,6 +211,22 @@
+ v
+ View cut edges.
+ .RE
++.TP
++.B
++v
++VTK mesh file. This is the default output file
++type. Additional parameters for this output file
++type are:
++.RS
++.TP
++.B
++r
++Remove cut edges.
++.TP
++.B
++v
++View cut edges.
++.RE
+ .RE
+ .TP
+ .B
+--- a/man/man1/gout.1.txt
++++ b/man/man1/gout.1.txt
+@@ -88,6 +88,12 @@
+                  r  Remove cut edges.
+                  v  View cut edges.
+ 
++              v  VTK mesh file. This is the default output file
++                 type. Additional parameters for this output file
++                 type are:
++                 r  Remove cut edges.
++                 v  View cut edges.
++
+   -V          Display program version and copyright.
+ 
+ EXAMPLES

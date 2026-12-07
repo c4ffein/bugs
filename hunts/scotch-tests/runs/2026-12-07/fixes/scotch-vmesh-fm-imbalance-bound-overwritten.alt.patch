@@ -1,0 +1,21 @@
+--- a/src/libscotch/vmesh_separate_fm.c	2026-12-07 19:31:15.148559921 +0000
++++ c/src/libscotch/vmesh_separate_fm.c	2026-12-07 19:31:15.160560129 +0000
+@@ -330,18 +330,6 @@
+   Gnum                              ncmpsize1;
+   Gnum                              ncmpsize2;
+ 
+-  if (paraptr->deltrat > 0.0L) {
+-    Gnum                ncmploaddlttmp;
+-
+-    ncmploaddltmat = (Gnum) (paraptr->deltrat * meshptr->m.vnlosum) + 1;
+-    ncmploaddlttmp = (Gnum) (((float) meshptr->m.edgenbr * (float) meshptr->m.vnlosum) /
+-                             ((float) meshptr->m.velmnbr   * (float) meshptr->m.vnodnbr));
+-    if (ncmploaddltmat < ncmploaddlttmp)
+-      ncmploaddltmat = ncmploaddlttmp;
+-  }
+-  else
+-    ncmploaddltmat = 0;
+-
+   ncmploaddltmat = (paraptr->deltrat > 0.0L) ? ((Gnum) (paraptr->deltrat * meshptr->m.vnlosum) + 1) : 0;
+ 
+ /* printf ("FM Mbal=%ld\n", (long) ncmploaddltmat); */

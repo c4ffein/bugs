@@ -1,0 +1,253 @@
+--- a/src/libscotch/dgraph_redist.c
++++ b/src/libscotch/dgraph_redist.c
+@@ -41,7 +41,7 @@
+ /**   DATES      : # Version 6.0  : from : 10 may 2010     **/
+ /**                                 to   : 13 sep 2012     **/
+ /**                # Version 7.0  : from : 17 jan 2023     **/
+-/**                                 to   : 08 oct 2026     **/
++/**                                 to   : 02 nov 2026     **/
+ /**                                                        **/
+ /************************************************************/
+ 
+@@ -126,14 +126,10 @@
+     errorPrint ("dgraphRedist: out of memory");
+     cheklocval = 1;
+   }
+-#ifdef SCOTCH_DEBUG_DGRAPH2
+-  if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, srcgrafptr->proccomm) != MPI_SUCCESS) {
++  if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, srcgrafptr->proccomm) != MPI_SUCCESS) { /* All processes must agree before performing collective operations */
+     errorPrint ("dgraphRedist: communication error (1)");
+-    return (1);
++    chekglbval = 1;
+   }
+-#else /* SCOTCH_DEBUG_DGRAPH2 */
+-  chekglbval = cheklocval;
+-#endif /* SCOTCH_DEBUG_DGRAPH2 */
+   if (chekglbval != 0) {
+     if (procvrttab != NULL)
+       memFree (procvrttab);
+@@ -186,7 +182,7 @@
+   else
+     permgsttmp = srcpermgsttax;
+ 
+-  o = dgraphRedist2 (srcgrafptr, srcpartloctax, permgsttmp, procdsptab, procvrttab, 0, dstedgelocdlt, dstgrafptr);
++  o = dgraphRedist2 (srcgrafptr, srcpartloctax, permgsttmp, procdsptab, procvrttab, 0, dstedgelocdlt, (srcpermgsttax != NULL) ? 1 : 0, dstgrafptr);
+ 
+   memFree (procvrttab);                           /* Free group leader */
+ 
+@@ -203,6 +199,7 @@
+ const Gnum * const          dstprocvrttab,        /* New distribution of graph vertices */
+ const Gnum                  dstvertlocdlt,        /* Extra size of local vertex array   */
+ const Gnum                  dstedgelocdlt,        /* Extra size of local edge array     */
++const int                   permflagval,          /* Flag set if user permutation       */
+ Dgraph * restrict const     dstgrafptr)           /* Destination distributed graph      */
+ {
+   Gnum                      baseval;
+@@ -214,8 +211,8 @@
+   int * restrict            dsndcnttab;           /* Count array for sent data                           */
+   int * restrict            drcvdsptab;           /* Displacement array for received data                */
+   int * restrict            dsnddsptab;           /* Displacement array for sent data                    */
+-  int                       drcvdatnbr;           /* Amount of data to allocate                          */
+-  int                       dsnddatnbr;
++  Gnum                      drcvdatnbr;           /* Amount of data to allocate                          */
++  Gnum                      dsnddatnbr;
+   int                       drcvdatidx;
+   int                       dsnddatidx;
+   Gnum                      srcvertlocnum;
+@@ -234,10 +231,9 @@
+   Gnum                      dstedgelocnbr;
+   Gnum                      dstedgelocsiz;
+   Gnum                      dstedgelocnum;
++  Gnum                      dstedgedatsiz;        /* Size of destination edge data area                  */
+   Gnum *                    dstedloloctax;        /* Pointer to destination edge load array [norestrict] */
+   Gnum                      dstedlolocsiz;
+-  int                       dstvertloctmp;        /* Vertex and edge numbers, as (int)s                  */
+-  int                       dstedgeloctmp;
+   Gnum                      procdspval;
+   int                       procglbnbr;
+   int                       cheklocval;
+@@ -253,26 +249,30 @@
+ 
+   dstgrafptr->flagval |= (DGRAPHFREEALL ^ DGRAPHFREECOMM) | DGRAPHVERTGROUP | DGRAPHEDGEGROUP;
+ 
++  fledval = ((srcgrafptr->edloloctax != NULL) ? 1 : 0) + 1; /* Amount of data to exchange per edge  */
++  flveval = ((srcgrafptr->veloloctax != NULL) ? 1 : 0) + 3; /* Number, degree and label count for 3 */
++
+   cheklocval = 0;
+   procglbnbr = srcgrafptr->procglbnbr;
+-  if (memAllocGroup ((void **) (void *)           /* Allocate distributed graph private data */
+-                     &dstgrafptr->procdsptab, (size_t) ((procglbnbr + 1) * sizeof (Gnum)),
+-                     &dstgrafptr->procvrttab, (size_t) ((procglbnbr + 1) * sizeof (Gnum)),
+-                     &dstgrafptr->proccnttab, (size_t) (procglbnbr       * sizeof (Gnum)),
+-                     &dstgrafptr->procngbtab, (size_t) (procglbnbr       * sizeof (int)),
+-                     &dstgrafptr->procrcvtab, (size_t) (procglbnbr       * sizeof (int)),
+-                     &dstgrafptr->procsndtab, (size_t) (procglbnbr       * sizeof (int)), NULL) == NULL) {
++  dsnddatnbr = srcgrafptr->vertlocnbr * flveval + srcgrafptr->edgelocnbr * fledval; /* Upper bound on amount of data to send */
++  if ((Gnum) (int) dsnddatnbr != dsnddatnbr) {    /* Data counts are passed to MPI as int's */
++    errorPrint ("dgraphRedist2: communication size out of range (1)");
++    cheklocval = 1;
++  }
++  else if (memAllocGroup ((void **) (void *)      /* Allocate distributed graph private data */
++                          &dstgrafptr->procdsptab, (size_t) ((procglbnbr + 1) * sizeof (Gnum)),
++                          &dstgrafptr->procvrttab, (size_t) ((procglbnbr + 1) * sizeof (Gnum)),
++                          &dstgrafptr->proccnttab, (size_t) (procglbnbr       * sizeof (Gnum)),
++                          &dstgrafptr->procngbtab, (size_t) (procglbnbr       * sizeof (int)),
++                          &dstgrafptr->procrcvtab, (size_t) (procglbnbr       * sizeof (int)),
++                          &dstgrafptr->procsndtab, (size_t) (procglbnbr       * sizeof (int)), NULL) == NULL) {
+     errorPrint ("dgraphRedist2: out of memory (1)");
+     cheklocval = 1;
+   }
+-#ifdef SCOTCH_DEBUG_DGRAPH2
+-  if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, srcgrafptr->proccomm) != MPI_SUCCESS) {
++  if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, srcgrafptr->proccomm) != MPI_SUCCESS) { /* All processes must agree before performing collective operations */
+     errorPrint ("dgraphRedist2: communication error (1)");
+-    return (1);
++    chekglbval = 1;
+   }
+-#else /* SCOTCH_DEBUG_DGRAPH2 */
+-  chekglbval = cheklocval;
+-#endif /* SCOTCH_DEBUG_DGRAPH2 */
+   if (chekglbval != 0) {
+     dgraphFree (dstgrafptr);
+     return (1);
+@@ -301,29 +301,32 @@
+     return (1);
+   }
+ 
+-  fledval = ((srcgrafptr->edloloctax != NULL) ? 1 : 0) + 1; /* Amount of data to exchange per edge  */
+-  flveval = ((srcgrafptr->veloloctax != NULL) ? 1 : 0) + 3; /* Number, degree and label count for 3 */
+-
+-  for (procnum = 0, drcvdatidx = dsnddatidx = 0, dstvertloctmp = dstedgeloctmp = 0;
++  for (procnum = 0, drcvdatnbr = dsnddatnbr = 0, dstvertlocnbr = dstedgelocnbr = 0;
+        procnum < procglbnbr; procnum ++) {        /* Compute start indices for data send and receive arrays */
+     int                 dsndcntval;
+     int                 drcvcntval;
+ 
+-    dsndcntval = dsndcnttab[2 * procnum] * flveval + dsndcnttab[2 * procnum + 1] * fledval;
++    dsndcntval = dsndcnttab[2 * procnum] * flveval + dsndcnttab[2 * procnum + 1] * fledval; /* Fit in int's as sender data do */
+     drcvcntval = drcvcnttab[2 * procnum] * flveval + drcvcnttab[2 * procnum + 1] * fledval;
+-    dstvertloctmp += drcvcnttab[2 * procnum];     /* Accumulate number of vertices and edges */
+-    dstedgeloctmp += drcvcnttab[2 * procnum + 1];
++    dstvertlocnbr += drcvcnttab[2 * procnum];     /* Accumulate number of vertices and edges */
++    dstedgelocnbr += drcvcnttab[2 * procnum + 1];
+ 
+-    dsnddsptab[procnum] = dsnddatidx;
+-    dsnddatidx += dsndcntval;
+-    drcvdsptab[procnum] = drcvdatidx;
+-    drcvdatidx += drcvcntval;
++    dsnddsptab[procnum] = (int) dsnddatnbr;       /* Accumulate amounts of data to allocate for sending and receiving */
++    dsnddatnbr += dsndcntval;
++    drcvdsptab[procnum] = (int) drcvdatnbr;
++    drcvdatnbr += drcvcntval;
+   }
+ 
+-  dsnddatnbr = dsnddatidx;                        /* Preserve amount of data to allocate for sending and receiving */
+-  drcvdatnbr = drcvdatidx;
++  cheklocval = 1;                                 /* Assume an error  */
++  dstvertloctax =                                 /* In case of error */
++  dstedgeloctax = NULL;
++  if ((Gnum) (int) drcvdatnbr != drcvdatnbr) {    /* Data counts are passed to MPI as int's */
++    errorPrint ("dgraphRedist2: communication size out of range (2)");
++    goto fail;
++  }
+ 
+-  for (procnum = procglbnbr - 1; procnum >= 0; procnum --) { /* Compute count arrays for data send and receive arrays */
++  for (procnum = procglbnbr - 1, dsnddatidx = (int) dsnddatnbr, drcvdatidx = (int) drcvdatnbr; /* Compute count arrays for data send and receive arrays */
++       procnum >= 0; procnum --) {
+     int                 dsnddspval;
+     int                 drcvdspval;
+ 
+@@ -335,42 +338,45 @@
+     drcvdatidx = drcvdspval;
+   }
+ 
+-  dstvertlocnbr = (Gnum) dstvertloctmp;
+-  dstedgelocnbr = (Gnum) dstedgeloctmp;
+   dstedgelocsiz = dstedgelocnbr + dstedgelocdlt;
+   dstvelolocsiz = (srcgrafptr->veloloctax != NULL) ? dstvertlocnbr + dstvertlocdlt : 0;
+   dstedlolocsiz = (srcgrafptr->edloloctax != NULL) ? dstedgelocsiz : 0;
++  dstedgedatsiz = (permflagval == 0)              /* If vertices are received in destination order, edge data can be unpacked in place */
++                  ? (dstedlolocsiz + MAX (dstedgelocdlt, srcgrafptr->degrglbmax)) /* TRICK: extra space only for edge loads and degrmax, to avoid overlap */
++                  : (dstedgelocsiz * fledval);    /* Else destination edge arrays must not overlap receive area */
++
+   if (memAllocGroup ((void **) (void *)
+                      &dstvertloctax, (size_t) ((dstvertlocnbr + dstvertlocdlt + 1) * sizeof (Gnum)), /* Create compact array */
+                      &dstveloloctax, (size_t) ( dstvelolocsiz                      * sizeof (Gnum)),
+                      &dstvlblloctax, (size_t) ((dstvertlocnbr + dstvertlocdlt)     * sizeof (Gnum)), NULL) == NULL) { /* Vertex labels always present */
+     errorPrint ("dgraphRedist2: out of memory (2)");
+-    cheklocval = 1;
++    goto fail;
+   }
+-  else if (dstvertloctax -= baseval,
+-           dstveloloctax  = ((srcgrafptr->veloloctax != NULL) ? dstveloloctax - baseval : NULL),
+-           dstvlblloctax -= baseval,
+-           memAllocGroup ((void **) (void *)
+-                          &dstedgeloctax, (size_t) ((dstedlolocsiz +  /* TRICK: extra space required only if edge loads                                */
+-                                                     MAX (dstedgelocdlt, srcgrafptr->degrglbmax)) * sizeof (Gnum)), /* TRICK: degrmax to avoid overlap */
+-                          &dsnddattab,    (size_t) (dsnddatnbr * sizeof (Gnum)), /* TRICK: send space will be edgeloctab or edloloctab                 */
+-                          &drcvdattab,    (size_t) (drcvdatnbr * sizeof (Gnum)), NULL) == NULL) { /* TRICK: Remaining space will be freed              */
++  dstvertloctax -= baseval;
++  dstveloloctax  = (srcgrafptr->veloloctax != NULL) ? dstveloloctax - baseval : NULL;
++  dstvlblloctax -= baseval;
++
++  if (memAllocGroup ((void **) (void *)
++                     &dstedgeloctax, (size_t) (dstedgedatsiz * sizeof (Gnum)),
++                     &dsnddattab,    (size_t) (dsnddatnbr    * sizeof (Gnum)), /* TRICK: send space will be edgeloctab or edloloctab    */
++                     &drcvdattab,    (size_t) (drcvdatnbr    * sizeof (Gnum)), NULL) == NULL) { /* TRICK: Remaining space will be freed */
+     errorPrint ("dgraphRedist2: out of memory (3)");
+-    cheklocval = 1;
+-  }
+-  else {
+-    dstedgeloctax -= baseval;
+-    dstedloloctax  = (srcgrafptr->edloloctax != NULL) ? (dstedgeloctax + dstedgelocsiz) : NULL;
++    goto fail;
+   }
+-#ifdef SCOTCH_DEBUG_DGRAPH2
+-  if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, srcgrafptr->proccomm) != MPI_SUCCESS) {
++  dstedgeloctax -= baseval;
++  dstedloloctax  = (srcgrafptr->edloloctax != NULL) ? (dstedgeloctax + dstedgelocsiz) : NULL;
++
++  cheklocval = 0;                                 /* Everything went well */
++fail:
++  if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, srcgrafptr->proccomm) != MPI_SUCCESS) { /* All processes must agree before performing collective operations */
+     errorPrint ("dgraphRedist2: communication error (3)");
+-    return (1);
++    chekglbval = 1;
+   }
+-#else /* SCOTCH_DEBUG_DGRAPH2 */
+-  chekglbval = cheklocval;
+-#endif /* SCOTCH_DEBUG_DGRAPH2 */
+   if (chekglbval != 0) {
++    if (dstedgeloctax != NULL)                    /* Arrays are not attached to graph yet */
++      memFree (dstedgeloctax + baseval);
++    if (dstvertloctax != NULL)
++      memFree (dstvertloctax + baseval);
+     dgraphFree (dstgrafptr);
+     return (1);
+   }
+--- a/src/libscotch/dgraph_redist.h
++++ b/src/libscotch/dgraph_redist.h
+@@ -1,4 +1,4 @@
+-/* Copyright 2012,2018,2023 IPB, Universite de Bordeaux, INRIA & CNRS
++/* Copyright 2012,2018,2023,2026 IPB, Universite de Bordeaux, INRIA & CNRS
+ **
+ ** This file is part of the Scotch software package for static mapping,
+ ** graph partitioning and sparse matrix ordering.
+@@ -42,7 +42,7 @@
+ /**   DATES      : # Version 6.0  : from : 10 may 2010     **/
+ /**                                 to   : 07 jun 2018     **/
+ /**                # Version 7.0  : from : 17 jan 2023     **/
+-/**                                 to   : 17 jan 2023     **/
++/**                                 to   : 02 nov 2026     **/
+ /**                                                        **/
+ /************************************************************/
+ 
+@@ -51,7 +51,7 @@
+ */
+ 
+ #ifdef SCOTCH_DGRAPH_REDIST
+-static int                  dgraphRedist2       (Dgraph * restrict const, const Gnum * restrict const, const Gnum * restrict const, const Gnum * const, const Gnum * const, const Gnum, const Gnum, Dgraph * restrict const);
++static int                  dgraphRedist2       (Dgraph * restrict const, const Gnum * restrict const, const Gnum * restrict const, const Gnum * const, const Gnum * const, const Gnum, const Gnum, const int, Dgraph * restrict const);
+ #endif /* SCOTCH_DGRAPH_REDIST */
+ 
+ int                         dgraphRedist        (Dgraph * restrict const, const Gnum * restrict const, const Gnum * restrict const, const Gnum, const Gnum, Dgraph * restrict const);

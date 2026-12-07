@@ -1,0 +1,21 @@
+--- a/src/libscotch/library_dgraph_band.c	2026-12-07 19:41:24.439118179 +0000
++++ b/src/libscotch/library_dgraph_band.c	2026-12-07 19:41:24.451118387 +0000
+@@ -126,10 +126,14 @@
+   grafptr = (Dgraph *) CONTEXTGETOBJECT (orggrafptr);
+ 
+ #ifdef SCOTCH_DEBUG_LIBRARY1
+-  MPI_Comm_compare (grafptr->proccomm, bandgrafptr->proccomm, &o);
+-  if ((o != MPI_IDENT) && (o != MPI_CONGRUENT)) {
+-    errorPrint (STRINGIFY (SCOTCH_dgraphBand) ": communicators are not congruent");
+-    goto fail;
++  {
++    int                 compval;                  /* Not o, which holds the return value */
++
++    MPI_Comm_compare (grafptr->proccomm, bandgrafptr->proccomm, &compval);
++    if ((compval != MPI_IDENT) && (compval != MPI_CONGRUENT)) {
++      errorPrint (STRINGIFY (SCOTCH_dgraphBand) ": communicators are not congruent");
++      goto fail;
++    }
+   }
+ #endif /* SCOTCH_DEBUG_LIBRARY1 */
+ 

@@ -1,0 +1,38 @@
+--- a/src/libscotchmetis/metis_graph_part.c
++++ b/src/libscotchmetis/metis_graph_part.c
+@@ -393,8 +393,10 @@
+   edgetax = adjncy - baseval;
+ 
+   if (vsize == NULL) {                            /* If no communication load data provided */
+-    if (_SCOTCH_METIS_PartGraph2 (n, ncon, xadj, adjncy, vwgt, NULL, numflag, nparts, tpwgts, part, flagval, kbalval) != 0)
++    if (_SCOTCH_METIS_PartGraph2 (n, ncon, xadj, adjncy, vwgt, NULL, numflag, nparts, tpwgts, part, flagval, kbalval) != 0) {
++      *volume = -1;                               /* Indicate error */
+       return (METIS_ERROR);
++    }
+     vsiztax = NULL;
+   }
+   else {                                          /* Will have to turn communication volumes into edge loads */
+@@ -403,8 +405,10 @@
+     int                         o;
+ 
+     edgenbr = xadj[vertnbr] - baseval;
+-    if ((edlotax = memAlloc (edgenbr * sizeof (SCOTCH_Num))) == NULL)
++    if ((edlotax = memAlloc (edgenbr * sizeof (SCOTCH_Num))) == NULL) {
++      *volume = -1;                               /* Indicate error */
+       return (METIS_ERROR);
++    }
+     edlotax -= baseval;                           /* Base access to edlotax */
+     vsiztax  = vsize - baseval;
+ 
+@@ -427,8 +431,10 @@
+ 
+     memFree (edlotax + baseval);
+ 
+-    if (o != 0)
++    if (o != 0) {
++      *volume = -1;                               /* Indicate error */
+       return (METIS_ERROR);
++    }
+   }
+ 
+   return (_SCOTCH_METIS_OutputVol (baseval, *n + baseval, xadj - baseval, adjncy - baseval, vsiztax, *nparts, part - baseval, volume));

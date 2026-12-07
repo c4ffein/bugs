@@ -1,0 +1,121 @@
+--- a/src/libscotch/library_dgraph_order_io_f.c	2026-12-07 20:18:16.597516199 +0000
++++ b/src/libscotch/library_dgraph_order_io_f.c	2026-12-07 20:18:27.581706729 +0000
+@@ -75,22 +75,26 @@
+   int                 filenum;                    /* Duplicated handle           */
+   int                 o;
+ 
+-  if ((filenum = dup (*fileptr)) < 0) {           /* If cannot duplicate file descriptor */
+-    errorPrint (STRINGIFY (SCOTCH_NAME_PUBLICFU (DGRAPHORDERSAVEMAP)) ": cannot duplicate handle");
+-
+-    *revaptr = 1;                                 /* Indicate error */
+-    return;
+-  }
+-  if ((stream = fdopen (filenum, "w")) == NULL) { /* Build stream from handle */
+-    errorPrint (STRINGIFY (SCOTCH_NAME_PUBLICFU (DGRAPHORDERSAVEMAP)) ": cannot open output stream");
+-    close      (filenum);
+-    *revaptr = 1;
+-    return;
++  if (*fileptr == -1)                             /* If process is not the root */
++    stream = NULL;
++  else {                                          /* Open stream for root process        */
++    if ((filenum = dup (*fileptr)) < 0) {         /* If cannot duplicate file descriptor */
++      errorPrint (STRINGIFY (SCOTCH_NAME_PUBLICFU (DGRAPHORDERSAVEMAP)) ": cannot duplicate handle");
++      *revaptr = 1;                               /* Indicate error */
++      return;
++    }
++    if ((stream = fdopen (filenum, "w")) == NULL) { /* Build stream from handle */
++      errorPrint (STRINGIFY (SCOTCH_NAME_PUBLICFU (DGRAPHORDERSAVEMAP)) ": cannot open output stream");
++      close      (filenum);
++      *revaptr = 1;
++      return;
++    }
+   }
+ 
+   o = SCOTCH_dgraphOrderSaveMap (grafptr, ordeptr, stream);
+ 
+-  fclose (stream);                                /* This closes filenum too */
++  if (stream != NULL)
++    fclose (stream);                              /* This closes filenum too */
+ 
+   *revaptr = o;
+ }
+@@ -111,22 +115,26 @@
+   int                 filenum;                    /* Duplicated handle           */
+   int                 o;
+ 
+-  if ((filenum = dup (*fileptr)) < 0) {           /* If cannot duplicate file descriptor */
+-    errorPrint (STRINGIFY (SCOTCH_NAME_PUBLICFU (DGRAPHORDERSAVETREE)) ": cannot duplicate handle");
+-
+-    *revaptr = 1;                                 /* Indicate error */
+-    return;
+-  }
+-  if ((stream = fdopen (filenum, "w")) == NULL) { /* Build stream from handle */
+-    errorPrint (STRINGIFY (SCOTCH_NAME_PUBLICFU (DGRAPHORDERSAVETREE)) ": cannot open output stream");
+-    close      (filenum);
+-    *revaptr = 1;
+-    return;
++  if (*fileptr == -1)                             /* If process is not the root */
++    stream = NULL;
++  else {                                          /* Open stream for root process        */
++    if ((filenum = dup (*fileptr)) < 0) {         /* If cannot duplicate file descriptor */
++      errorPrint (STRINGIFY (SCOTCH_NAME_PUBLICFU (DGRAPHORDERSAVETREE)) ": cannot duplicate handle");
++      *revaptr = 1;                               /* Indicate error */
++      return;
++    }
++    if ((stream = fdopen (filenum, "w")) == NULL) { /* Build stream from handle */
++      errorPrint (STRINGIFY (SCOTCH_NAME_PUBLICFU (DGRAPHORDERSAVETREE)) ": cannot open output stream");
++      close      (filenum);
++      *revaptr = 1;
++      return;
++    }
+   }
+ 
+   o = SCOTCH_dgraphOrderSaveTree (grafptr, ordeptr, stream);
+ 
+-  fclose (stream);                                /* This closes filenum too */
++  if (stream != NULL)
++    fclose (stream);                              /* This closes filenum too */
+ 
+   *revaptr = o;
+ }
+--- a/src/libscotch/library_dgraph_map_f.c	2026-12-07 20:18:16.597516199 +0000
++++ b/src/libscotch/library_dgraph_map_f.c	2026-12-07 20:18:27.581706729 +0000
+@@ -108,22 +108,26 @@
+   int                 filenum;                    /* Duplicated handle           */
+   int                 o;
+ 
+-  if ((filenum = dup (*fileptr)) < 0) {           /* If cannot duplicate file descriptor */
+-    errorPrint (STRINGIFY (SCOTCH_NAME_PUBLICFU (DGRAPHMAPSAVE)) ": cannot duplicate handle");
+-
+-    *revaptr = 1;                                 /* Indicate error */
+-    return;
+-  }
+-  if ((stream = fdopen (filenum, "w")) == NULL) { /* Build stream from handle */
+-    errorPrint (STRINGIFY (SCOTCH_NAME_PUBLICFU (DGRAPHMAPSAVE)) ": cannot open output stream");
+-    close      (filenum);
+-    *revaptr = 1;
+-    return;
++  if (*fileptr == -1)                             /* If process is not the root */
++    stream = NULL;
++  else {                                          /* Open stream for root process        */
++    if ((filenum = dup (*fileptr)) < 0) {         /* If cannot duplicate file descriptor */
++      errorPrint (STRINGIFY (SCOTCH_NAME_PUBLICFU (DGRAPHMAPSAVE)) ": cannot duplicate handle");
++      *revaptr = 1;                               /* Indicate error */
++      return;
++    }
++    if ((stream = fdopen (filenum, "w")) == NULL) { /* Build stream from handle */
++      errorPrint (STRINGIFY (SCOTCH_NAME_PUBLICFU (DGRAPHMAPSAVE)) ": cannot open output stream");
++      close      (filenum);
++      *revaptr = 1;
++      return;
++    }
+   }
+ 
+   o = SCOTCH_dgraphMapSave (grafptr, mappptr, stream);
+ 
+-  fclose (stream);                                /* This closes filenum too */
++  if (stream != NULL)
++    fclose (stream);                              /* This closes filenum too */
+ 
+   *revaptr = o;
+ }

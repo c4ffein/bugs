@@ -1,0 +1,22 @@
+Smallest fix for the option given by the environment: contextOptionsInit()
+reseeds the generator of the context with the seed of COMMON_RANDOM_FIXED_SEED
+when the fixed random seed option is set. From the first hunk of
+reports/scotch/7.0.18/alt/G06-threads-context/PS2-G06-1-a-reseed-when-option-set.diff,
+without its SCOTCH_DETERMINISTIC implication (scotch-ps2-g06-4) and without the
+setter (fixes/scotch-api-02.patch).
+
+--- a/src/libscotch/context.c
++++ b/src/libscotch/context.c
+@@ -102,7 +102,11 @@
+     contextValuesSetInt (contptr, CONTEXTOPTIONNUMDETERMINISTIC, envGetInt ("SCOTCH_DETERMINISTIC", deteval));
+ 
+     contextValuesGetInt (contptr, CONTEXTOPTIONNUMRANDOMFIXEDSEED, &rafival);
+-    contextValuesSetInt (contptr, CONTEXTOPTIONNUMRANDOMFIXEDSEED, envGetInt ("SCOTCH_RANDOM_FIXED_SEED", rafival));
++    rafival = envGetInt ("SCOTCH_RANDOM_FIXED_SEED", rafival);
++    contextValuesSetInt (contptr, CONTEXTOPTIONNUMRANDOMFIXEDSEED, rafival);
++
++    if (rafival != 0)                             /* If fixed random seed wanted at run time     */
++      intRandSeed (contptr->randptr, 1);          /* Use the seed of COMMON_RANDOM_FIXED_SEED    */
+   }
+ 
+   return (o);

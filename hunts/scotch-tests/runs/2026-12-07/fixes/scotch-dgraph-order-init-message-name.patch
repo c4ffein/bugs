@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_dgraph_order.c	2026-12-07 19:42:05.783834627 +0000
++++ b/src/libscotch/library_dgraph_order.c	2026-12-07 19:42:05.787834696 +0000
+@@ -93,7 +93,7 @@
+   Dorder *            srcordeptr;
+ 
+   if (sizeof (SCOTCH_Dordering) < sizeof (Dorder)) {
+-    errorPrint (STRINGIFY (SCOTCH_graphDorderInit) ": internal error");
++    errorPrint (STRINGIFY (SCOTCH_dgraphOrderInit) ": internal error");
+     return (1);
+   }
+ 

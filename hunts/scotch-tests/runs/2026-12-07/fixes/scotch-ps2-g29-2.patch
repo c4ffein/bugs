@@ -1,0 +1,12 @@
+--- a/src/esmumps/CMakeLists.txt
++++ b/src/esmumps/CMakeLists.txt
+@@ -75,8 +75,7 @@
+   symbol.c
+   symbol_check.c
+   symbol_cost.c
+-  symbol_fax_graph.c
+-  symbol_fax.c)
++  symbol_fax_graph.c)
+ 
+ set(esmumps_headers
+   module.h

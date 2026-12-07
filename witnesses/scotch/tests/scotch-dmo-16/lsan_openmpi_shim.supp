@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+#
+# LeakSanitizer suppressions of this test: those of
+# ../_common/lsan_openmpi.supp (what Open MPI leaves allocated by itself),
+# plus the blocks that the dynamic linker allocates when UCX loads its
+# modules (ucs_load_modules() calls dlopen() from a library constructor)
+# and when the allocation shim calls backtrace() for the first time (with
+# FI_FOR, in fi_env()). LeakSanitizer ignores the allocations of the dynamic
+# linker by itself, but only when the linker is the direct caller of
+# malloc(): with the shim preloaded, the caller is the shim, and they are
+# reported. Full stack unwinding is needed (fast_unwind_on_malloc=0).
+leak:libmpi.so
+leak:libopen-pal.so
+leak:libopen-rte.so
+leak:libpmix.so
+leak:libevent
+leak:libhwloc.so
+leak:libucs.so
+leak:fi_env

@@ -1,0 +1,10 @@
+--- a/src/libscotch/hmesh_order_gp.c
++++ b/src/libscotch/hmesh_order_gp.c
+@@ -187,6 +187,7 @@
+         if ((ordeptr->peritab[ordeval] <   ordeptr->baseval) ||
+             (ordeptr->peritab[ordeval] >= (ordeptr->baseval + ordeptr->vnodnbr))) {
+           errorPrint ("hmeshOrderGp: invalid permutation index");
++          memFree    (queue.qtab);                /* Free group leader */
+           return (1);
+         }
+ #endif /* SCOTCH_DEBUG_ORDER2 */

@@ -1,0 +1,14 @@
+--- a/src/check/test_scotch_arch.c
++++ b/src/check/test_scotch_arch.c
+@@ -89,6 +89,11 @@
+ 
+   SCOTCH_errorProg (argv[0]);
+ 
++  if (argc != 2) {
++    SCOTCH_errorPrint ("usage: %s target_file", argv[0]);
++    exit (EXIT_FAILURE);
++  }
++
+   SCOTCH_randomReset ();
+ 
+   if (SCOTCH_archHcub (&archtab[archnbr ++], 4) != 0) { /* TRICK: must be in rank 0 to create sub-architecture from it */

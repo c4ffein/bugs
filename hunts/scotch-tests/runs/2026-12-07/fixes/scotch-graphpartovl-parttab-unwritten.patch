@@ -1,0 +1,10 @@
+--- a/src/libscotch/library_graph_part_ovl.c	2026-12-07 21:41:27.696131832 +0000
++++ b/src/libscotch/library_graph_part_ovl.c	2026-12-07 21:41:27.716132180 +0000
+@@ -116,6 +116,7 @@
+     errorPrint (STRINGIFY (SCOTCH_graphPartOvl) ": out of memory");
+     goto fail;
+   }
++  wgraphZero (&grafdat);                          /* Start from a valid partition: all vertices in first part */
+ 
+   o = wgraphPartSt (&grafdat, partstraptr);
+ 

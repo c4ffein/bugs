@@ -4,3 +4,33 @@
 # What became of this run's findings (hunts/INTAKE.md; `bun run intake`).
 # One [[item]] per finding reviewed: bug = "<uuid>" or dismissed = "<reason>".
 format = "findings"
+
+[[item]]
+key   = "mosh-wrap-unknown-sequence"
+where = "src/terminal/terminaldispatcher.cc: Dispatcher::dispatch, the unknown-function branch"
+bug   = "1f256ee3-668c-4a9f-905f-4627dbfdbcc9"
+
+[[item]]
+key   = "mosh-wrap-save-cursor"
+where = "src/terminal/: the function registered for ESC 7"
+bug   = "86c99f9f-36c3-4f78-ba42-e595ff24a383"
+
+[[item]]
+key   = "mosh-wrap-erase-in-line"
+where = "src/terminal/: the function registered for CSI K"
+bug   = "4c65928d-41fc-4ba4-a3b9-50ec12072f3f"
+
+[[item]]
+key   = "mosh-wrap-scroll-up"
+where = "src/terminal/: the function registered for CSI S"
+bug   = "97b465dd-ef89-424e-932c-608d616c3015"
+
+[[item]]
+key   = "mosh-wrap-one-row-scroll-region"
+where = "src/terminal/: the function registered for CSI r"
+bug   = "cfbbe2ec-21c7-46f9-8a38-a8706d834910"
+
+[[item]]
+key   = "tmux-pending-wrap-cursor-past-margin"
+where = "tmux 3.5a, the screen as capture-pane and cursor_x show it"
+bug   = "56a31960-6c63-42b2-9f0e-9e2241963f59"

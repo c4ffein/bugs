@@ -1,0 +1,14 @@
+--- a/src/libscotch/bdgraph_bipart_ex.c
++++ b/src/libscotch/bdgraph_bipart_ex.c
+@@ -136,6 +136,11 @@
+     return     (1);
+   }
+ 
++  if ((paraptr->sbbtnbr < 0) ||                   /* Sub-bit mask must fit in an int */
++      (paraptr->sbbtnbr > (INT) ((sizeof (int) << 3) - 2))) {
++    errorPrint ("bdgraphBipartEx: invalid number of sub-bits");
++    return     (1);
++  }
+   sbbtnbr = (int) paraptr->sbbtnbr;
+   sbbtmsk = (1 << sbbtnbr) - 1;
+   gainsiz = ((sizeof (Gnum) << 3) - sbbtnbr) << (sbbtnbr + 1); /* Compute gain array size  */

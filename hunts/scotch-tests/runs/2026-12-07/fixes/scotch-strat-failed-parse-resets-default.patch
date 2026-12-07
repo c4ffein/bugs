@@ -1,0 +1,46 @@
+--- a/src/libscotch/library_graph_map.c	2026-12-06 15:24:19.103595032 +0000
++++ b/src/libscotch/library_graph_map.c	2026-12-07 21:36:07.514556565 +0000
+@@ -631,14 +631,17 @@
+ SCOTCH_Strat * const        straptr,
+ const char * const          string)
+ {
+-  if (*((Strat **) straptr) != NULL)
+-    stratExit (*((Strat **) straptr));
++  Strat *             newstraptr;
+ 
+-  if ((*((Strat **) straptr) = stratInit (&kgraphmapststratab, string)) == NULL) {
++  if ((newstraptr = stratInit (&kgraphmapststratab, string)) == NULL) { /* Parse first: on error, strategy is kept as it was */
+     errorPrint (STRINGIFY (SCOTCH_stratGraphMap) ": error in mapping strategy");
+     return (1);
+   }
+ 
++  if (*((Strat **) straptr) != NULL)
++    stratExit (*((Strat **) straptr));
++  *((Strat **) straptr) = newstraptr;
++
+   return (0);
+ }
+ 
+--- a/src/libscotch/library_graph_order.c	2026-12-06 15:24:19.103595032 +0000
++++ b/src/libscotch/library_graph_order.c	2026-12-07 21:36:07.514556565 +0000
+@@ -478,14 +478,17 @@
+ SCOTCH_Strat * const        straptr,
+ const char * const          string)
+ {
+-  if (*((Strat **) straptr) != NULL)
+-    stratExit (*((Strat **) straptr));
++  Strat *             newstraptr;
+ 
+-  if ((*((Strat **) straptr) = stratInit (&hgraphorderststratab, string)) == NULL) {
++  if ((newstraptr = stratInit (&hgraphorderststratab, string)) == NULL) { /* Parse first: on error, strategy is kept as it was */
+     errorPrint (STRINGIFY (SCOTCH_stratGraphOrder) ": error in ordering strategy");
+     return (1);
+   }
+ 
++  if (*((Strat **) straptr) != NULL)
++    stratExit (*((Strat **) straptr));
++  *((Strat **) straptr) = newstraptr;
++
+   return (0);
+ }
+ 

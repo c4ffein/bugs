@@ -1,0 +1,14 @@
+--- a/src/scotch/mcv.c	2026-12-07 20:04:00.186653492 +0000
++++ b/src/scotch/mcv.c	2026-12-07 20:04:00.202653770 +0000
+@@ -175,7 +175,10 @@
+ 
+   SCOTCH_meshInit (&meshdat);
+   SCOTCH_geomInit (&geomdat);
+-  C_inpFormatTab[C_inpFormatType].func (&meshdat, &geomdat, C_filepntrsrcinp, NULL, C_inpFormatData);
++  if (C_inpFormatTab[C_inpFormatType].func (&meshdat, &geomdat, C_filepntrsrcinp, NULL, C_inpFormatData) != 0) {
++    errorPrint ("main: cannot load mesh");
++    return     (EXIT_FAILURE);
++  }
+ #ifdef SCOTCH_DEBUG_ALL
+   if (SCOTCH_meshCheck (&meshdat) != 0)
+     errorPrint ("main: bad graph structure");

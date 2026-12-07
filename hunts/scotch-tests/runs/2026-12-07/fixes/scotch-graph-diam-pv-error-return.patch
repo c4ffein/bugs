@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_graph_diam.c	2026-12-07 19:28:17.229476738 +0000
++++ b/src/libscotch/library_graph_diam.c	2026-12-07 19:28:23.905592428 +0000
+@@ -80,7 +80,7 @@
+ 
+   if (CONTEXTINIT (libgrafptr) != 0) {
+     errorPrint (STRINGIFY (SCOTCH_graphDiamPV) ": cannot initialize context");
+-    return     (1);
++    return     (-1);
+   }
+ 
+   diamval = (SCOTCH_Num) graphDiamPV ((Graph * const) CONTEXTGETOBJECT (libgrafptr), CONTEXTGETDATA (libgrafptr));

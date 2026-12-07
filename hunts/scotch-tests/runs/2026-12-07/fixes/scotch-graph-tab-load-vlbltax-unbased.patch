@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_graph_map_io.c	2026-12-07 20:20:05.635407510 +0000
++++ b/src/libscotch/library_graph_map_io.c	2026-12-07 20:20:05.715408898 +0000
+@@ -150,7 +150,7 @@
+     vertsortflag = 1;                             /* Assume graph data sorted */
+     vertsortlabl = GNUMMIN;
+     for (vertsortnum = 0; vertsortnum < vertnbr; vertsortnum ++) {
+-      vertsorttab[vertsortnum].labl = grafptr->vlbltax[vertsortnum];
++      vertsorttab[vertsortnum].labl = grafptr->vlbltax[vertsortnum + grafptr->baseval];
+       vertsorttab[vertsortnum].num  = vertsortnum;
+ 
+       if (vertsorttab[vertsortnum].labl < vertsortlabl) /* Check if graph data sorted */

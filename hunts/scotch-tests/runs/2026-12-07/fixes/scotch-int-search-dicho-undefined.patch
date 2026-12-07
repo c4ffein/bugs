@@ -1,0 +1,10 @@
+--- a/src/libscotch/common.h
++++ b/src/libscotch/common.h
+@@ -454,7 +454,6 @@
+ void                        intSort3asc1        (void * const, const INT);
+ void                        intSort3asc2        (void * const, const INT);
+ void                        intPsort2asc1       (void * const, const INT, const int);
+-INT                         intSearchDicho      (const INT * const, const INT, const INT, const INT);
+ INT                         intGcd              (INT, INT);
+ 
+ void                        clockInit           (Clock * const);

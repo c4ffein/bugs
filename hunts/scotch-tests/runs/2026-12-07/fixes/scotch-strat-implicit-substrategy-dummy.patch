@@ -1,0 +1,42 @@
+--- a/src/libscotch/kgraph_map_rb.c	2026-12-06 15:24:19.099594962 +0000
++++ b/src/libscotch/kgraph_map_rb.c	2026-12-07 21:37:36.192101814 +0000
+@@ -121,6 +121,11 @@
+ #endif /* SCOTCH_DEBUG_KGRAPH2 */
+   int                         o;
+ 
++  if (paraptr->strat->typeval == STRATNODEEMPTY) { /* Without a bipartitioning strategy, nothing is bipartitioned */
++    errorPrint ("kgraphMapRb: no bipartitioning strategy");
++    return (1);
++  }
++
+   if (mapAlloc (&grafptr->m) != 0) {
+     errorPrint ("kgraphMapRb: cannot allocate mapping arrays");
+     return (1);
+--- a/src/libscotch/kgraph_map_ml.c	2026-12-06 15:24:19.099594962 +0000
++++ b/src/libscotch/kgraph_map_ml.c	2026-12-07 21:37:36.196101884 +0000
+@@ -407,6 +407,11 @@
+   Gnum                levlnum;                    /* Save value for graph level */
+   int                 o;
+ 
++  if (paraptr->stratlow->typeval == STRATNODEEMPTY) { /* Without a strategy for the coarsest graph, nothing is mapped */
++    errorPrint ("kgraphMapMl: no strategy for the coarsest graph");
++    return (1);
++  }
++
+   levlnum = grafptr->levlnum;                     /* Save graph level            */
+   grafptr->levlnum = 0;                           /* Initialize coarsening level */
+   o = kgraphMapMl2 (grafptr, paraptr);            /* Perform multi-level mapping */
+--- a/src/libscotch/hgraph_order_nd.c	2026-12-06 15:24:19.095594893 +0000
++++ b/src/libscotch/hgraph_order_nd.c	2026-12-07 21:37:36.196101884 +0000
+@@ -142,6 +142,11 @@
+   Gnum                vspvertnum;                 /* Current vertex in separation graph */
+   int                 o;
+ 
++  if (paraptr->sepstrat->typeval == STRATNODEEMPTY) { /* Without a separation strategy, nothing is dissected */
++    errorPrint ("hgraphOrderNd: no separation strategy");
++    return (1);
++  }
++
+   hgraphUnhalo (grafptr, &vspgrafdat.s);          /* Keep only non-halo vertices for separation */
+   if ((vspgrafdat.frontab = (Gnum *) memAlloc (vspgrafdat.s.vertnbr * sizeof (Gnum))) == NULL) {
+     errorPrint ("hgraphOrderNd: out of memory (1)");

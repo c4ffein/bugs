@@ -1,0 +1,18 @@
+--- a/src/libscotch/dorder_check.c	2026-12-07 19:44:17.314113863 +0000
++++ b/src/libscotch/dorder_check.c	2026-12-07 19:44:17.326114071 +0000
+@@ -182,13 +182,13 @@
+           (perxlocnum >= perxlocnnd)) {
+         errorPrint ("dorderCheck2: internal error");
+         cheklocval = 1;                           /* We can exit nicely */
+-        goto fail;
++        break;                                    /* Once all rounds are done */
+       }
+ #endif /* SCOTCH_DEBUG_DORDER2 */
+       if (flagloctax[perxlocnum] != ~0) {         /* If permutation index already assigned */
+         errorPrint ("dorderCheck2: duplicate global %s permutation index", typestr);
+         cheklocval = 1;                           /* We can exit nicely */
+-        goto fail;
++        break;                                    /* Once all rounds are done */
+       }
+       flagloctax[perxlocnum] = sortrcvtab[sortrcvnum ++]; /* Record index in inverse permutation */
+     }

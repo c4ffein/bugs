@@ -1,0 +1,25 @@
+--- a/src/libscotch/library_graph_map.c	2026-12-06 15:24:19.103595032 +0000
++++ b/src/libscotch/library_graph_map.c	2026-12-07 21:41:16.319933910 +0000
+@@ -675,7 +675,8 @@
+           ? "<RECU>"                              /* Use only the recursive bipartitioning framework */
+           : "m{vert=<MVRT>,low=<RECU>,asc=b{bnd=<DIFK>f{bal=<KBAL>,move=<KMOV>},org=f{bal=<KBAL>,move=<KMOV>}}}<EXAX>");
+   stringSubst (bufftab, "<RECU>", "r{job=t,map=t,poli=S,bal=<KBAL>,sep=<BSEP><EXAS>}");
+-  stringSubst (bufftab, "<BSEP>", ((flagval & SCOTCH_STRATQUALITY) != 0) ?  "<BSEQ>|<BSEQ>|<BSEQ>" :  "<BSEQ>|<BSEQ>");
++  stringSubst (bufftab, "<BSEP>", ((flagval & SCOTCH_STRATQUALITY) != 0) ?  "<BSEQ>|<BSEQ>|<BSEQ>" :
++                                  ((flagval & SCOTCH_STRATSPEED)   != 0) ?  "<BSEQ>"               :  "<BSEQ>|<BSEQ>"); /* One try only when speed is preferred */
+   stringSubst (bufftab, "<BSEQ>", "m{vert=120,low=h{pass=20}f{bal=<BBAL>,move=120},asc=b{bnd=<DIFS>,org=f{bal=<BBAL>,move=120}}}");
+ 
+   if ((flagval & SCOTCH_STRATSAFETY) != 0)
+--- a/src/libscotch/library_graph_order.c	2026-12-06 15:24:19.103595032 +0000
++++ b/src/libscotch/library_graph_order.c	2026-12-07 21:41:16.319933910 +0000
+@@ -534,7 +534,9 @@
+ 
+   sepaptr = ((flagval & SCOTCH_STRATSPEED) != 0)
+             ? ""
+-            : "|m{rat=0.7,vert=100,low=h{pass=10},asc=b{width=3,bnd=f{bal=<BBAL>},org=(|h{pass=10})f{bal=<BBAL>}}}";
++            : ((flagval & SCOTCH_STRATQUALITY) != 0) /* One more try when quality is preferred */
++              ? "|m{rat=0.7,vert=100,low=h{pass=10},asc=b{width=3,bnd=f{bal=<BBAL>},org=(|h{pass=10})f{bal=<BBAL>}}}|m{rat=0.7,vert=100,low=h{pass=10},asc=b{width=3,bnd=f{bal=<BBAL>},org=(|h{pass=10})f{bal=<BBAL>}}}"
++              : "|m{rat=0.7,vert=100,low=h{pass=10},asc=b{width=3,bnd=f{bal=<BBAL>},org=(|h{pass=10})f{bal=<BBAL>}}}";
+ 
+   oleaptr = ((flagval & SCOTCH_STRATLEAFSIMPLE) != 0)
+             ? "s"

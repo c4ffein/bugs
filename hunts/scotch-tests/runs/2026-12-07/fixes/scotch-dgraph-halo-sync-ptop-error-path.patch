@@ -1,0 +1,10 @@
+--- a/src/libscotch/dgraph_halo.c
++++ b/src/libscotch/dgraph_halo.c
+@@ -238,6 +238,7 @@
+ #ifdef SCOTCH_DEBUG_DGRAPH2
+   if (dgraphHaloCheck (grafptr) != 0) {
+     errorPrint ("dgraphHaloSync2: invalid communication data");
++    memFree    (*attrsndptr);                     /* Free group leader */
+     return (1);
+   }
+ #endif /* SCOTCH_DEBUG_DGRAPH2 */

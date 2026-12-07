@@ -1,0 +1,20 @@
+--- a/src/libscotch/bdgraph_bipart_ml.c	2026-12-07 21:07:31.800814124 +0000
++++ b/src/libscotch/bdgraph_bipart_ml.c	2026-12-07 21:07:31.824814540 +0000
+@@ -612,6 +612,8 @@
+       }
+ #endif /* SCOTCH_DEBUG_BDGRAPH2 */
+       finepartgsttax[finevertlocnum] = 0;
++      if (fineveexloctax != NULL)
++        finecommlocgainextn += fineveexloctax[finevertlocnum];
+     }
+ 
+     for (vrcvidxnnd = vrcvidxnum + vrcvdattab[vrcvdsptab[procnum] + 1]; /* Vertices in sub-array 1 */
+@@ -658,6 +660,8 @@
+ #endif /* SCOTCH_DEBUG_BDGRAPH2 */
+       finepartgsttax[finevertlocnum] = 0;
+       finefronloctab[finefronlocnbr ++] = finevertlocnum;
++      if (fineveexloctax != NULL)
++        finecommlocgainextn += fineveexloctax[finevertlocnum];
+     }
+ 
+     for (vrcvidxnnd = vrcvdsptab[procnum] + vrcvcnttab[procnum]; /* Vertices in sub-array 3 */

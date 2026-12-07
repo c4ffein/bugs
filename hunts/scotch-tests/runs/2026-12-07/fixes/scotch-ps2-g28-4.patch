@@ -1,0 +1,64 @@
+--- a/doc/src/scotch/s_p.tex
++++ b/doc/src/scotch/s_p.tex
+@@ -377,6 +377,27 @@
+ \end{itemize}
+ \end{itemize}
+ 
++\subsubsection{\texttt{gbase}}
++\label{sec-prog-gbase}
++
++\begin{itemize}
++\progsyn
++\texttt{gbase} {\it base\_value} [{\it input\_graph\_file} [{\it output\_graph\_file}]] {\it options}
++
++\progdes
++The program \texttt{gbase} sets to {\it base\_value}, which is either
++\texttt{0} or \texttt{1}, the base value of a source graph, that is,
++the starting index used to number its vertices and edges.
++
++\progopt
++\begin{itemize}
++\iteme[\texttt{-h}]
++Display the program synopsis.
++\iteme[\texttt{-V}]
++Print the program version and copyright.
++\end{itemize}
++\end{itemize}
++
+ \subsubsection{\texttt{gcv}}
+ \label{sec-prog-gcv}
+ 
+@@ -441,6 +462,33 @@
+ Default option set is ``\texttt{-Ib0 -Os}''.
+ \end{itemize}
+ 
++\subsubsection{\texttt{gdump}}
++\label{sec-prog-gdump}
++
++\begin{itemize}
++\progsyn
++\texttt{gdump} [{\it input\_graph\_file} [{\it output\_code\_file}]] {\it options}
++
++\progdes
++The program \texttt{gdump} writes a C source code which builds the
++given source graph: the contents of the graph are data arrays, which a
++function assembles by calling \texttt{SCOTCH\_\lbt graph\lbo Build}.
++
++\progopt
++\begin{itemize}
++\iteme[\texttt{-b}{\it base\_value}]
++Set the base value of the graph described by the source code.
++\iteme[\texttt{-h}]
++Display the program synopsis.
++\iteme[\texttt{-p}{\it prefix}]
++Set the prefix of the names of the arrays and of the function.
++\iteme[\texttt{-s}{\it suffix}]
++Set the suffix of the names of the arrays and of the function.
++\iteme[\texttt{-V}]
++Print the program version and copyright.
++\end{itemize}
++\end{itemize}
++
+ \subsubsection{\texttt{gmap} / \texttt{gpart}}
+ \label{sec-prog-gmap}
+ 

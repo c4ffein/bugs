@@ -1,0 +1,82 @@
+--- a/src/libscotch/dgraph_halo.c	2026-12-06 15:24:19.087594754 +0000
++++ b/src/libscotch/dgraph_halo.c	2026-12-07 21:30:00.484191373 +0000
+@@ -255,10 +255,20 @@
+   int *               senddsptab;
+   int *               recvdsptab;
+   MPI_Request *       requtab;
++  int                 cheklocval;
++  int                 chekglbval;
+   int                 o;
+ 
+-  if (dgraphHaloSync2 (grafptr, attrgsttab, attrglbtype, &attrsndtab, &senddsptab, &recvdsptab, &requtab) != 0) /* Prepare communication arrays */
++  cheklocval = dgraphHaloSync2 (grafptr, attrgsttab, attrglbtype, &attrsndtab, &senddsptab, &recvdsptab, &requtab); /* Prepare communication arrays */
++  if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, grafptr->proccomm) != MPI_SUCCESS) { /* No process must wait for one which could not prepare them */
++    errorPrint ("dgraphHaloSync: communication error (0)");
++    chekglbval = 1;
++  }
++  if (chekglbval != 0) {
++    if (cheklocval == 0)
++      memFree (attrsndtab);                       /* Free group leader */
+     return (1);
++  }
+ 
+   o = 0;                                          /* Assume success                               */
+   if ((grafptr->flagval & DGRAPHCOMMPTOP) != 0) { /* If point-to-point exchange                   */
+--- a/src/libscotch/vdgraph_gather_all.c	2026-12-06 15:24:19.107595101 +0000
++++ b/src/libscotch/vdgraph_gather_all.c	2026-12-07 21:30:00.484191373 +0000
+@@ -92,14 +92,12 @@
+   int * restrict     froncnttab;                  /* Count array for gather operations        */
+   int * restrict     frondsptab;                  /* Displacement array for gather operations */
+   int                fronlocnbr;                  /* Also int to enforce MPI standard         */
+-#ifdef SCOTCH_DEBUG_VDGRAPH1
+   int                cheklocval;
+   int                chekglbval;
+-#endif /* SCOTCH_DEBUG_VDGRAPH1 */
+   int                procnum;
+ 
+-#ifdef SCOTCH_DEBUG_VDGRAPH1
+   cheklocval = 0;
++#ifdef SCOTCH_DEBUG_VDGRAPH1
+   if (cgrfptr == NULL)                            /* Centralized graphs should be provided by all */
+     cheklocval = 1;
+   if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, dgrfptr->s.proccomm) != MPI_SUCCESS) {
+@@ -121,11 +119,6 @@
+                      &cgrfptr->parttax, (size_t) (cgrfptr->s.vertnbr * sizeof (GraphPart)),
+                      &cgrfptr->frontab, (size_t) (cgrfptr->s.vertnbr * sizeof (Gnum)), NULL) == NULL) {
+     errorPrint ("vdgraphGatherAll: out of memory (1)");
+-#ifndef SCOTCH_DEBUG_VDGRAPH1
+-    vgraphExit (cgrfptr);
+-    return (1);
+-  }
+-#else /* SCOTCH_DEBUG_VDGRAPH1 */
+     cheklocval = 1;
+   }
+   if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, dgrfptr->s.proccomm) != MPI_SUCCESS) {
+@@ -136,7 +129,6 @@
+     vgraphExit (cgrfptr);
+     return (1);
+   }
+-#endif /* SCOTCH_DEBUG_VDGRAPH1 */
+   cgrfptr->s.flagval |= VGRAPHFREEPART;           /* Free group leader on output */
+   cgrfptr->parttax   -= cgrfptr->s.baseval;
+   cgrfptr->dwgttab[0] =                           /* Parts should be evenly partitioned */
+@@ -153,11 +145,6 @@
+                      &froncnttab, (size_t) (dgrfptr->s.procglbnbr * sizeof (int)),
+                      &frondsptab, (size_t) (dgrfptr->s.procglbnbr * sizeof (int)), NULL) == NULL) {
+     errorPrint ("vdgraphGatherAll: out of memory (2)");
+-#ifndef SCOTCH_DEBUG_VDGRAPH1
+-    vgraphExit (cgrfptr);
+-    return (1);
+-  }
+-#else /* SCOTCH_DEBUG_VDGRAPH1 */
+     cheklocval = 1;
+   }
+   if (MPI_Allreduce (&cheklocval, &chekglbval, 1, MPI_INT, MPI_MAX, dgrfptr->s.proccomm) != MPI_SUCCESS) {
+@@ -170,7 +157,6 @@
+     vgraphExit (cgrfptr);
+     return (1);
+   }
+-#endif /* SCOTCH_DEBUG_VDGRAPH1 */
+ 
+   if (commAllgatherv (dgrfptr->partgsttax + dgrfptr->s.baseval, dgrfptr->s.vertlocnbr, GRAPHPART_MPI, /* Get parttax of distributed graph */
+                       cgrfptr->parttax, dgrfptr->s.proccnttab, dgrfptr->s.procdsptab, GRAPHPART_MPI, dgrfptr->s.proccomm) != MPI_SUCCESS) {

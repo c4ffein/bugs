@@ -1,0 +1,14 @@
+--- a/src/libscotch/parser.c	2026-12-06 15:24:19.107595101 +0000
++++ b/src/libscotch/parser.c	2026-12-07 21:34:19.200678101 +0000
+@@ -109,6 +109,11 @@
+   }
+ #endif /* SCOTCH_DEBUG_PARSER1 */
+ 
++  if (string[strspn (string, " \t\n\r")] == '\0') { /* A strategy is made of one method at least */
++    errorPrint ("stratInit: empty strategy string");
++    return     (NULL);
++  }
++
+   o = stratParserParse (strattab, string);        /* Parse strategy string */
+ 
+   return (o);

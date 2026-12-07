@@ -1,0 +1,11 @@
+--- a/src/libscotch/vmesh_separate_fm.c	2026-12-07 19:31:15.148559921 +0000
++++ b/src/libscotch/vmesh_separate_fm.c	2026-12-07 19:31:15.160560129 +0000
+@@ -342,8 +342,6 @@
+   else
+     ncmploaddltmat = 0;
+ 
+-  ncmploaddltmat = (paraptr->deltrat > 0.0L) ? ((Gnum) (paraptr->deltrat * meshptr->m.vnlosum) + 1) : 0;
+-
+ /* printf ("FM Mbal=%ld\n", (long) ncmploaddltmat); */
+ 
+   if ((meshptr->fronnbr == 0) &&                  /* If imbalance in graph with no frontier */

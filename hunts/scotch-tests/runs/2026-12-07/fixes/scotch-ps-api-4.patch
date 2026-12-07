@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_arch.c	2026-12-06 15:24:19.099594962 +0000
++++ b/src/libscotch/library_arch.c	2026-12-07 20:02:20.348919051 +0000
+@@ -615,6 +615,8 @@
+ 
+   if ((tgtarchdatptr->permtab = memAlloc (permnbr * 2 * sizeof (Anum))) == NULL) { /* TRICK: space for peritab too */
+     errorPrint (STRINGIFY (SCOTCH_archLtleaf) ": out of memory");
++    memFree    (tgtarchdatptr->sizetab);          /* Free tree part                  */
++    tgtarchptr->clasptr = NULL;                   /* Architecture is no longer valid */
+     return (1);
+   }
+   tgtarchdatptr->permnbr = (Anum) permnbr;

@@ -1,0 +1,15 @@
+--- a/src/libscotch/dgraph_ghst.c
++++ b/src/libscotch/dgraph_ghst.c
+@@ -291,8 +291,11 @@
+     errorPrint ("dgraphGhst: communication error (5)");
+     return (1);
+   }
+-  if (reduglbtab[0] != 0)                         /* If error, propagated by some previous reduction operator */
++  if (reduglbtab[0] != 0) {                       /* If error, propagated by some previous reduction operator */
++    memFree (grafptr->procsidtab);                /* Send index array will not be freed with the graph        */
++    grafptr->procsidtab = NULL;
+     return (1);
++  }
+ 
+   grafptr->procngbmax = reduglbtab[1];
+   grafptr->flagval   |= DGRAPHFREEPSID | DGRAPHHASEDGEGST; /* Graph now has a valid ghost edge array */

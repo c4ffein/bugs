@@ -1,0 +1,56 @@
+--- a/doc/src/scotch/s_l.tex
++++ b/doc/src/scotch/s_l.tex
+@@ -8762,6 +8762,26 @@
+                        & integer*{\it num} (*) & part)
+ \end{tabular}}
+ 
++In the library built for version~5 of the \metis\ interface ({\tt
++lib\lbo scotch\lbo metis\lbo v5}), the Fortran routine takes the
++arguments of the \metis~5 routine of the same name:
++
++{\tt\begin{tabular}{l@{}ll}
++metis\_partgraphkway ( & integer*{\it num}     & nvtxs,   \\
++                       & integer*{\it num}     & ncon,    \\
++                       & integer*{\it num} (*) & xadj,    \\
++                       & integer*{\it num} (*) & adjncy,  \\
++                       & integer*{\it num} (*) & vwgt,    \\
++                       & integer*{\it num} (*) & vsize,   \\
++                       & integer*{\it num} (*) & adjwgt,  \\
++                       & integer*{\it num}     & nparts,  \\
++                       & doubleprecision (*)   & tpwgts,  \\
++                       & doubleprecision (*)   & ubvec,   \\
++                       & integer*{\it num} (*) & options, \\
++                       & integer*{\it num}     & objval,  \\
++                       & integer*{\it num} (*) & part)
++\end{tabular}}
++
+ \progdes
+ 
+ The {\tt METIS\_PartGraphKway} function performs a mapping onto the
+@@ -8816,6 +8836,26 @@
+                             & integer*{\it num} (*) & part)
+ \end{tabular}}
+ 
++In the library built for version~5 of the \metis\ interface ({\tt
++lib\lbo scotch\lbo metis\lbo v5}), the Fortran routine takes the
++arguments of the \metis~5 routine of the same name:
++
++{\tt\begin{tabular}{l@{}ll}
++metis\_partgraphrecursive ( & integer*{\it num}     & nvtxs,   \\
++                            & integer*{\it num}     & ncon,    \\
++                            & integer*{\it num} (*) & xadj,    \\
++                            & integer*{\it num} (*) & adjncy,  \\
++                            & integer*{\it num} (*) & vwgt,    \\
++                            & integer*{\it num} (*) & vsize,   \\
++                            & integer*{\it num} (*) & adjwgt,  \\
++                            & integer*{\it num}     & nparts,  \\
++                            & doubleprecision (*)   & tpwgts,  \\
++                            & doubleprecision (*)   & ubvec,   \\
++                            & integer*{\it num} (*) & options, \\
++                            & integer*{\it num}     & objval,  \\
++                            & integer*{\it num} (*) & part)
++\end{tabular}}
++
+ \progdes
+ 
+ The {\tt METIS\_PartGraphRecursive} function performs a mapping onto

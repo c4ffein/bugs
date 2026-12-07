@@ -1,0 +1,28 @@
+--- a/src/libscotch/hmesh_order_hd.c	2026-12-07 19:29:50.359090595 +0000
++++ b/src/libscotch/hmesh_order_hd.c	2026-12-07 19:29:50.387091081 +0000
+@@ -136,7 +136,10 @@
+     return (1);
+   }
+ 
+-  hmeshOrderHxFill (meshptr, petab, lentab, iwtab, nvartab, elentab, &pfree);
++  if (hmeshOrderHxFill (meshptr, petab, lentab, iwtab, nvartab, elentab, &pfree) != 0) {
++    memFree (petab);                              /* Free group leader */
++    return (1);
++  }
+ 
+   hallOrderHdR2Halmd (norig, n, meshptr->m.velmnbr, iwlen, petab, pfree,
+                       lentab, iwtab, nvartab, elentab, lasttab, &ncmpa,
+--- a/src/libscotch/hmesh_order_hf.c	2026-12-07 19:29:50.363090665 +0000
++++ b/src/libscotch/hmesh_order_hf.c	2026-12-07 19:29:50.387091081 +0000
+@@ -140,7 +140,10 @@
+     return (1);
+   }
+ 
+-  hmeshOrderHxFill (meshptr, petab, lentab, iwtab, nvtab, elentab, &pfree);
++  if (hmeshOrderHxFill (meshptr, petab, lentab, iwtab, nvtab, elentab, &pfree) != 0) {
++    memFree (petab);                              /* Free group leader */
++    return (1);
++  }
+ 
+   hallOrderHfR3Hamdf4 (norig, n, meshptr->m.velmnbr, nbbuck, iwlen, petab, pfree,
+                        lentab, iwtab, nvtab, elentab, lasttab, &ncmpa,

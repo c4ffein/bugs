@@ -1,0 +1,11 @@
+--- a/src/libscotch/dgraph_build_hcub.c
++++ b/src/libscotch/dgraph_build_hcub.c
+@@ -159,6 +159,8 @@
+       (reduglbtab[3] != - reduglbtab[2]) ||
+       (reduglbtab[5] != - reduglbtab[4])) {
+     errorPrint ("dgraphBuildHcub: inconsistent parameters");
++    memFree    (edgeloctax);                      /* Free memory group leaders */
++    memFree    (vertloctax);
+     return     (1);
+   }
+   vertloctax -= baseval;

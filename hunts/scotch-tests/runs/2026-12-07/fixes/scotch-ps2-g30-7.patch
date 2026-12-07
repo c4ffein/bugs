@@ -1,0 +1,12 @@
+--- a/src/check/test_scotch_mesh_build_f.f90.in
++++ b/src/check/test_scotch_mesh_build_f.f90.in
+@@ -99,4 +99,9 @@
+     call exit_c (1)
+   end if
+ 
++  call scotchfmeshexit(meshdat)
++
++  deallocate (edgetab)
++  deallocate (verttab)
++
+ end program test_scotch_mesh_build

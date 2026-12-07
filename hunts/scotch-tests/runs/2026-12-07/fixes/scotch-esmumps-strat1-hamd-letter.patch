@@ -1,0 +1,11 @@
+--- a/src/esmumps/library_esmumps_strats.c	2026-12-07 21:34:16.612633218 +0000
++++ b/src/esmumps/library_esmumps_strats.c	2026-12-07 21:34:16.628633495 +0000
+@@ -101,7 +101,7 @@
+ 
+   for (levlval = 1, procmax = 1; procmax < procnbr; procmax <<= 1, levlval ++) ; /* Compute log2 of procnbr, + 1 */
+ 
+-  hamxval = (leorval == 0) ? 'h' : 'f';           /* HAMD if 0, HAMF if 1 */
++  hamxval = (leorval == 0) ? 'd' : 'f';           /* HAMD if 0, HAMF if 1 */
+ 
+   if (verbval != 0) {
+     fprintf (stream, "Scotch strategy:\n- %ld levels of ND are necessary for %ld processors\n",

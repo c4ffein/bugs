@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_dmesh_build_adm.c	2026-12-07 21:40:40.675313699 +0000
++++ b/src/libscotch/library_dmesh_build_adm.c	2026-12-07 21:40:40.695314048 +0000
+@@ -81,7 +81,7 @@
+ SCOTCH_Num * const          eelmloctab,           /* Local edge array                      */
+ const SCOTCH_Num            vnodglbnbr)
+ {
+-  if ((baseval < -1) || (baseval > 1)) {
++  if ((baseval < 0) || (baseval > 1)) {
+     errorPrint (STRINGIFY (SCOTCH_dmeshBuildAdm) ": invalid base parameter");
+     return (1);
+   }

@@ -1,0 +1,53 @@
+--- a/src/libscotch/library_mesh_order.c	2026-12-07 19:58:25.032827997 +0000
++++ b/src/libscotch/library_mesh_order.c	2026-12-07 19:58:35.329007108 +0000
+@@ -131,6 +131,23 @@
+   orderExit (&((LibOrder *) ordeptr)->o);
+ }
+ 
++/* This routine returns the label array of the
++** nodes of the given mesh, based as the ordering
++** output routines want it: an ordering of a mesh
++** numbers its nodes from the base value.
++** It returns:
++** - !NULL  : based node label array.
++** - NULL   : if the mesh has no labels.
++*/
++
++static
++const Gnum *
++meshOrderVnlbtax (
++const Mesh * const          meshptr)
++{
++  return ((meshptr->vlbltax != NULL) ? (meshptr->vlbltax + (meshptr->vnodbas - meshptr->baseval)) : NULL);
++}
++
+ /* This routine saves the contents of
+ ** the given ordering to the given stream.
+ ** It returns:
+@@ -144,7 +161,7 @@
+ const SCOTCH_Ordering * const ordeptr,            /*+ Ordering to save +*/
+ FILE * const                  stream)             /*+ Output stream    +*/
+ {
+-  return (orderSave (&((LibOrder *) ordeptr)->o, ((Mesh *) CONTEXTOBJECT (meshptr))->vlbltax, stream));
++  return (orderSave (&((LibOrder *) ordeptr)->o, meshOrderVnlbtax ((Mesh *) CONTEXTOBJECT (meshptr)), stream));
+ }
+ 
+ /* This routine saves the mapping data
+@@ -161,7 +178,7 @@
+ const SCOTCH_Ordering * const ordeptr,            /*+ Ordering to save +*/
+ FILE * const                  stream)             /*+ Output stream    +*/
+ {
+-  return (orderSaveMap (&((LibOrder *) ordeptr)->o, ((Mesh *) CONTEXTOBJECT (meshptr))->vlbltax, stream));
++  return (orderSaveMap (&((LibOrder *) ordeptr)->o, meshOrderVnlbtax ((Mesh *) CONTEXTOBJECT (meshptr)), stream));
+ }
+ 
+ /* This routine saves to the given stream
+@@ -178,7 +195,7 @@
+ const SCOTCH_Ordering * const ordeptr,            /*+ Ordering to save +*/
+ FILE * const                  stream)             /*+ Output stream    +*/
+ {
+-  return (orderSaveTree (&((LibOrder *) ordeptr)->o, ((Mesh *) CONTEXTOBJECT (meshptr))->vlbltax, stream));
++  return (orderSaveTree (&((LibOrder *) ordeptr)->o, meshOrderVnlbtax ((Mesh *) CONTEXTOBJECT (meshptr)), stream));
+ }
+ 
+ /* This routine computes an ordering

@@ -1,0 +1,91 @@
+--- a/src/libscotch/kgraph_map_df.c	2026-12-07 20:00:33.687065293 +0000
++++ b/src/libscotch/kgraph_map_df.c	2026-12-07 20:00:33.703065571 +0000
+@@ -124,6 +124,7 @@
+   KgraphMapDfVertex * restrict  difotax;          /* Old diffusion value array               */
+   KgraphMapDfVertex * restrict  difntax;          /* New diffusion value array               */
+   KgraphMapDfSort * restrict    sorttab;          /* Liquid sort array                       */
++  Anum *                        parntab;          /* Current domain index of old domains     */
+   Gnum                          vertbas;          /* Range of non-anchor vertices to process */
+   Gnum                          vertnnd;
+   Gnum                          vertnum;
+@@ -165,6 +166,7 @@
+   vertnnd = baseval + DATASCAN (vancnbr, thrdnbr, thrdnum + 1);
+ 
+   sorttab = NULL;                                 /* In case of abort */
++  parntab = NULL;
+ 
+   velsmsk = 1;                                    /* Assume no anchors are isolated */
+   if (edlotax != NULL) {
+@@ -229,6 +231,27 @@
+     loopptr->abrtval = 1;
+     goto fail;
+   }
++  if (parotax != NULL) {                          /* Old parts are indices in the domain array of the old mapping */
++    Anum                domonum;
++
++    if ((parntab = memAlloc ((grafptr->r.m.domnnbr + 1) * sizeof (Anum))) == NULL) {
++      errorPrint ("kgraphMapDfLoop: out of memory (2)");
++      loopptr->abrtval = 1;
++      goto fail;
++    }
++    parntab[0] = -1;                              /* TRICK: slot for unknown old part (~0) */
++    for (domonum = 0; domonum < grafptr->r.m.domnnbr; domonum ++) { /* Find index of each old domain in current mapping */
++      Anum                domnnum;
++
++      parntab[domonum + 1] = -1;
++      for (domnnum = 0; domnnum < domnnbr; domnnum ++) {
++        if (archDomIncl (archptr, &grafptr->m.domntab[domnnum], &grafptr->r.m.domntab[domonum]) != 0) {
++          parntab[domonum + 1] = domnnum;
++          break;
++        }
++      }
++    }
++  }
+ 
+   if (velotax == NULL) {
+     for (domnnum = domnbas; domnnum < domnnnd; domnnum ++)
+@@ -290,6 +313,8 @@
+ 
+   if (loopptr->abrtval == 1) {                    /* If process alone or some decided to quit */
+     memFree (sorttab);                            /* Free local array                         */
++    if (parntab != NULL)
++      memFree (parntab);
+     return;
+   }
+ 
+@@ -350,7 +375,7 @@
+ 
+         diffval *= (float) edloval * crloval;
+         if (parotax != NULL) {
+-          if (difotax[vertnum].partval == parotax[vertend])
++          if (difotax[vertnum].partval == parntab[parotax[vertend] + 1])
+             diffval += mdisval;
+           else
+             diffval += mdidval;
+@@ -385,7 +410,7 @@
+       soplval = 0;
+       if (parotax != NULL) {
+         for (partnum = 0; partnum < partnbr; partnum ++) {
+-          if (sorttab[partnum].partval == parotax[vertnum]) {
++          if (sorttab[partnum].partval == parntab[parotax[vertnum] + 1]) {
+             soplval = sorttab[partnum].edlosum;
+             break;
+           }
+@@ -436,7 +461,7 @@
+           difntax[vertnum].mdidval = 0.0F;
+         }
+         else {
+-          if (parotax[vertnum] == sorttab[0].partval) {
++          if (parntab[parotax[vertnum] + 1] == sorttab[0].partval) {
+             difntax[vertnum].mdisval = migrval / (float) soplval;
+             difntax[vertnum].mdidval = 0.0F;
+           }
+@@ -541,6 +566,8 @@
+ 
+   if (sorttab != NULL)
+     memFree (sorttab);                            /* Free local array */
++  if (parntab != NULL)
++    memFree (parntab);
+ }
+ 
+ /*****************************/

@@ -1,0 +1,11 @@
+--- a/src/libscotch/library_arch.c
++++ b/src/libscotch/library_arch.c
+@@ -517,7 +517,7 @@
+ 
+   if (sizeof (SCOTCH_Num) != sizeof (Gnum)) {
+     errorPrint (STRINGIFY (SCOTCH_archSub) ": internal error");
+-    return (2);
++    return (1);
+   }
+ 
+   tgtarchptr    = (Arch *) subarchptr;
