@@ -25,6 +25,22 @@ ref = "pyscotch-7.0.18-new#PS3-G16-2"
 to = "scotch-api-22"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g16-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "source-read"
+verdict = "present"
+evidence = "doc/src/scotch/s_l.tex:4101 'Section~\\label{sec-lib-func-graphpartovl}.' while the same label is defined at s_l.tex:4018 (and referenced at s_c.tex:125); synopsis 4080-4083 shows 'SCOTCH\\_Num & partnbr', 'SCOTCH\\_Num * & parttab', 'FILE * & stream' vs library.h:288 'const SCOTCH_Num, const SCOTCH_Num * const, FILE * const'."
+where = "doc/src/scotch/s_l.tex:4101 (label), 4080-4083 (synopsis)"
+patched = "not-run"
+to_fix = "Replace \\label by \\ref at s_l.tex:4101 (duplicate label, and the sentence prints no section number) and add the const qualifiers to the synopsis; series patch 0009."
+notes = "Manual not built (no LaTeX run); the duplicate label is established by grep. Record cites line 4102 / label at 4019; in this tree they are 4101 and 4018."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

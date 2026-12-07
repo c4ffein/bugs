@@ -29,6 +29,26 @@ rel = "related"
 to = "scotch-dmo-18"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G22-bdgraph/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g22-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh (fishim fault injection, np=3, failing rank 1, 'q{strat=f}') on $INFRA/plain: nth=6 (bgraphBipartGg OOM), 23, 24 (bgraphBipartFm) on rank 1 -> '(0),(1),(2): ERROR: bdgraphBipartSq: internal error', ret=1 on all ranks; vdgraph_separate_sq.c:177-190 has only 'if (reduglbtab[3] != 0)' (all failed) after the reduction."
+where = "src/libscotch/bdgraph_bipart_sq.c:213-217 vs src/libscotch/vdgraph_separate_sq.c:186-189"
+patched = "still-red"
+to_fix = "bdgraphBipartSq turns a failure of the sequential method on some processes into a fatal 'internal error' although its reduction operator already skips failed processes, while the Vdgraph twin tolerates it; upstream has to pick one behaviour. Not in the series (only an alt diff)."
+notes = "$INFRA/patched nth=24 gives the same 'internal error' on all ranks, as expected with no patch. The vdgraph side was read, not run. Whether this is a defect or a design choice is the maintainer's call."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

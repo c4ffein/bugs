@@ -38,6 +38,21 @@ ref = "pyscotch-static-analysis-02-library-interface-par#F6 (high) — Fortran s
 kind = "kit"
 path = "witnesses/scotch/G17-fortran-wrappers/API-05"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-05"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/API-05/ind.c on $INFRA/asan and asan64: 'induceList ierr=0 vertnbr=2 edgenbr=2 (expect 2,2)', 'inducePart ierr=0 vertnbr=2 edgenbr=2', no ASan report; DGRAPHBAND by source read only: library_dgraph_band_f.c:79 'SCOTCH_dgraphBand (srcgrafptr, *fronlocnbr, fronloctab, *distval, bndgrafptr)'"
+where = "src/libscotch/library_graph_induce_f.c:77,94; src/libscotch/library_dgraph_band_f.c:79"
+patched = "green"
+notes = "The record's 7.0.18 round had not rebuilt ind.c; it runs clean now. The dgraphband wrapper was not exercised on pristine (the kit has no driver that links without the API-24 wrappers); source read only for that one."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

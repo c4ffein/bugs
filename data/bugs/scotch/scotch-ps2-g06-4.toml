@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-ps2-g06-1"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G06-threads-context/API-02"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g06-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G06-threads-context"
+method = "ran"
+verdict = "present"
+evidence = "kit/API-02/opt on $INFRA/asan: 'Parse (\"d,r\") = 0' then 'after Parse d,r deterministic=1 fixedseed=0'. Same binary on the nofs/ library with SCOTCH_DETERMINISTIC=1 in the environment: 'initial deterministic=1 fixedseed=0'."
+where = "src/libscotch/context.c:101-105 (environment: no implication); src/libscotch/library_context.c:310-317 and :334-339 (one-way implication in the setter, 'r' undoes it)"
+patched = "no-patch"
+to_fix = "Deterministic does not imply fixed seed when set through SCOTCH_DETERMINISTIC, and 'r' after 'd' clears it, against s_l.tex 'A deterministic behavior implies the use of a fixed random seed'. Not in the series (context.c:95-108 identical in $INFRA/patched; patched opt also prints fixedseed=0 after 'd,r')."
+notes = "The environment half is only visible in a build without -DCOMMON_RANDOM_FIXED_SEED (otherwise the default of fixedseed is already 1). Has no run-time effect as long as scotch-ps2-g06-1 stands."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

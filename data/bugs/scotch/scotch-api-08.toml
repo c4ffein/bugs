@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#API-08"
 kind = "kit"
 path = "witnesses/scotch/G11-mesh-struct-io/API-08"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-08"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "kit fhabo ../SEP-08/hb_ok.mtx on $INFRA/asan: 'mesh_io_habo.c:94:21: runtime error: null pointer passed as argument 1' via SCOTCHFMESHGEOMLOADHABO library_mesh_io_habo_f.c:115 (passes NULL), then crash in atol."
+where = "src/libscotch/mesh_io_habo.c:94; library_mesh_io_habo_f.c:115"
+patched = "green"
+to_fix = "meshGeomLoadHabo must accept a NULL tag string (or the Fortran wrapper must pass the rank string); series patch G11 0006."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

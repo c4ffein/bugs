@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#COR-12"
 kind = "kit"
 path = "witnesses/scotch/G04-strategy-parser/COR-12"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-12"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G04-strategy-parser"
+method = "ran"
+verdict = "fixed"
+evidence = "st ' r { sep = m { asc = b{x} } }' on asan: 'invalid method parameter name \"x\", line 1, column 34, before \"x} } }\"' (x is column 34); 298-char string with x at column 295 -> 'line 1, column 295'. No out-of-bounds read reported."
+where = "src/libscotch/parser_ll.l:90 (only YY_USER_ACTION calls parserLocationUpdate), parser.c:650-668"
+patched = "green"
+notes = "On pristine both runs also end with a LeakSanitizer report (208 bytes, 2 allocations): that is the COR-23 leak on the error path, not this bug."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

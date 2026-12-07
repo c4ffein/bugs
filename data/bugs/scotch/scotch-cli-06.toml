@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#CLI-06"
 kind = "kit"
 path = "witnesses/scotch/G25-metis-graph-part/CLI-06"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-06"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G25-metis-graph-part"
+method = "ran"
+verdict = "present"
+evidence = "kit-asan/CLI-06/cli06 kway|rec|nodend on $INFRA/asan: all three killed by timeout 30 (rc=124); cli06 num2: UBSan kgraph_map_ml.c:239 then 'AddressSanitizer: heap-buffer-overflow'. Source metis_graph_part.c:554 'baseval = ((options != NULL) && (options != xadj)) ? options[METIS_OPTION_NUMBERING] : 0;'"
+where = "src/libscotchmetis/metis_graph_part.c:554,588; metis_graph_order.c:183; metis_graph_part_dual.c:109"
+patched = "green"
+to_fix = "treat options[NUMBERING] == -1 as default 0 and reject values other than 0/1 at all four sites; series patch 0004."
+notes = "Patched: kway/rec ret=1 objval=80, nodend ret=1, num2 ret=-2 'invalid numbering option'. asan64 identical: kway, rec, nodend rc=124; num2 heap-buffer-overflow. Full transcript in runs.txt."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

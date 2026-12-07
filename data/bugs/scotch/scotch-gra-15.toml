@@ -25,6 +25,26 @@ ref = "pyscotch-7.0.17-review#GRA-15"
 "7.0.17" = "present"
 "7.0.18" = "present"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G05-strategy-tables-api/scratch/fb.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-15"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G05-strategy-tables-api"
+method = "ran"
+verdict = "present"
+evidence = "New driver scratch/fb.c (3 edge-less vertices of weights 10,1,1 onto cmplt(2), strategy 'r{sep=h{pass=10}}f{bal=0.01}') on $INFRA/asan with detect_leaks=1: LeakSanitizer 'Direct leak of 104 byte(s)' + 'Indirect leak of 104 byte(s)', stack stratParserParse <- stratInit parser.c:112 <- kgraphMapFm kgraph_map_fm.c:1047; without the f method no leak. Source :1047-1048: stratInit result not NULL-checked, kgraphMapSt result dropped, no stratExit."
+where = "src/libscotch/kgraph_map_fm.c:1047-1048"
+patched = "green"
+to_fix = "Upstream unchanged at this block: check stratInit for NULL, propagate the kgraphMapSt result, stratExit the fallback strategy (the series does this through G13's GRA-02 commit; this record lists no patch file)."
+notes = "The record was source-read only ('fallback not reached by any reproducer'); scratch/fb.c reaches it, so method can become ran and the driver could be added as a kit. Only the leak was observed; the unchecked NULL and ignored return are source-read. The side remark about the kgraphMapFmPartAdd callers at :1122/:1493/:1630 ignoring the return value still holds by grep."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

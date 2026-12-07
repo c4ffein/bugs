@@ -36,6 +36,22 @@ rel = "related"
 [residue]
 "7.0.18" = "archSubArchBuild late failures leak coarse tree blocks and, via the API, termtab"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-cor-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G01-arch-sub-dist"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/PS-COR-3/run.sh $INFRA/asan/lib: 'SCOTCH_archSub {0,0}: ret=2 leak-reports=0' (fail1 now frees). Own variant of subapi2 without SCOTCH_archExit, arg '3': 'archSubArchBuild: internal error (2)' then LSan 'Direct leak of 44 byte(s) ... memAllocGroup <- archSubArchBuild arch_sub.c:403 <- SCOTCH_archSub'. Source: fail2 at arch_sub.c:472-474 is 'memFree (treetab - 1); return (2);' while success path :487-490 walks the whole block chain."
+where = "src/libscotch/arch_sub.c:470-484 (fail2 frees only the first tree block and leaves termtab published)"
+patched = "green"
+to_fix = "On the '(1)'/'internal error (2)'/'(2)' failures free the whole tree-block chain and termtab (or unpublish it) (series patch 0001)."
+notes = "The coarse-block chain leak was only read, not observed: it needs a failing/broken matcher after a multi-level archSubArchBuild2. The termtab leak was observed, but only when the caller skips SCOTCH_archExit after a failed SCOTCH_archSub (with archExit there is no report: 'subapi2 3' clean). On patched the trigger 'cmplt 4 {3}' no longer fails (0005), so 'green' there means the failing path is not reached, not that the path was exercised."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

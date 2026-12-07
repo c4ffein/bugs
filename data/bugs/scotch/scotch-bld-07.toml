@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-07"
 kind = "kit"
 path = "witnesses/scotch/G30-cmake-tests-make-ci/BLD-07"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-07"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "ran"
+verdict = "present"
+evidence = "Scratch copy of v7.0.18 ci/ + dummy src/Makefile, shim 'make' that exits 2 first in PATH: 'JOB_INT=32 ... bash ./ci/build_makefile.sh' -> prints 'shim make: error: build failed', exit status 0. Cause: last line 'eval ... make ... 2>&1 | tee ... || fatal' with no pipefail."
+where = "ci/build_makefile.sh:21 (last line)"
+patched = "green"
+to_fix = "Upstream build_makefile.sh still takes tee's exit status; patch 0010 makes the failure fatal."
+notes = "Same shim run with $INFRA/patched/ci -> exit status 1 with './ci/build_makefile.sh: error occurred, exit'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

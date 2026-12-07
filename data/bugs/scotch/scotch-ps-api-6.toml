@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS-API-6"
 to = "scotch-api-11"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-api-6"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 doc/src/ptscotch/p_l.tex:3128-3129 lists '& mapmax, \\\\' then '& mapmin, \\\\'; library_dgraph_map_stat_f.c passes '(grafptr, mapptr, tgtnbrptr, mapnbrptr, mapminptr, mapmaxptr, ...)'; fortran_audit.py reports DOCORDER at p_l.tex:3123"
+where = "doc/src/ptscotch/p_l.tex:3128-3129"
+patched = "green"
+to_fix = "swap the two rows of the Fortran synopsis (our 0003)"
+notes = "Patched manual p_l.tex:3134-3135 has mapmin before mapmax and the audit has no DOCORDER finding on $INFRA/patched."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

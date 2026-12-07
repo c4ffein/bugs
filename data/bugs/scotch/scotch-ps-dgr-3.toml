@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS-DGR-3"
 kind = "kit"
 path = "witnesses/scotch/G19-dgraph-build-induce/PS-DGR-3"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-dgr-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "ran"
+verdict = "present"
+evidence = "scan.sh $INFRA/asan/lib DGR-06/bin_asan/inducefi 3 2 4 4 -- 1 4 -> nth=4 exit=0: 'dgraph_induce.c:240:28: runtime error: applying non-zero offset 18446744073709551612 to null pointer', 'dgraph_induce.c:241:19: ... overflowed', then dgraph.c:140 and dgraph_check.c:438 UBSan reports; all ranks induce rc=0, check rc=0."
+where = "src/libscotch/dgraph_induce.c:239-240 and :244 (memRealloc result rebased untested)"
+patched = "green"
+to_fix = "Test the result of the shrinking memRealloc (keep the old array on failure) before rebasing; series patch 0004 (patched: nth=4 all rc=0, no runtime error)."
+notes = "Only reachable when a shrinking realloc fails (injected); on the plain non-sanitized tree the same injection shows no visible symptom (rc=0 everywhere)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-07-kway-mapping#1 kgraph_cost.c:150-154 — anch
 kind = "kit"
 path = "witnesses/scotch/G13-kgraph-fm-df-bd/GRA-19"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-19"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G13-kgraph-fm-df-bd"
+method = "ran"
+verdict = "present"
+evidence = "kit gra19 on $INFRA/asan: 'band : vertnbr=132 velosum=260 anchors deg/velo: 16/65 16/65 0/1 0/1' / 'band : avg 65 65 65 65 dlt 64 64 -64 -64' (isolated anchors get an average share). Source kgraph_cost.c:150-152 `for (...) if (degree != 0) continue;` never breaks, so `if (domnnum != domnnbr)` at :154 is dead."
+where = "src/libscotch/kgraph_cost.c:150-154 (dead block 154-175)"
+patched = "still-red"
+to_fix = "Upstream must decide: either make the search `== 0) break;` and skip the isolated anchors in the final loop at :177-180 (else double-counting), or delete the dead block."
+notes = "patched=still-red is by design: series patch 0078 (group 0002) is a cleanup that removes the dead block (no KGRAPHHASANCHORS test left in patched kgraph_cost.c), so the kit prints the same 65 65 65 65 on the patched tree. The kit cannot go green with the series as it stands; the load targets of empty parts remain unreachable."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

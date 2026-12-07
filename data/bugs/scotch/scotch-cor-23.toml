@@ -38,6 +38,21 @@ ref = "pyscotch-static-analysis-03-common-infra#1 Strategy parser leaks partiall
 kind = "kit"
 path = "witnesses/scotch/G04-strategy-parser/COR-23"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-23"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G04-strategy-parser"
+method = "ran"
+verdict = "present"
+evidence = "st '(m{vert=100}|m{vert=)' on asan (detect_leaks=1): 'Direct leak of 104 byte(s)' allocated at parser_yy.y:288; '/(vert>1 & ' and '/(vert>(1+' also report LeakSanitizer; 'r{sep=(m{asc=b}m{:})}' leaks."
+where = "src/libscotch/parser_yy.y:288 (method node allocation; no %destructor, no free on YYABORT paths)"
+patched = "green"
+to_fix = "Partially built strategy and test trees are still leaked on every syntax error; series patches 0003 and 0004 free them (patched: ret=1, no leak on all strings)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -37,6 +37,22 @@ to = "scotch-cli-07"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (parmetis_dgraph_part.c:133-133), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-03"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G25-metis-graph-part"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit-asan/CLI-03/cli03 on $INFRA/asan: ubvec=1.05 -> imbalance 1.0200, 1.001 -> 1.0006 (conversion works). cli03e (built by hand, not in build.sh): ubvec=1.0, 0.05 and -0.5 all 'ret=1' (METIS_OK) for Kway and Recursive; parmetis_dgraph_part.c:133 'const float * const ubvec, /* Not used */'; test_libmetis.c:176 'kbaltab[1] = { 0.05 }'"
+where = "src/libscotchmetis/metis_graph_part.c:553,589 (no range check); src/libscotchmetis/parmetis_dgraph_part.c:133; src/check/test_libmetis.c:176"
+patched = "green"
+to_fix = "reject ubvec[0] <= 1.0 (or at least < 1.0) in both V5 wrappers instead of passing a zero/negative tolerance; make ParMETIS_V3_PartKway use ubvec; fix test_libmetis.c kbaltab 0.05 -> 1.05. Series patch 0003 does all three."
+notes = "On patched, cli03e returns ret=-2 with 'invalid imbalance ratio' for 1.0, 0.05, -0.5. cli03e.c is not compiled by kit/build.sh."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

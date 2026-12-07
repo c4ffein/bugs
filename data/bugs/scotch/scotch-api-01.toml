@@ -29,6 +29,20 @@ ref = "pyscotch-7.0.17-review#API-01"
 kind = "kit"
 path = "witnesses/scotch/G17-fortran-wrappers/API-01"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-01"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/API-01/fort.c mode 0 built against $INFRA/asan and $INFRA/asan64: 'C' and 'Fortran: ierr=0' strategy strings identical (both carry levl<7); library_graph_order_f.c:340 '*revaptr = SCOTCH_stratGraphOrderBuild (straptr, *flagval, *levlnbr, *kbalval);'"
+where = "src/libscotch/library_graph_order_f.c:340"
+patched = "green"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

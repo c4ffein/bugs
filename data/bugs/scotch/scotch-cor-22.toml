@@ -43,6 +43,22 @@ to = "scotch-ps2-g04-strategy-parser-1"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (parser_yy.y:458-481), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-22"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G04-strategy-parser"
+method = "ran"
+verdict = "present"
+evidence = "st 'r{sep=m{vert=}}' on asan: ret=0 and 'Direct leak of 104 byte(s)' from parser_yy.y:180; 'r{sep=m{vert=()}}', 'n{sep=m{vert=/(vert>1)?f;g}}' (o), 'f{move=}', 'b{width=}', 'f{bal=}' all accepted with leaks; 'r{job=,bal=0.05,map=t,poli=S,sep=m}' -> ASan global-buffer-overflow parser.c:245 in stratSave."
+where = "src/libscotch/parser_yy.y:470-482 (PARAMVAL strategy alternative taken for non-strategy parameters; Strat* stored at 479-480)"
+patched = "green"
+to_fix = "Grammar still accepts a (possibly empty) strategy as value of an INT/DOUBLE/CASE parameter; series patches 0001 and 0011 reject it (patched: 'invalid value for parameter \"vert\" of method \"m\"', ret=1)."
+notes = "The 'job=' case shows as a global-buffer-overflow at parser.c:245 in this run (record/kit describe it as a crash in stratSave via library_parser.c:135; same call path)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

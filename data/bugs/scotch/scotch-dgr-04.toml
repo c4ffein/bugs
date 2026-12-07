@@ -34,6 +34,22 @@ to = "scotch-dgr-14"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (dgraph_redist.c:439-472), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-04"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G18-dgraph-fold-redist"
+method = "ran"
+verdict = "present"
+evidence = "kit/DGR-04/redistperm on $INFRA/asan/lib: 'mpirun -np 2 ./redistperm_asan 4 0 2' -> 'AddressSanitizer: memcpy-param-overlap ... #1 dgraphRedist2 dgraph_redist.c:469 #3 SCOTCH_dgraphRedist'; '-np 2 ... 8 0 2' -> 'rank 1: rev=1 rc=0 check=1 bad-adjacency=2' with 'dgraphCheck: arc data do not match'; -np 3 '40 0 0' and -np 4 '41 1 0' also check=1. Same on $INFRA/asan64 (4 0 2 and 41 1 0: memcpy-param-overlap at :469)."
+where = "src/libscotch/dgraph_redist.c:445-470 (in-place unpacking of edge data, memCpy at :469)"
+patched = "green"
+to_fix = "Upstream untouched: SCOTCH_dgraphRedist with a user permutation returns 0 with a corrupted graph (or overlapping memcpy). Series patch 0001 (no in-place unpacking when a permutation is given) plus its regression test."
+notes = "$INFRA/patched: all five runs rev=1 rc=0 check=0 bad-adjacency=0, exit 0. '-np 3 30 1 1' (packs of 3) passes on pristine too, as the kit says."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-12-ecosystem-tests#F6 — gout NULL-deref on mal
 kind = "kit"
 path = "witnesses/scotch/G27-seq-tools/CLI-17"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-17"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "ran"
+verdict = "present"
+evidence = "kit/run_all.sh $INFRA/asan (also asan64, patched): gout g0.grf g0.xyz /dev/null o.iv -mn '-Oi{c' -> UBSan 'gout_c.c:709:11: load of null pointer of type char' then ASan SEGV. strpbrk() result dereferenced without NULL test."
+where = "src/scotch/gout_c.c:708-709"
+patched = "green"
+to_fix = "test strpbrk() result for NULL in C_parse (series 0005)"
+notes = "Fuzzer not re-run."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

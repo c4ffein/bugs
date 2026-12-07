@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-19"
 kind = "kit"
 path = "witnesses/scotch/G26-metis-dual-esmumps/BLD-19"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-19"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G26-metis-dual-esmumps"
+method = "ran"
+verdict = "present"
+evidence = "grep -rn ESMUMPS_HAS_ESMUMPSV over $INFRA/v7.0.18: only src/check/test_libesmumps.c:181 and :196; test built as shipped against $INFRA/asan has 0 esmumpsv symbol references (nm), built with -DESMUMPS_HAS_ESMUMPSV has 1 and passes on bump.grf and bump_imbal_32.grf"
+where = "src/check/test_libesmumps.c:181-196"
+patched = "green"
+to_fix = "upstream still never compiles the esmumpsv() test block (macro defined by no Makefile/CMake file); remove the guard (0007) or define the macro"
+notes = "Test-coverage defect only: esmumpsv() itself passes when the block is enabled. Patched: guard absent from $INFRA/patched/src/check/test_libesmumps.c (grep count 0); patched check target not re-run."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

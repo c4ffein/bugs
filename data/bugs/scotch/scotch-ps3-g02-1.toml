@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-cor-02"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G02-arch-tleaf-hcub-build/run18.sh"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g02-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "present"
+evidence = "run18.sh $INFRA/asan: archload 'tleaf 2 4 1 x' -> 'archTleafArchLoad: bad input (2)' then ASan 'attempting double-free' at arch_tleaf.c:172 (archTleafArchFree) called from arch.c:216; same for 'ltleaf 2 4 1 2 1 8 0 1 2 3 4 5 6 x' and the duplicate-permutation file. Same on asan64."
+where = "src/libscotch/arch_tleaf.c:135, 143 (memFree before return), 698-700 (ltleaf fail:), freed again at 172 via arch.c:216"
+patched = "green"
+to_fix = "Remove the memFree calls on the loader error paths (archLoad already calls the class free hook) or reset the pointers; series 0002."
+notes = "Every malformed tleaf/ltleaf file that passes the level count aborts under ASan. Patched: load ret=1, no report."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

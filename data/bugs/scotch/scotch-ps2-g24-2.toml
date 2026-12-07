@@ -39,6 +39,18 @@ to = "scotch-ps2-g22-5"
 rel = "duplicate-of"
 reason = "dgmap opens a plain target file on root only, so non-root processes fail; same patch (G22 0007)"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "present"
+evidence = "mpirun -np 2 $INFRA/asan/bin/dgmap m16x16.grf $INFRA/asan/tgt/h3.tgt /dev/null -> 'dgmap(1): ERROR: main: target architecture file not provided' (np 1 reaches 'kdgraphMapRbMap: not implemented yet')."
+where = "src/scotch/dgmap.c:377-378"
+patched = "green"
+to_fix = "open/read the target architecture file on every process (or broadcast the architecture) in dgmap (series G22 0007); src/check has no check_prog_dgmap target."
+notes = "Record state is duplicate; defect is present as described. On $INFRA/patched np 2 gets past the file check and reaches the DMO-17 stub message on rank 1. A cmplt target file was not tried."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

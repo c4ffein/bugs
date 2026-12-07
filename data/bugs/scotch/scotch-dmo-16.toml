@@ -37,6 +37,22 @@ to = "scotch-ps2-g23-2"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (kdgraph_map_rb_part.c:109-112), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-16"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/onef.sh <lib> orderfi 3 (fishim2.so malloc-failure shim, np 3, m16x16.grf) on $INFRA/plain: rc=1 runs leave blocks allocated at exit: hdgraphInduceList#3 r0 -> 'rank 2: live scotch blocks 2'; hdgraphGather#0 r0 -> live 3 on ranks 0 and 1; dorderNewSequ#0 r0 -> rank 0 live 2 (r2 -> rank 2 live 2); mapfi cmplt:5 dgraphInduce2#4 r0 -> rank 2 live 2. Baseline without injection: 0 on every rank."
+where = "src/libscotch/hdgraph_order_nd.c (fail paths after fold), kdgraph_map_rb_part.c, hdgraph_fold.c"
+patched = "green"
+to_fix = "free the folded/centralized graphs on the error paths of nested dissection and recursive bipartitioning (series G24 0002, 0003; G18 0003 for the fold)."
+notes = "shim cannot be preloaded under ASan, so 'patched' was run on patchedplain/ = copy of $INFRA/patched rebuilt without -fsanitize; the same six injections give 0 live blocks on every rank. Which rank holds the leaked blocks differs from the old transcript (threaded folds), the leak itself is stable."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

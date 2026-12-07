@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-11-distributed-algos#2 vdgraph_separate_df.c:141
 kind = "kit"
 path = "witnesses/scotch/G23-vdgraph-dorder/DMO-04"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-04"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G23-vdgraph-dorder"
+method = "ran"
+verdict = "present"
+evidence = "FI_FUNC=vdgraphSeparateDf kit/common/scan.sh $INFRA/plain/lib ./dtest_plain 3 1 0 5 -- 4elt.grf -1 order st_df 0 n -: 'nth=3 exit=139 :: (1): ERROR: vdgraphSeparateDf: out of memory; fishim: rank 1: signal 11'; addr2line of _SCOTCHvdgraphSeparateDf+0x61b = vdgraph_separate_df.c:177."
+where = "src/libscotch/vdgraph_separate_df.c:128 (reduloctab[0] = -1 into an MPI_SUM reduction), :141-144 (frees, no return), :177 (store through NULL ielsloctax)"
+patched = "green"
+to_fix = "The memory-error flag is summed with the anchor degrees so it is not seen, and the 'if (reduglbtab[0] < 0)' branch frees without returning; series patch 0002 (and the G22 0003 twin for bdgraph) fixes it."
+notes = "Run on $INFRA/plain (no sanitizer) instead of the kit's UBSan-only tree, so the symptom is a plain SIGSEGV located by addr2line. Patched ($INFRA/patched, ASan + fishim preload) nth=3: 'vdgraphSeparateDf: out of memory', 'vdgraphSeparateBd: cannot separate band graph', OrderCompute rc=0 on 3 ranks, exit 0. Only nth 0-5 scanned (hangs cost time); nth=11 not re-run."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

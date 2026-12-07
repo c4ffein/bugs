@@ -8,11 +8,28 @@ kind = "contract"
 severity = "low"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "suspected"
 source = []
 notes = "Bundles two defects: release builds miss the 32/64 mismatch check; BuildAdm's base check (copied from a Load routine) admits -1 while its comment says 0 or 1."
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmesh-init-sizing-debug-only"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "source-read"
+verdict = "present"
+evidence = "library_dmesh.c:105-114: both sizeof checks sit inside #ifdef SCOTCH_DEBUG_DMESH2, whereas SCOTCH_graphInit (library_graph.c:117-124) and SCOTCH_meshInit (library_mesh.c:111-118) do them unconditionally. Second half (base -1) observed by run, see scotch-dmesh-buildadm-base-minus-one."
+where = "src/libscotch/library_dmesh.c:105-114; src/libscotch/library_dmesh_build_adm.c:84-87"
+patched = "no-patch"
+to_fix = "Drop the #ifdef around the two checks in SCOTCH_dmeshInit; fix the base test in SCOTCH_dmeshBuildAdm."
+notes = "Bundle of two; the BuildAdm half duplicates scotch-dmesh-buildadm-base-minus-one. SCOTCH_dgraphInit has the same debug-only guard (library_dgraph.c:113-122, SCOTCH_DEBUG_DGRAPH2), so the inconsistency is not specific to dmesh. Being compiled inside the library, the checks can only catch a SCOTCH_Dmesh dummy size mismatch, low value."
 
 [imported]

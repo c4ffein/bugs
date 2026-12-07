@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-dgr-10"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G22-bdgraph/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g22-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh (fishim fault injection, np=3, failing rank 1, 'q{strat=f}') on $INFRA/plain: nth=3,4,5 -> '(1): ERROR: bdgraphGatherAll: out of memory (1)/(2)/(4)', only 'rank 1: ret=1', then '*** MPI_ERRORS_ARE_FATAL (processes in this communicator will now abort', exit=15."
+where = "src/libscotch/bdgraph_gather_all.c:121-181"
+patched = "green"
+to_fix = "In release builds each failing allocation does 'bgraphExit (cgrfptr); return (1);' locally (#ifndef SCOTCH_DEBUG_BDGRAPH1) and the MPI_Allreduce agreement is compiled only under SCOTCH_DEBUG_BDGRAPH1; series patch G22 0002."
+notes = "On $INFRA/patched nth=3,4,5: 'bdgraphBipartSq: cannot build centralized graph' on ranks 0,1,2, ret=1 everywhere, exit=1."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS-SEP-5"
 to = "scotch-sep-10"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-sep-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 bgraph.c:225-227: 'comploadsum = grafptr->s.velosum + grafptr->vfixload[0] + grafptr->vfixload[1]; grafptr->compload0 = comploadsum - grafptr->compload0; grafptr->compload0dlt = comploadsum - grafptr->compload0dlt - 2 * grafptr->compload0avg;' while bgraph_check.c:182 requires compload0 == velosum - cpl1sum (free vertices only). grep finds bgraphSwal only in bgraph.c, bgraph.h:133 and module.h:739: no caller."
+where = "src/libscotch/bgraph.c:213-231 (bgraphSwal)"
+patched = "not-run"
+to_fix = "Dead code upstream, still using the wrong convention; fix the formula (series patch G09/0005) or remove the routine."
+notes = "Not run: no caller, so no user-reachable test exists. The sibling defect in bgraphZero (scotch-sep-10) was run and is present."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

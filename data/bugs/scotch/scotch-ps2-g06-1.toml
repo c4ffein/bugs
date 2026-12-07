@@ -42,6 +42,22 @@ path = "witnesses/scotch/G06-threads-context/PS2-G06-1"
 to = "scotch-api-02"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g06-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G06-threads-context"
+method = "ran"
+verdict = "present"
+evidence = "Copy of $INFRA/plain rebuilt without -DCOMMON_RANDOM_FIXED_SEED (nofs/), gpart 8 bump.grf, 1 thread, 3 runs 1.2 s apart: SCOTCH_RANDOM_FIXED_SEED=1 -> 2 distinct mappings (5646 differing lines); SCOTCH_DETERMINISTIC=1 -> 3 distinct (853/829); -Cf -> 2 distinct (4817); -Cd -> 2 distinct (4817); control with the compile-time flag ($INFRA/plain): 1 distinct."
+where = "src/libscotch/common_integer.c:309-313 (intRandInit: seedval = time (NULL) unless COMMON_DEBUG or COMMON_RANDOM_FIXED_SEED); option only stored at context.c:104-105 and library_context.c:307-315"
+patched = "no-patch"
+to_fix = "Nothing reads CONTEXTOPTIONNUMRANDOMFIXEDSEED at run time, so SCOTCH_RANDOM_FIXED_SEED, SCOTCH_DETERMINISTIC, -Cf and -Cd do not fix the seed; needs a reseed when the option is set (the alt PS2-G06-1-a, not in the series; $INFRA/patched has no consumer either)."
+notes = "Record cites common_integer.c:317-321; in 7.0.18 the lines are 309-313. Results are equal only when two runs fall in the same second."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

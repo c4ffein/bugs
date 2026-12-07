@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-02-library-interface-par#F3 (medium) — SCOTCH_
 kind = "kit"
 path = "witnesses/scotch/G16-library-seq-api/API-18"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-18"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "ran"
+verdict = "present"
+evidence = "mpirun -np 1 kit/API-18/dview_pristine m4x4_b1_ev.grf k4.tgt on $INFRA/asan: sequential 'M CommDelta=0.657106', distributed 'M CommDelta=1.314211' (exactly 2x); unweighted m4x4_b1.grf np 2: 1.000000 vs 2.000000."
+where = "src/libscotch/library_dgraph_map_view.c:148 ('(double) cmexsum * (double) grafptr->edgeglbnbr', arcs, while line 135 divides by edgeglbnbr / 2)"
+patched = "green"
+to_fix = "Use (edgeglbnbr / 2) in the CommDelta numerator (series patch 0006); the 7.0.18 formula change replaced the old wrong value by one that is off by a factor two."
+notes = "Symptom differs from the 7.0.17 one (was 0.406780 for this graph, now 1.314211); same defect as scotch-ps3-g16-1. On $INFRA/patched both views print 0.677966 (mapping differs from pristine, but the two views agree line for line). Side observation, not this group's: the pristine run prints a UBSan report 'bgraph_bipart_ml.c:195:35: applying non-zero offset to null pointer' from SCOTCH_dgraphMapCompute."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

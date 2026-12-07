@@ -33,6 +33,22 @@ ref = "pyscotch-7.0.17-review#GRA-16"
 kind = "kit"
 path = "witnesses/scotch/G13-kgraph-fm-df-bd/GRA-16"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-16"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G13-kgraph-fm-df-bd"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "Live PT path now observed: mpirun --oversubscribe -np 4 $INFRA/asan/bin/dgpart 16 g300.grf (gmk_m2 300 300) -> 11 UBSan reports 'bdgraph_bipart_bd.c:343:7 / :382:9 / :388:5: runtime error: left shift of 1 by 31 places cannot be represented in type int'; common.h:321 `#define flagSet(a,n) (a)[...] |= (1 << ...)`; standalone kit flagub_pristine reports the same shift."
+where = "src/libscotch/common.h:319-321; users bdgraph_bipart_bd.c:112,343,382,388 and bdgraph_bipart_ex.c:102-103,371,382,385,411,457"
+patched = "green"
+to_fix = "common.h flagSet/flagVal/flagSize still use a signed int array and `1 <<`; make them unsigned (`1U <<`) and declare the three PT flag arrays unsigned int (series 0001); kgraph_map_bd.c:121 still declares `int *` for the unsigned kgraphMapBd flag macros (series 0242)."
+notes = "The record says the live PT path was not isolated (method partly-run); it reproduces with a 300x300 grid on 4 processes (not with check/data/bump*.grf, which are too small). Same command on $INFRA/patched: 0 shift reports. bdgraph_bipart_ex.c sites were not hit in this run."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

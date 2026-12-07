@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-21"
 kind = "kit"
 path = "witnesses/scotch/G30-cmake-tests-make-ci/BLD-21"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-21"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "source-read"
+verdict = "present"
+evidence = "grep of every -D macro of src/Make.inc/Makefile.inc.* against src/*.{c,h,l,y}: COMMON_WINDOWS and COMMON_STUB_WAITPID (Makefile.inc.i686_pc_mingw32:29) and SCOTCH_RENAME_PARSER (i686_pc_freebsd, x86-64_pc_freebsd, i686_pc_linux3, i686_pc_linux2.c99) appear in no source; COMMON_FILE_COMPRESS_BZ (both haiku .shlib templates, line 13) appears only in two '#endif' comments, the code tests COMMON_FILE_COMPRESS_BZ2; common.h:92 tests COMMON_OS_WINDOWS; common_stub.c:71-88 has waitpid() under COMMON_STUB_FORK."
+where = "src/Make.inc/Makefile.inc.i686_pc_mingw32:29; Makefile.inc.{i686,x86-64}_pc_haiku.shlib:13; the four templates with -DSCOTCH_RENAME_PARSER"
+patched = "green"
+to_fix = "Rename the macros in the templates to the names the code tests and drop the dead ones (patch 0003); fix '-std' (patch 0004, see PS2-G30-2)."
+notes = "No MinGW/Haiku/FreeBSD host: nothing built, grep only (record: partly-run). In $INFRA/patched no template defines any of the four dead names. Stale comments 'COMMON_FILE_COMPRESS_BZ' at common_file_compress.c:81 and common_file_decompress.c:81 make a plain word grep miss the haiku case."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

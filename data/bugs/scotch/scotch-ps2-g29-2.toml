@@ -33,6 +33,22 @@ path = "witnesses/scotch/G29-cmake-sources-config/PS2-G29-2"
 to = "scotch-bld-01"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g29-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G29-cmake-sources-config"
+method = "ran"
+verdict = "present"
+evidence = "src/esmumps/CMakeLists.txt:78-79 lists both symbol_fax_graph.c and symbol_fax.c; symbol_fax_graph.c:131 '#include \"symbol_fax.c\"'; gcc -c symbol_fax.c + nm -> 'T symbolFax' (un-prefixed); Makefile-built $INFRA/plain/lib/libesmumps.so exports only 'T _ESMUMPSsymbolFaxGraph'."
+where = "src/esmumps/CMakeLists.txt:79"
+patched = "not-run"
+to_fix = "symbol_fax.c is still compiled on its own by CMake, exporting a dead un-prefixed symbolFax; series 0003 removes it from esmumps_src ($INFRA/patched/src/esmumps/CMakeLists.txt:82 ends the list at symbol_fax_graph.c)."
+notes = "No cmake/ninja binary on this machine (kit used a uv-cached cmake 4.4.4 that is gone; no network), so the CMake configure/build part of the kit was not run. Ran the equivalent by hand (standalone compile + nm); the CMake-built libesmumps.so was not rebuilt."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

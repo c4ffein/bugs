@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#BLD-04"
 kind = "kit"
 path = "witnesses/scotch/G28-tools-docs-tests/BLD-04"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-04"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G28-tools-docs-tests"
+method = "ran"
+verdict = "present"
+evidence = "kit/run_all.sh $INFRA/asan $INFRA/v7.0.18 (mutate.sh on test_scotch_graph_order.c): 'permtab[5] = permtab[6];' -> 'ERROR: checkOrder: invalid permutation pair' rc=0; 'permtab[5] = baseval - 7;' -> 'invalid permutation value' then ASan heap-buffer-overflow READ of size 4, rc=1 only from ASan."
+where = "src/check/test_scotch_graph_order.c:86-106 (checkOrder: SCOTCH_errorPrint without exit, then peritab[permval - baseval])"
+patched = "green"
+to_fix = "checkOrder must exit (or return an error) after each errorPrint; comment says 'It exits on error' but it does not. Series patch 0006 does it."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

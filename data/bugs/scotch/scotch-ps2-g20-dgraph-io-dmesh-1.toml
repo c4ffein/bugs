@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G20-dgraph-io-dmesh-1"
 to = "scotch-dgr-03"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g20-dgraph-io-dmesh-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G20-dgraph-io-dmesh"
+method = "ran"
+verdict = "present"
+evidence = "kit dgload on $INFRA/asan: negvert.grf (header '-4 8') np1 -> 'AddressSanitizer: requested allocation size 0xfffffffffffffff8 ... allocation-size-too-big', np2 -> HANG (exit 124 at 25 s); negedge.grf ('4 -8') np1 -> allocation-size-too-big (0xffffffffffffffec), np2 -> rc=0 check=0 on both ranks."
+where = "src/libscotch/dgraph_io_load.c:220-229 (dgraphLoadCent), 688-695 (dgraphLoadDist)"
+patched = "green"
+to_fix = "Add negativity checks on vertglbnbr/edgeglbnbr (and local counts in dgraphLoadDist) to the header validation; patch 0001."
+notes = "Record's 7.0.18 text gives negedge only at np2 (accepted, rc=0); at np1 it is still an ASan allocation-size-too-big. Overlaps the residue of scotch-dgr-03."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

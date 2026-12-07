@@ -29,6 +29,26 @@ rel = "related"
 to = "scotch-ps3-g12-2"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G02-arch-tleaf-hcub-build/run18.sh"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g02-6"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "present"
+evidence = "run18.sh $INFRA/asan: mapfixed_asan bump.grf 4 40 '' raw (40 vertices fixed to parts 0..39 on cmplt 4) -> rc=124 after 30 s; same on asan64. With 6 such vertices it returns with 'kgraphMapRbVfloMerge: invalid part array'."
+where = "src/libscotch/kgraph_map_rb.c:156-157 (dfixmax capped by the architecture size), 245-247 (table sized from it), 276-286 (probe loop with no full-table exit)"
+patched = "green"
+to_fix = "Reject fixed parts >= the architecture size before hashing them (or detect a full table)."
+notes = "Record text says 'not patched', but $INFRA/patched now returns rc=1 at once with 'kgraphMapRbVfloBuild: invalid fixed part array' (kgraph_map_rb.c:290 of the patched tree); the record should say the series fixes it. I did not attach gdb to confirm the loop line of the hang."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

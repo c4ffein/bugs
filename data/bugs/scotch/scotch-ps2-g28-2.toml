@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G28-2"
 to = "scotch-cli-21"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g28-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G28-tools-docs-tests"
+method = "ran"
+verdict = "present"
+evidence = "ASAN_OPTIONS=detect_leaks=1 $INFRA/asan/bin/gmap -h -> 'Direct leak of 56 byte(s) ... SCOTCH_contextInit library_context.c:113 ... main gmap.c:192', rc=1; gord -h same via gord.c:144; -V also exits 1 under LSan."
+where = "src/scotch/gmap.c:192, 262, 330; gord.c:144, 193, 217; dgmap.c:184, 256, 307; dgord.c:164, 223, 255"
+patched = "no-patch"
+to_fix = "Cosmetic: early returns for -h/-V skip SCOTCH_contextExit; visible only under LeakSanitizer. No patch in the series (patched gmap -h still leaks, observed); maintainer may leave as is."
+notes = "dgmap/dgord were checked by source read only (same contextInit-before-option-loop pattern)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -8,7 +8,7 @@ kind = "wrong-result"
 severity = "medium"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "suspected"
 notes = "Unclear which of the two bounds is intended."
 
 [[source]]
@@ -16,12 +16,29 @@ ref = "pyscotch-static-analysis-09-meshes#9 FM imbalance bound: computed value i
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-09-meshes#9 FM imbalance bound: computed value immediately overwritten — MEDIUM"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-vmesh-fm-imbalance-bound-overwritten"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-b"
+method = "source-read"
+verdict = "present"
+evidence = "vmesh_separate_fm.c:333-343 compute ncmploaddltmat as max (deltrat * vnlosum + 1, edgenbr * vnlosum / (velmnbr * vnodnbr)), then :345 `ncmploaddltmat = (paraptr->deltrat > 0.0L) ? ((Gnum) (paraptr->deltrat * meshptr->m.vnlosum) + 1) : 0;` overwrites it unconditionally."
+where = "src/libscotch/vmesh_separate_fm.c:333-345"
+patched = "not-run"
+to_fix = "Upstream has to choose: delete the dead block (:333-343) or delete the overwrite (:345) to keep the density-based lower bound."
+notes = "Not a memory-safety issue; whether results are wrong depends on which bound the author intended, which the source does not say."
 
 [imported]
 

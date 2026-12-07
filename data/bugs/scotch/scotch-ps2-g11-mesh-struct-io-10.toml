@@ -25,6 +25,22 @@ ref = "pyscotch-7.0.17-new#PS2-G11-mesh-struct-io-10"
 "7.0.17" = "present"
 "7.0.18" = "present"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g11-mesh-struct-io-10"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "source-read"
+verdict = "present"
+evidence = "grep -rn meshLoad2 v7.0.18/src -> only src/libscotch/mesh_io.h:53 'int meshLoad2 (const Gnum, const Gnum, const Gnum * const, ...)'; no definition, no caller."
+where = "src/libscotch/mesh_io.h:53"
+patched = "no-patch"
+to_fix = "Remove the stale prototype (or the header)."
+notes = "Cosmetic."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

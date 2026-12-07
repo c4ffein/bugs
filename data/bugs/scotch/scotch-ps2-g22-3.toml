@@ -29,6 +29,30 @@ ref = "pyscotch-7.0.17-new#PS2-G22-3"
 to = "scotch-dmo-19"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G22-bdgraph/common"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G22-bdgraph/iso/bdgraph_bipart_ml.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g22-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "ran"
+verdict = "present"
+evidence = "Pristine ml.c:614 and :659 set 'finepartgsttax[finevertlocnum] = 0;' with no gain update. Isolated: iso/bipartfi_iso = driver linked with the series' bdgraph_bipart_ml.c minus only the two 'finecommlocgainextn += fineveexloctax[finevertlocnum];' lines, on $INFRA/patched/lib, 'm{asc=x{bal=0},...,fold=n|f}' veex=1 np=2,3 -> 'ERROR: bdgraphCheck: invalid global communication gains', check=64; unmodified series: check=0."
+where = "src/libscotch/bdgraph_bipart_ml.c:614 and :659"
+patched = "green"
+to_fix = "Received part-0 vertices (sub-arrays 0 and 2) are not added to finecommlocgainextn in bdgraphBipartMlUncoarsen; second half of series patch G22 0006."
+notes = "Not observable on pristine 7.0.18 itself: the same probes abort earlier at bdgraph_bipart_ml.c:150 (DMO-19). The isolation is on a derived build (series with the two lines removed), which is stronger than the record's 'partly-run'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

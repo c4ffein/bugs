@@ -33,6 +33,22 @@ rel = "related"
 to = "scotch-bld-20"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g30-7"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "ran"
+verdict = "present"
+evidence = "Copy of $INFRA/asan, src/check: 'make CC=gcc CCD=gcc FC=gfortran SCOTCHLIBS=\"-lscotch -lscotcherr\" check_scotch_mesh_build_f' with leak detection on -> 'ERROR: LeakSanitizer: detected memory leaks' (frames in MAIN__), 'SUMMARY: AddressSanitizer: 144 byte(s) leaked in 2 allocation(s).', make rc=2."
+where = "src/check/test_scotch_mesh_build_f.f90.in:78-79 (allocate) to :102 (end program): no scotchfmeshexit, no deallocate"
+patched = "green"
+to_fix = "Call scotchfmeshexit and deallocate verttab/edgetab before the end of the test (patch 0014)."
+notes = "Same command in a copy of $INFRA/patched: rc=0, no sanitizer output. Running the target directly needs FC and SCOTCHLIBS on the command line (as the 'check' goal passes them), otherwise it fails to link with f77 and no -lscotch. Test-program leak only."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

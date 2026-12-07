@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-12-ecosystem-tests#F2 — invalid pointer arithm
 kind = "kit"
 path = "witnesses/scotch/G26-metis-dual-esmumps/CLI-05"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-05"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G26-metis-dual-esmumps"
+method = "ran"
+verdict = "present"
+evidence = "kit CLI-05/pm_firstpass.c on $INFRA/asan: mode 0 -> UBSan `metis_graph_part_dual.c:219:11 applying non-zero offset to null pointer` then ASan SEGV in _SCOTCH_METIS_OutputVol metis_graph_part.c:171; modes 2,3 -> ASan stack-buffer-overflow in SCOTCH_graphBuild library_graph.c:262 called from metis_graph_part_dual.c:206; same on asan64 (pm_firstpass64.c modes 0,2)"
+where = "src/libscotchmetis/metis_graph_part_dual.c:206 (vwgt passed without the vwgt==ne null test, SCOTCH_graphBuild result ignored), :219 (NULL vsize rebased); metis_graph_part.c:171"
+patched = "green"
+to_fix = "upstream still lacks the Fortran null-array test for vwgt (and vsize) in METIS_PartMeshDual and ignores SCOTCH_graphBuild's return; series 0001+0002"
+notes = "Line numbers moved by -3/-1 versus the kit README (222->219, 172->171). Mode 1 (vsize NULL, base 0) returns ret=1 on pristine: only base 1 crashes for the vsize half. Patched: modes 0-3 print ret=1 objval 20/20/10/10, no sanitizer report."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

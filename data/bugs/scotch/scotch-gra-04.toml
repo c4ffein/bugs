@@ -33,6 +33,22 @@ ref = "pyscotch-7.0.17-review#GRA-04"
 kind = "kit"
 path = "witnesses/scotch/G14-graph-loaders/GRA-04"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-04"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G14-graph-loaders"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/GRA-04: $INFRA/asan/bin/gtst neglbl.grf -> ASan heap-buffer-overflow READ in graphLoad2 graph_io.c:305 (4 bytes after a 24-byte region). graph_io.c:193 reads the label with no sign check; edge ends are checked (edgeval < 0, :247)."
+where = "src/libscotch/graph_io.c:193-198 (label read, no sign check), 298 (vlblmax + 1), 305 (indxtab[vlbltax[vertnum]])"
+patched = "green"
+to_fix = "Reject negative vertex labels (and labels == GNUMMAX) at read in graphLoad; series patches 0005/0010 do it (patched: 'graphLoad: bad input (3)')."
+notes = "On asan64 the same file is not caught by ASan: gtst prints 'graphLoad2: duplicate vertex label' (the stray read lands in mapped heap), so the 32-bit tree is the one that shows it. dgraph_io_load.c and mesh_io.c twins not rechecked here."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

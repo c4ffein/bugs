@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#CLI-07"
 kind = "kit"
 path = "witnesses/scotch/G25-metis-graph-part/CLI-07"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-07"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G25-metis-graph-part"
+method = "ran"
+verdict = "present"
+evidence = "kit-asan/CLI-07/cli07 on $INFRA/asan: 'imbalance on constraint 0 (max load/target): 1.2451 (requested <= 1.03)', part 0 target 0.10 got 0.0777; mpirun -np 1 pcli07: part 1 target0=0.20 constraint0=0.4558 (follows unstrided tpwgts 0.50). Source metis_graph_part.c:287 passes vwgt unstrided to SCOTCH_graphBuild; parmetis_dgraph_part.c:130 'ncon /* Not used */', :156 floatToInt (*nparts, tpwgts, ...)"
+where = "src/libscotchmetis/metis_graph_part.c:287; src/libscotchmetis/parmetis_dgraph_part.c:130,133,156,169"
+patched = "green"
+to_fix = "for ncon > 1 gather constraint 0 of vwgt (stride ncon) and of tpwgts, in MeTiS V5 and ParMETIS V3 wrappers, or reject ncon > 1; series patch 0003."
+notes = "Exact figure differs from README (1.2145 recorded for 7.0.17, 1.2451 now); same defect. Patched: cli07 imbalance 1.0029, pcli07 constraint0 .0988/.1947/.3033/.4032."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G10-5"
 to = "scotch-ps-sep-2"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g10-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 vmesh_separate_fm.c:370 and :128 size the save array `hashmax * sizeof (VmeshSeparateFmSave)` while element and node tables each hold up to hashmax entries; unchanged."
+where = "src/libscotch/vmesh_separate_fm.c:370, :128"
+patched = "not-run"
+to_fix = "Size the save array to 2 * hashmax (series patch 0008). In pristine it is shielded by the `hashmax *= 4` over-allocation and by the exit(1) in the resize, so it only matters once PS-SEP-2 is fixed."
+notes = "Overflow only observable with the resize completed and a debug object; not rebuilt in this round."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#API-24"
 kind = "kit"
 path = "witnesses/scotch/G17-fortran-wrappers/API-24"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-24"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "ran"
+verdict = "present"
+evidence = "mpif90 kit/API-24/missing_f.f90 against $INFRA/asan and asan64: 13 'undefined reference' (scotchfarchbuild0_, archbuild2_, archltleaf_, dgraphfree_, dgraphgrow_, dmapsizeof_, dmeshfree_, dordersizeof_, graphorderload_, mapsizeof_, meshstat_, ordersizeof_, stratsizeof_); fortran_audit.py on v7.0.18: 17 NOWRAP (13 + 4 misspelled synopsis names)"
+where = "doc/src/scotch/s_l.tex:1959,2032,2178,5222,6007,6526,7490,7533; doc/src/ptscotch/p_l.tex:2075,2142,4128,4678,4721 (synopses with no *_f.c wrapper)"
+patched = "green"
+to_fix = "upstream must add the 13 wrappers (our 0001 + 0004, the latter needing SCOTCH_archLtleaf declared in library.h) or drop the 13 synopses; the 4 misspelled synopsis names (scotchfarchcmplt, scotchfarchdomwght, scotchfgraphdorderexit, scotchfgraphdordersavemap) plus metis_nodwend/metis_metistodual need our 0003"
+notes = "On $INFRA/patched: missing_f links (0 undefined), seq_f prints 'seq_f: OK' with MESHSTAT/SIZEOF lines identical to seq_c, par_f prints 'par_f: OK' (32-bit only; 64-bit patched tree not available here)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

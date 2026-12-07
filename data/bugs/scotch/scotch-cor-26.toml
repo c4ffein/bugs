@@ -32,6 +32,21 @@ path = "witnesses/scotch/G04-strategy-parser/COR-26"
 [residue]
 "7.0.18" = "Modulus by zero now an error, but INTVALMIN % -1 still traps; integer literals unchecked"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-26"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G04-strategy-parser"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "gmap bump.grf c4.tgt -M'r{sep=/(vert%0>1)?m;m}' on asan: 'ERROR: stratTestEval: invalid modulus by zero (2)', exit 1 (fixed). -M'r{sep=/((0-2147483647-1)%(0-1)>1)?m;m}': 'parser.c:439:63: runtime error: division of -2147483648 by -1 cannot be represented in type int' + ASan FPE; plain tree exits 136 (SIGFPE); asan64 same with -9223372036854775808. st 'r{sep=m{vert=99999999999999999999}}' -> ret=0 saved as vert=-1; 'vert=2147483648' and 'vert=1e30' -> ret=0 saved as vert=-2147483648."
+where = "src/libscotch/parser.c:439 (INTVALMIN % -1); src/libscotch/parser_ll.l:137,141,153 ((INT) atol / (INT) atof, no range check)"
+patched = "green"
+to_fix = "Guard the -1 divisor in the integer modulus, and range-check integer literals in the lexer; series patches 0006 and 0007 do both (patched: INT_MIN % -1 runs to exit 0, out-of-range literals give 'value out of range', ret=1)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

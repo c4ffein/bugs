@@ -8,7 +8,7 @@ kind = "api"
 severity = "medium"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "confirmed"
 notes = "DGRAPHORDERSAVE and DGRAPHMAPVIEW accept *fileptr == -1; the three siblings do not."
 
 [[source]]
@@ -16,12 +16,33 @@ ref = "pyscotch-static-analysis-02-library-interface-par#F8 (medium) — Fortran
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-02-library-interface-par#F8 (medium) — Fortran \"no stream\" sentinel missing from SaveMap/SaveTree/"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-leads-b/t/fsh.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-fortran-save-shims-no-null-stream"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-b"
+method = "ran"
+verdict = "present"
+evidence = "hunts/.cache/recheck/Z-leads-b/t/fsh.c, mpirun -np 2 on $INFRA/asan: with rank 1 passing fd -1, scotchfdgraphordersavemap_/savetree_/dgraphmapsave_ hang (timeout, rc 124) while scotchfdgraphordersave_ returns 0 on both ranks; with every rank passing a valid fd all return 1: 'dorderSaveTree2: should have only one root' / 'dmapSave: should have only one root'."
+where = "src/libscotch/library_dgraph_order_io_f.c:78,114; src/libscotch/library_dgraph_map_f.c:111"
+patched = "not-run"
+to_fix = "Add the `if (*fileptr == -1) stream = NULL; else {dup/fdopen}` branch that DGRAPHORDERSAVE (library_dgraph_order_f.c:111) and DGRAPHMAPVIEW already have to the three shims."
+notes = "With -1 the non-root rank fails dup() locally and returns 1 without entering the collective routine, so the root blocks: the symptom is a hang, not only an error return."
 
 [imported]
 

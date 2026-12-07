@@ -33,6 +33,26 @@ reason = "reviewed 2026-11-06: overlapping lines (library_dgraph_map_view.c:150-
 [presence]
 "7.0.18" = "present"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G16-library-seq-api/PS-API-7"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-api-7"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "ran"
+verdict = "present"
+evidence = "kit/PS-API-7/edgeless.c built with -fsanitize=address,undefined against $INFRA/asan, mpirun -np 1 and -np 2: 'M Processors 0/2(0)', 'M CommDilat=-nan (0)', 'M Cmlosum[0]=-nan', rc=0."
+where = "src/libscotch/library_dgraph_map_stat.c:134-153 (early return for edgeglbnbr == 0 sets cdstmax = 0, cmlosum = 0); library_dgraph_map_view.c:135 (division by edgeglbnbr / 2) and 150-153 (division by cmlosum)"
+patched = "green"
+to_fix = "SCOTCH_dgraphMapView should print nothing (like SCOTCH_graphMapView, library_graph_map_view.c:265-267) or guard the two divisions when the graph has no edges; series patch 0010."
+notes = "The record's title ('guarded implicitly by cdstmax') and its older not-a-bug tables contradict what runs: the guard fails precisely because the early-return path sets cdstmax to 0, not -1. kit run.sh as written fails on sanitizer trees ('ASan runtime does not come first'); the program must be linked with -fsanitize=address. Patched: no output, rc=0."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

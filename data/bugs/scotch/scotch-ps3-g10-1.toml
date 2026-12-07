@@ -21,6 +21,22 @@ ref = "pyscotch-7.0.18-new#PS3-G10-1"
 [presence]
 "7.0.18" = "present"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g10-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 vmesh_separate_fm.c:404-417 computes hnodnum for the current node, :439 may call vmeshSeparateFmResize (node table rebuilt), :456 re-computes only helmnum, and :468-479 then writes hnodtab[hnodnum] with the stale position."
+where = "src/libscotch/vmesh_separate_fm.c:404-479 (first resize call site at :439)"
+patched = "not-run"
+to_fix = "Re-compute hnodnum after the resize at the first call site (series patch 0009). Latent in pristine: the resize exits at :156 before returning (PS-SEP-2)."
+notes = "Record says 'ran' (debug build, internal error (4) on a 400x400 mesh); that needs the resize completed plus SCOTCH_DEBUG_VMESH2, not rebuilt here."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

@@ -22,6 +22,7 @@ ref = "pyscotch-questions#resolved: `dorderPerm` debug-mode early return / untyp
 "7.0.13" = "present"
 "7.0.14" = "partially-fixed"
 "7.0.16" = "partially-fixed"
+"7.0.18" = "fixed"
 
 [residue]
 "7.0.14" = "Fixed by 58c4248 (dorderDispose on leaf) and 274a952 (debug check folded into reduloctab). partially-fixed because follow-ups remain in 7.0.16: scotch-dmo-06, scotch-dmo-07, scotch-cli-09."
@@ -53,6 +54,21 @@ reason = "a follow-up QUESTIONS.md lists as remaining after the 7.0.14 fix"
 to = "scotch-cli-09"
 rel = "related"
 reason = "a follow-up QUESTIONS.md lists as remaining after the 7.0.14 fix"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dorderperm-leaf-cblk-debug-return"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "source-read"
+verdict = "fixed"
+evidence = "dorder_perm.c:106-113: the SCOTCH_DEBUG_DORDER2 check now sets reduloctab[1] = 1 and breaks instead of returning, and the error is reduced in the collective MPI_Allreduce at :128; hdgraph_order_nd.c:325-328: the leaf path calls dorderDispose (cblkptr) after hdgraphOrderSt."
+where = "src/libscotch/dorder_perm.c:97-135; src/libscotch/hdgraph_order_nd.c:320-329"
+patched = "no-patch"
+notes = "Not run (needs a SCOTCH_DEBUG_DORDER2 build). Both parts of the 7.0.14 fix are in 7.0.18. Later debug-only 'return (1)' sites in dorderPerm (:169-177, :194-208, :233-248) are still non-collective; the listed follow-ups (scotch-dmo-06, scotch-dmo-07, scotch-cli-09) are separate records and were not checked here."
 
 [imported]
 

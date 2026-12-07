@@ -33,6 +33,22 @@ rel = "related"
 to = "scotch-api-24"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g02-arch-tleaf-hcub-build-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "present"
+evidence = "grep -ci ltleaf v7.0.18/src/libscotch/library_arch_f.c -> 0; nm -D $INFRA/asan/lib/libscotch.so | grep -i archltleaf -> only SCOTCH_archLtleaf; doc/src/scotch/s_l.tex:2179 still documents 'scotchfarchltleaf ('."
+where = "src/libscotch/library_arch_f.c (ARCHTLEAF only); doc/src/scotch/s_l.tex:2179"
+patched = "green"
+to_fix = "Add the SCOTCH_FORTRAN (ARCHLTLEAF, archltleaf, ...) wrapper, or remove it from the manual."
+notes = "The worklist lists no patch for this bug, but $INFRA/patched/lib/libscotch.so exports scotchfarchltleaf / scotchfarchltleaf_ / SCOTCHFARCHLTLEAF, so some patch of the series adds it; the record's patch_files should name it."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

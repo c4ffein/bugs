@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-gra-09"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G11-mesh-struct-io/PS2-7"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g11-mesh-struct-io-7"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "kit PS2-7 ggeo bump_b1.grf bump_b1.xyz out.xyz. $INFRA/asan: 'load1=0 save=0', 'graphGeomLoadScot: bad input (1)', load2=1 (saved header dimension is 0: masked by GRA-09). $INFRA/patched (GRA-09 fixed): 'ERROR: graphGeomLoadScot: vertex geometry data not found (0)', load2=1; saved file starts at label 1. graph_io_scot.c:183-186 sets labl = vertnum from 0, save at :238-243 writes based vertnum; :192 prints a Gnum with '%d'."
+where = "src/libscotch/graph_io_scot.c:183-186,192,238-250"
+patched = "still-red"
+to_fix = "Make graphGeomLoadScot use based vertex numbers for unlabeled graphs (or save 0-based), and use GNUMSTRING in the error message; not in our series."
+notes = "On bare 7.0.18 the specific symptom is hidden behind GRA-09 (the round trip fails earlier for another reason); the defect itself is visible only once GRA-09 is fixed, plus the source read."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

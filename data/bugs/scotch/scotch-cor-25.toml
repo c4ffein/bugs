@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#COR-25"
 kind = "kit"
 path = "witnesses/scotch/G04-strategy-parser/COR-25"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-25"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G04-strategy-parser"
+method = "ran"
+verdict = "fixed"
+evidence = "st $'r{\\n\\n sep=m{asc=\\nb{x}}}' on asan: 'invalid method parameter name \"x\", line 4, column 2' (line number correct: x is on line 4)."
+where = "src/libscotch/parser.c:650-668 (parserLocationUpdate)"
+patched = "green"
+notes = "The column is still 0-based on lines after the first (x is the 3rd character; patched prints column 3): that residue is tracked as scotch-ps2-g04-strategy-parser-2, and the listed patch 0008 addresses that, not this bug."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

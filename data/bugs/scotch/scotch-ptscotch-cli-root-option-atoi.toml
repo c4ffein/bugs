@@ -8,7 +8,7 @@ kind = "other"
 severity = "low"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "not-a-bug"
 notes = "Misconfiguration only, not memory-unsafe."
 
 [[source]]
@@ -22,6 +22,17 @@ by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-12-ecosystem-tests#F-minor — unchecked atoi for the -r root-process option in the PT-Scotch CLIs"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-b"
+method = "ran"
+verdict = "not-a-bug"
+evidence = "dgord.c:239-243, dgscat.c:153-157, dggath.c:155-159 follow atoi with `if ((protglbnum < 0) || (protglbnum >= procglbnbr) || ((protglbnum == 0) && (argv[i][2] != '0'))) errorPrint (\"main: invalid root process number\")`. mpirun -np 2 on $INFRA/asan: -rabc, -r7 and -r-1 all give 'ERROR: main: invalid root process number', rc 1, for the three tools."
+where = "src/scotch/dgord.c:239-243; src/scotch/dgscat.c:153-157; src/scotch/dggath.c:155-159"
+patched = "not-run"
+notes = "The lead misread the code: the same range test is already in v7.0.11 (git show v7.0.11:src/scotch/dgord.c). Only residue: trailing garbage is accepted ('-r1x' is taken as 1, '-r0abc' as 0), which is harmless. Unrelated observation: `dgscat -r1x bump.grf /dev/null` on 2 processes then crashed with 'dgraph_io_save.c:121 null pointer passed as argument 1' and SIGSEGV; not investigated."
 
 [imported]
 

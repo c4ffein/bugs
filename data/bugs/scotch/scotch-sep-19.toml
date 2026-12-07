@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#SEP-19"
 kind = "kit"
 path = "witnesses/scotch/G08-bgraph-gg-gain/SEP-19"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-19"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G08-bgraph-gg-gain"
+method = "source-read"
+verdict = "fixed"
+evidence = "v7.0.18 bgraph_bipart_gg.c:437-443: 'o = 0;' is set before the #ifdef SCOTCH_DEBUG_BGRAPH2 block, which sets 'o = 1' when bgraphCheck() fails; nothing overwrites o before the fail: label."
+where = "src/libscotch/bgraph_bipart_gg.c:437-443 (fixed code)"
+patched = "no-patch"
+notes = "Kit needs two -DSCOTCH_DEBUG_ALL builds with an injected fault; not rebuilt, source read only (as in the record)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

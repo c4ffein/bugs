@@ -29,6 +29,26 @@ ref = "pyscotch-7.0.17-new#PS2-G26-2"
 to = "scotch-cli-10"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G26-metis-dual-esmumps/CLI-10"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g26-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G26-metis-dual-esmumps"
+method = "ran"
+verdict = "present"
+evidence = "CLI-10/es_fail on $INFRA/plain: FAILMALLOC_AT=12 -> `out of dynamic memory in yy_scan_bytes()` exit code 2; AT=13 -> yy_scan_buffer(); AT=14,15 -> yyensure_buffer_stack(), exit 2. grep YY_FATAL_ERROR in src/libscotch/parser_ll.l: no match"
+where = "src/libscotch/parser_ll.l (no YY_FATAL_ERROR override; options at :93-98), generated parser_ll.c"
+patched = "no-patch"
+to_fix = "upstream lexer still calls exit(2) from inside the library on allocation failure; needs a YY_FATAL_ERROR override that reports and unwinds (no patch in our series)"
+notes = "The record's method is source-read ('not re-swept'); it is now observed on 7.0.18, so the record can be upgraded to ran."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

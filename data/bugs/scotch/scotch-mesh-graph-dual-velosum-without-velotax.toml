@@ -8,7 +8,7 @@ kind = "wrong-result"
 severity = "medium"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "confirmed"
 notes = "\"TODO: not implemented\" for element loads; meshGraphNodal handles the analogous case correctly."
 
 [[source]]
@@ -16,12 +16,32 @@ ref = "pyscotch-static-analysis-09-meshes#6 meshGraphDual produces an inconsiste
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-09-meshes#6 meshGraphDual produces an inconsistent graph for element-weighted mesh"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-leads-b/t/msh.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-mesh-graph-dual-velosum-without-velotax"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-b"
+method = "ran"
+verdict = "present"
+evidence = "hunts/.cache/recheck/Z-leads-b/t/msh 2 on $INFRA/asan (element loads 3 and 5): meshCheck=0, SCOTCH_meshGraphDual=0, then SCOTCH_graphCheck on the dual: 'ERROR: graphCheck: invalid vertex load sum', returns 1; same mesh without element loads (msh 0) passes."
+where = "src/libscotch/mesh_graph.c:270-271"
+patched = "not-run"
+to_fix = "Either copy the element loads into velotax, or set velosum to velmnbr while velotax is NULL."
 
 [imported]
 

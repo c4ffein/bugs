@@ -41,6 +41,22 @@ path = "witnesses/scotch/G01-arch-sub-dist/COR-05"
 [residue]
 "7.0.18" = "Malformed dist files crash in the new archDistArchFree; flags not inherited"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-05"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G01-arch-sub-dist"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/COR-05/run.sh $INFRA/asan/lib: dist_ok/var/sub/subsub load+save+reload ret=0, clean; dist_bad ('dist 2 cmplt abc') -> 'member access within null pointer of type struct Arch' + SEGV in archFree arch.c:173 from archDistArchFree arch_dist.c:162. kit/new: dist_nonum same NULL deref; dist_subshort/dist_distbad -> 0xbebebebe inner Arch freed; 'dist 2 varcmplt' loads with var=0 (patched: var=1); 'dist 0 cmplt 4' accepted (patched: rejected)."
+where = "src/libscotch/arch_dist.c:161-164 (archDistArchFree: no NULL check on archptr->archptr); :101-110 (inner Arch not archInit()ed, archptr->archptr unset on failure, class flags such as ARCHVAR not inherited); :96 (crloval not range-checked)"
+patched = "green"
+to_fix = "Make archDistArchFree NULL-tolerant, archInit() the inner Arch (or set archptr->archptr = NULL before any failure), inherit the inner class flags, and decide whether crloval 0 is legal (series patch 0003)."
+notes = "Rejecting crloval 0 is a design choice of our patch, not an observed crash."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

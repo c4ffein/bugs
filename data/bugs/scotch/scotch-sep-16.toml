@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#SEP-16"
 kind = "kit"
 path = "witnesses/scotch/G11-mesh-struct-io/SEP-16"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-16"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "kit geoload m16u.msh m16u.xyz on $INFRA/asan: 'ERROR: meshGeomLoadScot: vertex geometry data not found (0)' (element label looked up). mesh_io_scot.c:169 'vlbltax[vnodnum + meshptr->baseval]' instead of vnodbas; geomptr->dimnnbr is never assigned in the loader (lines 88-193)."
+where = "src/libscotch/mesh_io_scot.c:169 (and no dimnnbr store)"
+patched = "green"
+to_fix = "Index node labels from vnodbas and store dimnnbr in meshGeomLoadScot; series patches G11 0008 and 0011."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

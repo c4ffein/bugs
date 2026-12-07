@@ -50,6 +50,22 @@ path = "witnesses/scotch/G22-bdgraph/DMO-03"
 [residue]
 "7.0.18" = "Sq method collective now, but still bases a NULL part array when allocation fails"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-03"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/common/scan.sh (fishim fault injection, np=3, failing rank 1, 'q{strat=f}') on $INFRA/plain baseval 0: nth=25 'bdgraphBipartSq: out of memory (1)' and nth=26 '(2)' -> ret=1 on all 3 ranks, exit=1, no hang/SIGSEGV. On $INFRA/asan baseval 1 nth=25: 'bdgraph_bipart_sq.c:195:27: runtime error: applying non-zero offset 18446744073709551615 to null pointer' + 'bdgraph.c:158:5: ... produced null pointer'."
+where = "src/libscotch/bdgraph_bipart_sq.c:191-195"
+patched = "green"
+to_fix = "Upstream still executes 'dgrfptr->partgsttax -= dgrfptr->s.baseval;' (sq.c:195) when the memAlloc at :191 returned NULL; series patch G22 0001 (else branch) removes it."
+notes = "Allocation indices differ from the old transcript (part array is #25 here, not #17). The ASan trees can be LD_PRELOADed with the shim on this machine (verify_asan_link_order=0), contrary to the kit README. Scan side effects seen on pristine: nth=0 SIGSEGV and nth=1,2 HANG after dgraphGatherAll2 OOM, nth=27 HANG after dgraphHaloSync2 OOM (other groups' files)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

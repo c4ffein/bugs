@@ -41,6 +41,22 @@ path = "witnesses/scotch/G16-library-seq-api/API-14"
 [residue]
 "7.0.18" = "Single-vertex components still count as distance one in part pseudo-diameters"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-14"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/API-14/diam_pristine on $INFRA/asan: the four connected cases ok (path4 one part min=3 max=3, bases 0 and 1), but 'path4 base0, {0,1,0,1} got min=2 expected 1 FAIL', 'path2 base0/base1 {0,1} got min=1 max=1 expected 0 FAIL'. gpart 9 bump_b100000.grf -vm now prints PartDiam min=44 max=55 (was 0/0/0)."
+where = "src/libscotch/library_graph_map_view.c:126,137 ('distmax = 0;' then 'connval = distmax ++;' for every component, including the first and single-vertex ones)"
+patched = "green"
+to_fix = "Every component adds 1 to the part pseudo-diameter, so a single-vertex part reports 1 and a part of k isolated vertices reports more than k-1; series patch 0001 (start distmax at -1) fixes it. The vertnnd bound, base>=vertnbr case and -1 OOM return are fixed upstream."
+notes = "diam_patched: all 7 cases ok. Expected values for disconnected parts rest on our convention (components linked by one edge); upstream has not stated one. With kit/PS2-G16-1/full.map (checkerboard, 8 singletons per part) pristine prints PartDiam 6, patched 7."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

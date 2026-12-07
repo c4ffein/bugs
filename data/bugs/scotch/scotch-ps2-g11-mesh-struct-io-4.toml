@@ -39,6 +39,22 @@ to = "scotch-sep-23"
 rel = "duplicate-of"
 reason = "PyScotch: 'Same defect as SEP-23'"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G11-mesh-struct-io/hmeshExit"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "kit hmeshExit/hexit on $INFRA/asan: 'AddressSanitizer: attempting free on address which was not malloc()-ed' in hmeshExit hmesh.c:76. hmesh.c:74 tests 'vehdtax != m.vendtax + (baseval - velmbas)'."
+where = "src/libscotch/hmesh.c:73-76"
+patched = "green"
+to_fix = "Fix the alias test in hmeshExit; series patch G11 0003."
+notes = "Closed as duplicate (of scotch-sep-23); code is as described."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

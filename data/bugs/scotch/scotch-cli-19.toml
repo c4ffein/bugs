@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#CLI-19"
 kind = "kit"
 path = "witnesses/scotch/G25-metis-graph-part/CLI-19"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-19"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G25-metis-graph-part"
+method = "ran"
+verdict = "present"
+evidence = "kit-asan/CLI-19/cli19 on $INFRA/asan: 'Kway OBJTYPE=VOL vsize=NULL : objval=80 | true cut=80 true volume(unit)=160' and 'Kway OBJTYPE=CUT vsize=set : objval=550 | true cut=103 true volume(vsize)=550' (Recursive likewise). Source metis_graph_part.c:556 'return ((vsize == NULL) ? _SCOTCH_METIS_PartGraph (... : _SCOTCH_METIS_PartGraph_Volume ('"
+where = "src/libscotchmetis/metis_graph_part.c:556-562, 591-597"
+patched = "green"
+to_fix = "choose cut vs volume from options[METIS_OPTION_OBJTYPE], not from vsize != NULL; series patch 0005."
+notes = "Patched: VOL/NULL objval=160 = true volume; CUT/vsize objval=80 = true cut."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

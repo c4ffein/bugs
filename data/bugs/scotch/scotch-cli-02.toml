@@ -43,6 +43,21 @@ to = "scotch-cli-03"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (metis_graph_part.c:589-589), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-02"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G25-metis-graph-part"
+method = "ran"
+verdict = "fixed"
+evidence = "kit-asan/CLI-02/cli02 on $INFRA/asan (and asan64): 'Recursive: ret=1 objval=80' rc=0, no sanitizer report; source metis_graph_part.c:589 'kbalval = (ubvec != NULL) ? (ubvec[0] - 1.0L) : 0.01L;'"
+where = "src/libscotchmetis/metis_graph_part.c:589 (fix site)"
+patched = "green"
+notes = "kit/build.sh README still says 'pristine = 7.0.17'; the crash text in CLI-02/README is the 7.0.17 behaviour."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

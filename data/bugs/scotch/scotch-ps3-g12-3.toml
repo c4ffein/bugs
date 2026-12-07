@@ -27,6 +27,22 @@ to = "scotch-ps3-g02-6"
 rel = "duplicate-of"
 reason = "same kgraphMapRbVfloBuild hash loop on out-of-range fixed parts, same patch (G02 0008)"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G12-overlap-kgraph-rb/NEW-invfix"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G12-overlap-kgraph-rb"
+method = "ran"
+verdict = "present"
+evidence = "NEW-invfix/invfix.c on asan: invfix 40 4 -> timeout (rc=124, no output); invfix 31 4 -> 'kgraphMapRbBgraph: invalid fixed part array' ... error return."
+where = "src/libscotch/kgraph_map_rb.c:270-290 (kgraphMapRbVfloBuild hash insertion loop, table sized :245-247)"
+patched = "green"
+to_fix = "Reject fixed part arrays with more distinct terminals than the table can hold in kgraphMapRbVfloBuild() (series patch G02 0008); tracked under scotch-ps3-g02-6."
+notes = "Closed as duplicate of scotch-ps3-g02-6; the described behaviour is still there. The record says the G12-patched build also hangs; the full-series tree returns 'kgraphMapRbVfloBuild: invalid fixed part array', ret=1 for both 40 4 and 31 4. The worklist lists no kit for this bug although kit NEW-invfix exists."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

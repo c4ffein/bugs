@@ -37,6 +37,21 @@ to = "scotch-cor-11"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (common_thread.c:667-688), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-10"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G06-threads-context"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "$INFRA/asan: kit/COR-09/spawn 0 -> 'spawn (0) returned 0', rc=0; SCOTCH_PTHREAD_NUMBER=0 gpart 4 bump.grf -> rc=0 (fixed). kit/COR-10/imp0 0 and imp0 -1 -> no output, timeout rc=124 (hang)."
+where = "src/libscotch/library_context.c (SCOTCH_contextThreadImport1: no check of thrdnbr < 1); fixed part at src/libscotch/common_thread.c:113-114"
+patched = "green"
+to_fix = "SCOTCH_contextThreadImport1() still accepts a thread number of 0 or less and the caller then hangs in Import2; series patch 0001 rejects it ('invalid number of threads', returned 1)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

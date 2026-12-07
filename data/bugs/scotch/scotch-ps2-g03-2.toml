@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G03-2"
 to = "scotch-cor-16"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g03-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G03-arch-mesh-deco-misc"
+method = "source-read"
+verdict = "present"
+evidence = "$INFRA/v7.0.18/src/libscotch/library_graph_map_view.c:473: 'commdist[(distval > 255) ? 255 : distval] += edloval;' (no low clamp). Tried to reach it: gmap+gmtst on a type-0 deco with distances 2e9 gives overflows at library_graph_map_view.c:475-476 (commdilat/commexpan sums) but no negative index, since distances between terminals stay positive."
+where = "src/libscotch/library_graph_map_view.c:473 (also unchecked sums at :475-476)"
+patched = "no-patch"
+to_fix = "Defensive only: clamp distval < 0 to 0 at line 473. No input reaching a negative distance was found in 7.0.18 (deco loader rejects distances < 1 / < 0)."
+notes = "Latent: the defective line is there but no trigger is known on 7.0.18; 'present' means the code, not an observed out-of-bounds write. The record's 'partly-run' still applies."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

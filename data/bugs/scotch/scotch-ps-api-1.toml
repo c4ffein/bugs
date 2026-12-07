@@ -38,6 +38,26 @@ ref = "pyscotch-static-analysis-01-library-interface-seq#5 SCOTCH_graphRemapView
 to = "scotch-api-16"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G16-library-seq-api/API-16"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-api-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "ran"
+verdict = "present"
+evidence = "kit/API-16/remap_pristine 1 on $INFRA/asan: 'ERROR: AddressSanitizer: stack-buffer-overflow ... READ of size 4 #0 graphMapView2 library_graph_map_view.c:486 #1 SCOTCH_graphRemapView library_graph_map_view.c:647', 0 bytes past 'parotab'."
+where = "src/libscotch/library_graph_map_view.c:272 ('parotax = lmaoptr->parttab;' never un-based) read at 486 and 491 with based vertnum"
+patched = "green"
+to_fix = "Base the old part array (parotax = lmaoptr->parttab - baseval), series patch 0002; any base-1 graph reads one cell past the user's old part array and compares shifted old parts."
+notes = "remap_patched 1: all four lines ok (MigrNbr=8, AvgMigrDist=7.000000), no sanitizer report. Base 0 is unaffected."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

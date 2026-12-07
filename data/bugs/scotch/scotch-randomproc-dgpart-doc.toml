@@ -18,6 +18,7 @@ ref = "pyscotch-static-analysis-10-distributed-core#F6 — dgraphCoarsen intenti
 
 [presence]
 "7.0.13" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch"
@@ -30,6 +31,18 @@ by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-10-distributed-core#F6 — dgraphCoarsen intentionally desynchronizes the PRNG across ranks aft"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-b"
+method = "source-read"
+verdict = "present"
+evidence = "doc/src/ptscotch/p_l.tex:4851-4883 (SCOTCH_randomProc) only says the instance number 'influences the random seed'; no word on per-rank calls or on reproducing dgpart/dgord (grep -i 'reproduc' in doc/src/ptscotch hits only p_p.tex:138). dgmap.c:181 and dgord.c:159 call SCOTCH_randomProc (proclocnum). common_integer.c:293-297 still says 'the random seed does not depend on process rank'."
+where = "doc/src/ptscotch/p_l.tex:4851-4883; src/libscotch/common_integer.c:293-297; src/scotch/dgmap.c:181, dgord.c:159"
+patched = "no-patch"
+to_fix = "Add a manual note that library users must call SCOTCH_randomProc(rank) on every process to reproduce the dgmap/dgpart/dgord tools; reword the common_integer.c comment (the seed is rank-independent, the stream is not: line 251 mixes procval in)."
+notes = "Recorded presence was for 7.0.13 only; unchanged in 7.0.18. dgpart is built from dgmap.c."
 
 [imported]
 

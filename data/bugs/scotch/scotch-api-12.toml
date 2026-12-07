@@ -42,6 +42,22 @@ ref = "pyscotch-static-analysis-01-library-interface-seq#10 SCOTCH_graphDump doe
 kind = "kit"
 path = "witnesses/scotch/G11-mesh-struct-io/API-12"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-12"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit bound 1 on $INFRA/asan: 'meshGraph=0' then 'underlying graph vertnbr=0 check=0' (graph built over the container); bound 0: SCOTCH_graphDump on a bound handle -> ASan stack-buffer-overflow READ in graphDumpArray graph_dump.c:164 and empty arrays printed. Source: library_mesh_graph.c:83,100 '(Graph *) grafptr', library_graph_dump.c:87, library_dmesh_dgraph.c:78 '(Dmesh *) meshptr, (Dgraph *) grafptr'."
+where = "src/libscotch/library_mesh_graph.c:83,100; library_graph_dump.c:87; library_dmesh_dgraph.c:78"
+patched = "green"
+to_fix = "Unwrap output graph handles in SCOTCH_meshGraph/meshGraphDual, the handle in SCOTCH_graphDump, and both handles in SCOTCH_dmeshDgraphDual; series patch G11 0005."
+notes = "SCOTCH_dmeshDgraphDual again not run under MPI, source-read only (it does not even unwrap the input dmesh). graphDump on a container is an out-of-bounds stack read under ASan, a stronger symptom than the 'empty arrays' in the kit README."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -32,6 +32,22 @@ path = "witnesses/scotch/G20-dgraph-io-dmesh/DGR-03"
 [residue]
 "7.0.18" = "Distributed loaders: header errors now broadcast; element values still unvalidated"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-03"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G20-dgraph-io-dmesh"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit dgload on $INFRA/asan: badprop/negprop/short np1+np2 -> 'dgraphLoadCent: bad input (1)', rc=1 on every rank, no ASan (header error broadcast and snprintf fixed). Still red: negvert.grf np1 -> ASan allocation-size-too-big, np2 -> HANG (exit 124 at 25 s); negedge.grf np1 -> allocation-size-too-big, np2 -> rc=0 check=0 (accepted); badend.grf -> load rc=0, only dgraphCheck catches 'arc data do not match'."
+where = "src/libscotch/dgraph_io_load.c:220-229 (Cent header: only property range checked), 688-695 (Dist header: same), per-vertex/edge reads of both loaders"
+patched = "green"
+to_fix = "Reject negative vertex/edge counts in both loader headers (patch 0001) and validate labels, degrees and arc ends while reading (patch 0002)."
+notes = "Residue wording of the record is accurate. dgraphLoadDist not exercised by the kit files here (source read only for the Dist header)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#SEP-23"
 kind = "kit"
 path = "witnesses/scotch/G11-mesh-struct-io/SEP-23"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-23"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "kit base on $INFRA/asan: ASan global-buffer-overflow READ in meshCheck mesh_check.c:199 right after meshBase (m, 0). mesh.c meshBase shifts verttax, vendtax, vlbltax only (no velotax/vnlotax); hmesh.c:108-112 loops on the new velmbas..velmnnd over the not-yet-shifted vehdtax and adjusts it even when it aliases vendtax."
+where = "src/libscotch/mesh.c:148-185; hmesh.c:92-115"
+patched = "green"
+to_fix = "Shift velotax/vnlotax in meshBase and fix the hmeshBase loop/alias handling; series patches G11 0002 and 0003."
+notes = "On pristine the kit aborts at the first meshBase step, so the hmeshBase half was confirmed by source read only; patched run passes all steps (check=0)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

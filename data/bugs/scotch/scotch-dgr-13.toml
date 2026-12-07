@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#DGR-13"
 kind = "kit"
 path = "witnesses/scotch/G21-dgraph-band-coarsen/DGR-13"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-13"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G21-dgraph-band-coarsen"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh $INFRA/plain/lib bin_plain/g21fi (fishim.so fault injection on rank 1) 2 1 0 22 -- coarsen ring 0 8 0: nth=7..11 HANG 'dgraphMatchSyncColl: out of memory', nth=12 HANG 'dgraphCoarsenBuild: out of memory (1)', nth=14..17 HANG 'out of memory (2)', nth=18..22 HANG 'dgraphCoarsenBuildThr: out of memory'; only nth=6 (dgraphMatchInit) gives rc=2 on both ranks."
+where = "src/libscotch/dgraph_match_sync_coll.c:121-124; src/libscotch/dgraph_coarsen.c:883-886, 1090-1101 (#ifdef SCOTCH_DEBUG_DGRAPH1 agreement), 1251-1266"
+patched = "green"
+to_fix = "Upstream untouched; our 0007 and 0008 make every one of these failures return 2 on all ranks."
+notes = "On patched one hang remains in this scan (nth=7, 'dgraphHaloSync2: out of memory', G20's file), as the record says. Allocation indices are one higher than in the old transcript."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

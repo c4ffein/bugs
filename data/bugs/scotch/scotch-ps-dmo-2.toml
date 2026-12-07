@@ -39,6 +39,22 @@ to = "scotch-ps2-g04-strategy-parser-3"
 rel = "covered-by"
 reason = "PS-DMO-2's hdgraph_order_st.c:81 default table is one of the three tables PS2-G04-strategy-parser-3 covers, same patch (G04 0009)"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-dmo-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G05-strategy-tables-api"
+method = "ran"
+verdict = "present"
+evidence = "`mpirun -np 3 $INFRA/asan/bin/dgord m16x16.grf /dev/null -o'n{sep=d{pass=3},ole=s,ose=s}'` -> 'WARNING: stratParserParse: strategy parameter \"osq\" of method \"n\" not set', then 'hgraph_order_st.c:276:18: runtime error: member access within null pointer of type const struct Strat' (via hdgraphOrderSq2 hdgraph_order_sq.c:124 <- hdgraphOrderNd2 hdgraph_order_nd.c:421) and ASan SEGV on the 3 ranks, rc=1. hdgraph_order_st.c:81 still has three &stratdummy for the four Strat* fields of HdgraphOrderNdParam (hdgraph_order_nd.h:60-63)."
+where = "src/libscotch/hdgraph_order_st.c:81 (default table); crash at src/libscotch/hgraph_order_st.c:276"
+patched = "green"
+to_fix = "Add the fourth &stratdummy (ordstratseq) to hdgraphorderstdefaultnd; series patch G04 0009."
+notes = "Patched: rc=0, no warning. The record's independent review marks it duplicate_of PS2-G04-strategy-parser-3; the defect itself is as described."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

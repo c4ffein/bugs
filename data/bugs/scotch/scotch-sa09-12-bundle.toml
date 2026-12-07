@@ -43,6 +43,18 @@ date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-09-meshes#12 Smaller items — LOW"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-b"
+method = "source-read"
+verdict = "present"
+evidence = "mesh.c meshBase(): shifts verttax, vendtax, edgetax, and 'if (vnumtax != NULL) vnumtax -= baseadj; if (vlbltax != NULL) vlbltax -= baseadj;' but never touches velotax or vnlotax (fields at mesh.h:119-120), so load arrays keep the old base."
+where = "src/libscotch/mesh.c meshBase(), the vnumtax/vlbltax block before 'meshptr->baseval = baseval'"
+patched = "not-run"
+to_fix = "Rebase velotax and vnlotax in meshBase like vnumtax and vlbltax."
+notes = "Bundle, quick look at the main (first) item only, which is scotch-sep-23; the six other small items are separate records (scotch-sep-22, scotch-ps2-g10-2, scotch-sep-16, scotch-ps-sep-2, scotch-hmesh-order-gp-queue-leak, scotch-mesh-io-negative-edgenbr) and were not re-checked here."
+
 [imported]
 
 [imported.pyscotch-static-analysis-09-meshes]

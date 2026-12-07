@@ -37,6 +37,22 @@ to = "scotch-ps3-g12-2"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (kgraph_map_rb.c:469-472), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-23"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G12-overlap-kgraph-rb"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "asan: gra23 100 -> 'ERROR: mapBuild3: invalid part array' ret=1; gra23b 100 -> 'ERROR: kgraphMapRbVfloMerge: invalid part array' ret=1; valid inputs (3) -> ret=0. With detect_leaks=1, gra23b 100 -> 'Direct leak of 72 byte(s)' kgraphMapRbVfloMerge kgraph_map_rb.c:417 <- kgraphMapRb :176. kgraph_map_rb.c:354-359 still checks archDomTerm only under SCOTCH_DEBUG_KGRAPH2."
+where = "src/libscotch/kgraph_map_rb.c:469-472 (error return leaks hashtab allocated :417; same at :464-467); :354-359 (VfloSplit, debug-only check)"
+patched = "green"
+to_fix = "Free the hash table on the error returns of kgraphMapRbVfloMerge() (series patch G12 0004); the VfloSplit archDomTerm() result is still unchecked in release builds."
+notes = "Both pristine and patched also show LeakSanitizer frames from yyparse <- stratInit <- SCOTCH_stratGraphMapBuild <- graphMapCompute2 library_graph_map.c:218 (3120 bytes) on these failing runs: the default strategy built inside graphMapCompute2 is not freed when the computation fails. Not part of this record and not investigated further; 'green' here means the Merge frame is gone on patched."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

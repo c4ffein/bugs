@@ -25,6 +25,26 @@ ref = "pyscotch-7.0.18-new#PS3-G03-2"
 to = "scotch-cor-20"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G03-arch-mesh-deco-misc/COR-20"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g03-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G03-arch-mesh-deco-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit/COR-20/run18.sh (with input copied as 'h'): pristine asan and plain 'dummysizes h o < /dev/null' -> rc=0, 'o NOT created', 0 lines on stdout; patched -> 'o created, 384 lines'. Source dummysizes.c:231-232: \"(nameptr[0] != '-') && (nameptr[1] != '\\0')\"."
+where = "src/libscotch/dummysizes.c:231-232"
+patched = "green"
+to_fix = "Restore '||' so only the exact name \"-\" means a standard stream; series patch 0003."
+notes = "Same '&&' also makes any name starting with '-' a standard stream, but such names are parsed as options first."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

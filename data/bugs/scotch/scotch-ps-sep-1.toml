@@ -33,6 +33,22 @@ path = "witnesses/scotch/G11-mesh-struct-io/PS-SEP-1"
 to = "scotch-sep-16"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-sep-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan/bin/mtst kit/PS-SEP-1/m16_lbl.msh: 'AddressSanitizer: attempting free on address which was not malloc()-ed' in meshFree mesh.c:132 <- meshExit <- mtst.c:167. mesh.h:66,68 both MESHFREEOTHR and MESHVERTGROUP are 0x0010."
+where = "src/libscotch/mesh.h:66-68; mesh.c:130-132; mesh_io.c:147"
+patched = "green"
+to_fix = "Give MESHVERTGROUP its own flag bit; series patch G11 0001."
+notes = "On $INFRA/patched the kit file m16_lbl.msh is now rejected ('graphLoad2: duplicate vertex label', new label semantics of patch 0011), so it no longer shows the fix; patched mtst on patched/src/check/data/small2_lbl.msh prints statistics cleanly, and pristine mtst on that same file gives the same bad free. The kit should switch to small2_lbl.msh."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

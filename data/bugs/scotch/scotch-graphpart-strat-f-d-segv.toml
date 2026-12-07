@@ -39,6 +39,22 @@ to = "scotch-gra-19"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06 (hegel-c's PyScotch handoff): same function (kgraphCost), different defect; GRA-19 is the dead isolated-anchor block, this one the unset mapping dereferenced after the f / d strategies"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-graphpart-strat-f-d-segv"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-hegel"
+method = "ran"
+verdict = "present"
+evidence = "bin-asan/part f 1 1: 'kgraph_cost.c:104:13: runtime error: load of null pointer of type Anum' then ASan SEGV, via kgraphMapFm (kgraph_map_fm.c:1020); bin-asan/part d 1 1: 'kgraph_map_df.c:246:39 load of null pointer' in kgraphMapDfLoop then SEGV; $INFRA/plain: both exit 139 (SIGSEGV)."
+where = "src/libscotch/kgraph_cost.c:104, kgraph_map_df.c:246; root in library_graph_map.c graphMapCompute2() (part array not allocated before the strategy runs)"
+patched = "green"
+to_fix = "Allocate and initialise the mapping part array in graphMapCompute2() before running the strategy (series patch 0033), or reject refinement-first strategies."
+notes = "On $INFRA/patched 'f' and 'd' return rc=0 with every vertex in part 0 (6 vertices, 2 parts -> '0 0 0 0 0 0'): no crash, but a refinement-only strategy silently yields the trivial mapping."
+
 [imported]
 
 [imported.hegel-c-findings]

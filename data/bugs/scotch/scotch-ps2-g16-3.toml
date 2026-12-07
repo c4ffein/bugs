@@ -29,6 +29,26 @@ ref = "pyscotch-7.0.17-new#PS2-G16-3"
 to = "scotch-api-18"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G16-library-seq-api/API-18"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g16-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "ran"
+verdict = "present"
+evidence = "mpirun -np 1 kit/API-18/dview_pristine m4x4_b1_ev.grf k4.tgt on $INFRA/asan: sequential 'M Processors 4/4 (1)' / 'M CommLoad[0]=0.644068', distributed 'M Processors 4/4(1)' / 'M Cmlosum[0]=0.644068'."
+where = "src/libscotch/library_dgraph_map_view.c:116 ('\"(%g)\\n\"' without space), 151 ('Cmlosum[')"
+patched = "green"
+to_fix = "Cosmetic: add the space and rename the label to CommLoad so gmap -v and dgmap -v outputs compare line for line; series patch 0007 (changes a label scripts may grep for)."
+notes = "Patched run: both views print 'Processors 4/4 (1)' and 'CommLoad[...]'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#CLI-23"
 kind = "kit"
 path = "witnesses/scotch/G15-order-io-seq-misc/CLI-23"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-23"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit/runall.sh pristine ($INFRA/asan): oio 0 -> ASan heap-buffer-overflow WRITE in _ESMUMPSorderLoad order_io.c:123; oio 1 (cblknbr=-1) -> SEGV at order_io.c:123; oio 2/3 -> 'load ret=0' (only orderCheck rejects); oio 4 -> heap-buffer-overflow READ in _ESMUMPSorderSave order_io.c:176."
+where = "src/esmumps/order_io.c:120-123 (load, unvalidated permtab/cblknbr), :172-176 (save, vertnbr==0 and status o overwritten)"
+patched = "green"
+to_fix = "esMUMPS orderLoad() must validate cblknbr/rangtab/permutation values and orderSave() must handle vertnbr==0 and keep the write status; series patch 0002 does it."
+notes = "Mode 6 (lost write status) not run by runall.sh; the overwrite of o at order_io.c:176 was only read in source."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

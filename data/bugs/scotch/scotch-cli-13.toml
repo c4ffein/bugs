@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#CLI-13"
 kind = "kit"
 path = "witnesses/scotch/G27-seq-tools/CLI-13"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-13"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "ran"
+verdict = "present"
+evidence = "kit/run_all.sh $INFRA/asan (also asan64, patched): atst c8.tgt / c1.tgt / amk_m2 4 4 -> 'Distance min=-1' for all three on 32-bit; asan64: min=1 / min=9223372036854775807 (single terminal) / min=1."
+where = "src/scotch/atst.c:161"
+patched = "green"
+to_fix = "initialise distmin properly and handle the single-terminal case (series 0006)"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

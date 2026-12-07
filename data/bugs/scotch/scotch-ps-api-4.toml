@@ -38,6 +38,22 @@ to = "scotch-ps3-g02-2"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (library_arch.c:557-588), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-api-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "present"
+evidence = "FAILMALLOC=n LD_PRELOAD=failmalloc.so archbuild_plain 9 on $INFRA/plain: n=1 -> 'SCOTCH_archTleaf: out of memory' r=1 exit ok; n=2 -> 'SCOTCH_archLtleaf: out of memory' r=1 exit ok (no crash). Source: library_arch.c:614 sets class 'ltleaf', 616-618 return 1 with sizetab still allocated and no cleanup."
+where = "src/libscotch/library_arch.c:557-564 (class set before the allocation), 614-619 (ltleaf OOM return keeps the tree part)"
+patched = "not-run"
+to_fix = "On a failed permtab allocation SCOTCH_archLtleaf should free the tree part (or the doc should say the caller must call SCOTCH_archExit); series 0004."
+notes = "Only the no-crash behaviour was observed; the leak itself was not measured (it needs a caller that skips SCOTCH_archExit) and rests on the source read. Low severity. Patched tree is ASan-only, so malloc injection was not run on it."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

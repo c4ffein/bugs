@@ -13,5 +13,26 @@ notes = "Bundles two defects: the doc gap (main) and the missing NULL check in S
 [presence]
 "7.0.11" = "present"
 "7.0.16" = "present"
+"7.0.18" = "present"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-b/t.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-stratfree-undocumented"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-b"
+method = "ran"
+verdict = "present"
+evidence = "grep -rl stratFree $INFRA/v7.0.18 -> src/libscotch/library_parser.c, library_parser_f.c, module.h, library.h only; doc/src/scotch/s_l.tex documents stratExit (6429), stratSave (6481) but not stratFree. ./t save: SCOTCH_stratSave on a freshly initialised strategy -> ASan SEGV parser.c:195."
+where = "src/libscotch/library_parser.c:113-121; doc/src/scotch/s_l.tex strategy section (around 6429-6520)"
+patched = "still-red"
+to_fix = "Add a SCOTCH_stratFree entry to the user manual."
+notes = "The doc gap was settled by source read, the stratSave side defect by a run (it is also the separate record scotch-stratsave-null-strategy). 'patched' refers to the stratSave run."
 
 [imported]

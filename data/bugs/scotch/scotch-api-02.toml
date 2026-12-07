@@ -60,6 +60,22 @@ ref = "pyscotch-static-analysis-01-library-interface-seq#14 SCOTCH_contextOption
 kind = "kit"
 path = "witnesses/scotch/G06-threads-context/API-02"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-02"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G06-threads-context"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/API-02/opt on $INFRA/asan: 'SetNum (7, 1) = 1' (invalid option name), 'Parse (\"x\") = 1', SetNum(DETERMINISTIC,1) -> deterministic=1 fixedseed=1: dispatch on option number is fixed. grep CONTEXTOPTIONNUMRANDOMFIXEDSEED in v7.0.18/src: only context.c:104-105, library_context.c:307,315,337,338, context.h:61; nothing reads the value back."
+where = "src/libscotch/library_context.c:306-323 (setter, fixed); residue: src/libscotch/common_integer.c:309-313 (seed chosen at compile time only)"
+patched = "still-red"
+to_fix = "The fixed-seed option the setter stores is never consumed (see scotch-ps2-g06-1); no patch of our series adds a consumer (patch 0005 only adds the Fortran interface and manual entry of SCOTCH_contextOptionParse)."
+notes = "Kit output is identical on pristine and patched; 'patched: still-red' refers to the residue, the part the kit prints is green on both."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

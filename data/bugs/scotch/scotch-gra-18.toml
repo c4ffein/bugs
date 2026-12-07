@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#GRA-18"
 kind = "kit"
 path = "witnesses/scotch/G13-kgraph-fm-df-bd/GRA-18"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-18"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G13-kgraph-fm-df-bd"
+method = "ran"
+verdict = "present"
+evidence = "kit gra18 on $INFRA/asan: pass=1 changed=0; pass=21..25 changed=1,1,2,7,8; on $INFRA/patched: 1,2,7,8,8 (pristine lags exactly one pass). Source kgraph_map_df.c:525-527 swaps difntax/difotax, then :539 `parttax[vertnum] = difntax[vertnum].partval;` reads the stale array."
+where = "src/libscotch/kgraph_map_df.c:539"
+patched = "green"
+to_fix = "Final copy must read difotax (the array written by the last pass after the swap); series patch 0080 (group 0004)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

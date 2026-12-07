@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G22-6"
 to = "scotch-dmo-10"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g22-6"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "source-read"
+verdict = "present"
+evidence = "grep over v7.0.18/src: check/test_arch_deco.c:192 'if (distval != abs (termnum - termend))', check/test_scotch_arch_build.c:354 'if (abs (darcptr->labltab[domnnum] - darcptr->labltab[domnnum - 1]) != 1)', scotch/amk_m2.h:105 '#define C_domnDist(x0,y0,x1,y1) (abs ((x0) - (x1)) + abs ((y0) - (y1)))'."
+where = "src/check/test_arch_deco.c:192; src/check/test_scotch_arch_build.c:354; src/scotch/amk_m2.h:105"
+patched = "no-patch"
+to_fix = "Three int-width abs() calls on Anum values remain outside libscotch (harmless with 32-bit Gnum; truncating only for huge 64-bit values). No patch in the series."
+notes = "No other abs() call in src (the three exact sites of the record)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

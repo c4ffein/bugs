@@ -33,6 +33,22 @@ ref = "pyscotch-7.0.17-review#COR-19"
 kind = "kit"
 path = "witnesses/scotch/G02-arch-tleaf-hcub-build/COR-19"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-19"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "run18.sh $INFRA/asan64: 'hcub 31' -> load ret=0 size=-2147483648, UBSan 'left shift of 1 by 31 places cannot be represented in type int'; 'hcub 40' -> size=256; 'hcub 62' -> size=1073741824; 'hcub 63' rejected. 32-bit asan: hcub 30 loads, 31..63 rejected (fixed there)."
+where = "src/libscotch/arch_hcub.c:158, 242, 261 ('1 << dimncur' on int) with the bound at 104-106 sized for Anum"
+patched = "not-run"
+to_fix = "Use '(Anum) 1 <<' in arch_hcub.c (and the same in SCOTCH_archHcub users); series 0006 does it."
+notes = "$INFRA/patched is 32-bit only, so the 64-bit residue could not be run there; its arch_hcub.c:158/242/261/380 read '(Anum) 1 << ...'. No 64-bit patched tree was built for this re-check."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

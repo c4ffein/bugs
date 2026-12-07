@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-cor-24"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G06-threads-context/g063.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g06-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G06-threads-context"
+method = "ran"
+verdict = "present"
+evidence = "g063.c (SCOTCH_contextThreadSpawn (ctx, 0 or -1, coretab) with a 1-entry heap coretab) on $INFRA/asan: 'AddressSanitizer: heap-buffer-overflow READ of size 4 ... _SCOTCHthreadContextInit common_thread.c:141', 0 bytes after the 4-byte region; same on $INFRA/patched."
+where = "src/libscotch/common_thread.c:113-114 (thrdnbr <= 0 -> corenbr) with :141 and :153 (coretab[thrdnum])"
+patched = "no-patch"
+to_fix = "With an automatic thread count (thrdnbr <= 0) and a non-NULL coretab, corenbr entries of coretab are read, while s_l.tex:8219-8220 documents 'an array of thrdnbr integer values'; needs either ignoring coretab in that case or a manual note. Not in the series."
+notes = "Record method was source-read; now observed with a new test, g063.c in the group directory. The caller cannot size the table (the automatic count is not known before the call)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

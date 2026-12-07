@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#CLI-01"
 kind = "kit"
 path = "witnesses/scotch/G05-strategy-tables-api/CLI-01"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-01"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G05-strategy-tables-api"
+method = "ran"
+verdict = "present"
+evidence = "`mpirun -np 3 $INFRA/asan/bin/dgpart 9 bump.grf /dev/null -Cd -m'r{sep=q{strat=f}}' -vs` -> rc=0 and the printed strategy is the default one ('S Strat=r{sep=m{asc=b{width=3,bnd=(d{pass=40,...'), not the user's. Source: dgmap.c:262 parses -m, then :391-394 call SCOTCH_stratDgraph{Cluster,Map}Build unconditionally, and SCOTCH_stratDgraphMap (library_dgraph_map.c:270) frees an already-set strategy."
+where = "src/scotch/dgmap.c:388-394"
+patched = "green"
+to_fix = "Upstream unchanged: dgmap/dgpart always rebuild the default strategy over the user's -m. Series patch G05 0004 fixes it."
+notes = "Patched prints 'S Strat=r{sep=q{strat=f{move=80,pass=-1,bal=0.01,type=b}},seq=,bal=0.05}' and exits 0. The kit README's expected patched outcome (SIGSEGV in dmapping_io.c) is stale: with the whole series the NULL-parttab crash is fixed too, so use -vs to tell the two builds apart."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

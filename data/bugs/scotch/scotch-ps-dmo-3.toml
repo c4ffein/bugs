@@ -31,6 +31,22 @@ to = "scotch-gra-16"
 rel = "duplicate-of"
 reason = "the int 1 << 31 in common.h's bit-set macros; GRA-16: 'G22 records the same remainder as PS-DMO-3'; same patch (G13 0001)"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G22-bdgraph/DMO-09"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "ran"
+verdict = "present"
+evidence = "DMO-09 probes on $INFRA/asan: 38 lines such as 'bdgraph_bipart_ex.c:382:5: runtime error: left shift of 1 by 31 places cannot be represented in type 'int'' (also :385, :411, :457); common.h:321 '#define flagSet(a,n) (a)[...] |= (1 << ((n) & ((sizeof (int) << 3) - 1)))'."
+where = "src/libscotch/common.h:319-321 (used at bdgraph_bipart_ex.c:382, 385, 411, 457)"
+patched = "green"
+to_fix = "flagSet still shifts a signed 1 by up to 31; the G13 patch (1U and unsigned int in common.h) is in the series and removes all reports."
+notes = "Closed as duplicate (of the G13 record); the code is as described. Same probes on $INFRA/patched: 0 'left shift' lines. The bdgraph_bipart_bd.c sites were not exercised in this run."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

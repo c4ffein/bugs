@@ -7,7 +7,8 @@ where = "src/libscotch/bgraph_bipart_df.c (series patch 0057)"
 severity = "info"
 disclosure = "public"
 first_seen = "7.0.18"
-state = "confirmed"
+state = "not-a-bug"
+notes = "Not an upstream defect: the race exists only in our own patch series, between series patch 0057 (which adds the allocation barrier) and the follow-up that fixes it; pristine 7.0.18 has no such barrier. Re-checked 2026-12-06; the two patches must travel together."
 
 [[source]]
 ref = "pyscotch-7.0.18-new#PS3-G09-1"
@@ -18,8 +19,20 @@ date = "2026-11-03"
 date_is = "upper-bound"
 ref = "pyscotch-7.0.18-new#PS3-G09-1"
 
-[presence]
-"7.0.18" = "present"
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G09-bgraph-df-ga-fm/ip/mk2.py"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "ran"
+verdict = "not-a-bug"
+evidence = "Pristine bgraph_bipart_df.c has no allocation barrier: the debug check at :245 sets abrtval before the only barrier (:277) and the only test is after it (:280). Debug interposer (-DSCOTCH_DEBUG_BGRAPH2, thread 1 forced to report the inconsistency, thread 0 sleeping 300 ms) on $INFRA/asan, mapgrid 20 4 8 'r{sep=g{pass=2}b{bnd=d{pass=40},org=d{pass=40},width=3}}': no sanitizer report, no hang, clean rc=1. Same hack on patched source with 0010 reverted: 'heap-use-after-free ... in bgraphBipartDfReduceVeex'."
+patched = "green"
+to_fix = "Nothing to fix upstream for this record: the race only exists in our series between patch G09/0009 (which adds the allocation barrier) and G09/0010 (which fixes it). If 0009 is sent upstream, 0010 must go with it (or be squashed into it)."
+notes = "Record presence '7.0.18 = present' and first_seen 7.0.18 are wrong for pristine upstream: this is a regression introduced by our own patch 0009, not an upstream defect. On pristine the forced debug error surfaces only through the debug bgraphCheck ('invalid number of frontier vertices') because bgraphBipartDf ignores abrtval, which is scotch-sep-14."
 
 [imported]
 

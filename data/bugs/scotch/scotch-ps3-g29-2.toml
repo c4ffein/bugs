@@ -25,6 +25,22 @@ ref = "pyscotch-7.0.18-new#PS3-G29-2"
 kind = "kit"
 path = "witnesses/scotch/G29-cmake-sources-config/PS3-G29-2"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g29-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G29-cmake-sources-config"
+method = "source-read"
+verdict = "present"
+evidence = "src/libscotch/CMakeLists.txt:52 'add_executable(dummysizes dummysizes.c ${GENERATED_INCLUDE_DIR}/scotch.h)' while :67-71 generates scotch.h with '$<TARGET_FILE:dummysizes> ... DEPENDS dummysizes'; same for ptdummysizes/ptscotch.h at :55 and :86-92: each generator lists as a source the header it generates."
+where = "src/libscotch/CMakeLists.txt:52,55,67-71,86-92"
+patched = "not-run"
+to_fix = "dummysizes/ptdummysizes must not list the headers they generate; series 0011 ($INFRA/patched/src/libscotch/CMakeLists.txt:52 'add_executable(dummysizes dummysizes.c)', :55 ptdummysizes lists scotch.h only)."
+notes = "No cmake and no ninja here: kit/PS3-G29-2/run.sh could not run, so Ninja's 'dependency cycle' error was NOT re-observed; only the self-dependency in the CMake file was confirmed. The kit README says the series did not fix it (232-patch series); the current patched tree does contain the fix."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

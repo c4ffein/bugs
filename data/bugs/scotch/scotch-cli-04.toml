@@ -25,6 +25,22 @@ ref = "pyscotch-7.0.17-review#CLI-04"
 "7.0.17" = "present"
 "7.0.18" = "present"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-04"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G20-dgraph-io-dmesh"
+method = "ran"
+verdict = "present"
+evidence = "v7.0.18 src/libscotchmetis/CMakeLists.txt:217 links adm2dgr with ptscotcherr (Makefile:243 uses -lscotcherrexit). Pristine adm2dgr.c built by hand with the CMake link line (asan tree): 'adm2dgr_cmake dgr16_badsum.adm out' prints 'main: cannot read input mesh file' then continues -> UBSan null load + ASan SEGV parmetis_dgraph_dual.c:106 called from adm2dgr.c:201; Makefile-style link exits after the first error. LSan on good.adm: leaks from SCOTCH_ParMETIS_V3_Mesh2Dual parmetis_dgraph_dual.c:150,154 (dual arrays never freed). adm2dgr.c:220 free(prelvrttab) of memAlloc'd :184, :188 'dmeshBuildAdm: communication error', :208 MPI_COMM_WORLD."
+where = "src/libscotchmetis/CMakeLists.txt:217; src/libscotchmetis/adm2dgr.c:184-188,208,220"
+patched = "not-run"
+to_fix = "CMake must link ptscotcherrexit (or adm2dgr must stop after errors); free the two dual arrays; memFree(prelvrttab); fix message and use proccomm. Patch 0004 does all of it."
+notes = "No CMake build here: the CMake link was emulated with a manual mpicc line (cli04/). Patched tree read only: CMakeLists.txt:221 uses ptscotcherrexit and adm2dgr.c frees vertloctab/edgeloctab, memFree(prelvrttab). The free()/memFree mismatch is harmless in this build (memAlloc is malloc without COMMON_MEMORY_CHECK/TRACE)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

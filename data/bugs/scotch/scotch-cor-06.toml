@@ -52,6 +52,22 @@ to = "scotch-ps3-g03-1"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (library_arch.c:603-643), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-06"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "run18.sh $INFRA/asan: 'ltleaf 1 4 1 4 0 0 1 2' -> now 'archLtleafArchLoad: duplicate permutation index' but then ASan double-free arch_tleaf.c:172 (arch.c:216); 'ltleaf 1 4 1 3 2 1 0' and 'ltleaf 2 4 1 2 1 3 0 1 2' -> ASan heap-buffer-overflow READ arch_tleaf.c:709 (sizetab[-1] in the boundary loop). Same on asan64."
+where = "src/libscotch/arch_tleaf.c:707-713 (loop reads sizetab[levlnum] with levlnum == -1 before the 'levlnum < 0' test), 698-700 (fail: frees sizetab, archLoad frees it again)"
+patched = "green"
+to_fix = "Boundary loop must test levlnum before reading sizetab; the fail path must not free what archTleafArchFree frees again (series 0005 + 0002). SCOTCH_archLtleaf has no boundary check at all (see api-10)."
+notes = "Duplicate and out-of-range permutation indices are checked in release builds now; every rejection path still ends in a double free."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-11-distributed-algos#5 hdgraph_order_nd.c:325 â€
 kind = "kit"
 path = "witnesses/scotch/G24-hdgraph/DMO-06"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-06"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/onef.sh <lib> orderfi 3 (fishim2.so malloc-failure shim, np 3, m16x16.grf) on $INFRA/plain: FI_RANK=0 FI_FUNC=hdgraphOrderSi2 FI_NTH=0 -> '(0): ERROR: hdgraphOrderSi2: out of memory', rank 0 rc=1, ranks 1,2 never return (HANG, timeout 124). Source: hdgraph_order_si.c:91-95 returns 1 locally in release builds; hdgraph_order_nd.c:325-328 and hdgraph_order_st.c:206 drop the leaf status."
+where = "src/libscotch/hdgraph_order_si.c:91-95; hdgraph_order_nd.c:325-328; hdgraph_order_st.c:205-207"
+patched = "green"
+to_fix = "upstream must agree on the leaf allocation status in release builds and propagate hdgraphOrderSt()'s return for leaves and empty strategies (series G24 0001)."
+notes = "shim cannot be preloaded under ASan, so 'patched' was run on patchedplain/ = copy of $INFRA/patched rebuilt without -fsanitize; there rc=1 on all 3 ranks, 0 live blocks. STRATNODEEMPTY site checked by source read only."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

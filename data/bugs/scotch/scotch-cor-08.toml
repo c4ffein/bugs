@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#COR-08"
 kind = "kit"
 path = "witnesses/scotch/G07-common-misc/COR-08"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-08"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G07-common-misc"
+method = "ran"
+verdict = "present"
+evidence = "Fork-mode rebuild of pristine asan (np_asan, COMMON_PTHREAD*/SCOTCH_PTHREAD* removed): 'gpart 4 bump_b1.grf o2.map.gz o2.log.gz' -> rc=124 (hang, map truncated at 6715 of 9801 lines); 'gpart 4 bump_b1.grf.gz o5.map.gz o5.log.gz' -> rc=124; stdio_dup d1.gz d1.txt > log -> HEADER printed 2 times; stdio_dup d2.gz d3.gz -> rc=124."
+where = "src/libscotch/common_file_compress.c:247-258, src/libscotch/common_file_decompress.c:224-235 (fork(); child keeps the other pipes' descriptors and calls exit(), which flushes the father's stdio buffers)"
+patched = "green"
+to_fix = "Upstream fork-mode code is unchanged: children must close inherited pipe ends of other (de)compression tasks and leave with _exit()/without flushing inherited stdio; series patches 0002 (+0003) do it."
+notes = "Only fork mode (build without COMMON_PTHREAD) is affected: on the stock pthread-mode $INFRA/asan the same two-.gz runs return rc=0 and HEADER is printed once. Patched fork-mode rebuild (np_patched): all cases rc=0, HEADER x1. The kit's tcfc_new_pristine binary/source is not in the kit; not run. Only zlib tested."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -32,6 +32,22 @@ path = "witnesses/scotch/G12-overlap-kgraph-rb/GRA-01"
 [residue]
 "7.0.18" = "Fixed-vertex merge hash table undersized: probe loop never ends (zero-load trigger fixed)"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-01"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G12-overlap-kgraph-rb"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "runall.sh pristine (asan): gra01 64 0, 32 0, 300 0 1 -> ret=0 (zero-load trigger fixed); fewfix 1 64, 4 64, 1 1024 64 -> timeout rc=124; fewfix 1 8 and 64 64 -> ret=0. kgraph_map_rb.c:413-415 sizes the table from dfixmax only, then :423-436 inserts all mappptr->domnnbr existing domains with an exitless probe loop."
+where = "src/libscotch/kgraph_map_rb.c:413-415 (sizing), :423-436 (insertion loop)"
+patched = "green"
+to_fix = "kgraphMapRbVfloMerge() must size its hash table from dfixmax + mappptr->domnnbr (series patch G12 0002): with few fixed vertices and many parts the table fills and the probe loop never ends."
+notes = "Hang location taken from the source read plus the timeout; no debugger on this machine to get a live backtrace. 64-bit not re-run."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

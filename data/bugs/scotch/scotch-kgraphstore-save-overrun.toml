@@ -7,7 +7,7 @@ where = "src/libscotch/kgraph_store.c: kgraphStoreInit()/kgraphStoreSave() (:81-
 kind = "oob"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "confirmed"
 notes = "Reached with a '|' select strategy on a variable-sized architecture; kgraph_map_st.c:320-330 allocates both stores before running the branches."
 
 [[source]]
@@ -15,12 +15,33 @@ ref = "pyscotch-static-analysis-07-kway-mapping#4 kgraph_store.c:126-144 — sel
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-07-kway-mapping#4 kgraph_store.c:126-144 — select-strategy save buffers can be overrun i"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-leads-b/vc.tgt"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-kgraphstore-save-overrun"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-b"
+method = "ran"
+verdict = "present"
+evidence = "`gmap bump.grf vc.tgt out.map -m'r{sep=h}|r'` with vc.tgt = 'varcmplt' on $INFRA/asan: heap-buffer-overflow WRITE of size 392000 in memcpy from kgraphStoreSave kgraph_store.c:140, called from kgraphMapSt kgraph_map_st.c:329; buffer allocated by kgraphStoreInit kgraph_store.c:83."
+where = "src/libscotch/kgraph_store.c:81-88,126-144; src/libscotch/kgraph_map_st.c:320-329"
+patched = "not-run"
+to_fix = "kgraphStoreSave must grow its buffers (or kgraphMapSt must allocate the store after the branch has run) when m.domnnbr exceeds storptr->domnmax; kgraphStoreUpdt has the mirror problem, its check is debug-only too."
+notes = "Reachable from the gmap command line with a select strategy on any variable-sized architecture (domnmax starts at min(1023, vertnbr)+1, mapping.c:105-108; recursive bipartitioning then makes 9800 domains). `-m'r|r'` ran without a report."
 
 [imported]
 

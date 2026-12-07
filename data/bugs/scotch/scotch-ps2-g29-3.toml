@@ -33,6 +33,22 @@ path = "witnesses/scotch/G29-cmake-sources-config/PS2-G29-3"
 to = "scotch-bld-01"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g29-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G29-cmake-sources-config"
+method = "ran"
+verdict = "present"
+evidence = "src/libscotch/Makefile:799 'arch_vcpmlt$(OBJ) : arch_vcmplt.c' and :2170 'library_arch_dom$(OBJ) : library_arch.c'; 'make -C $INFRA/plain/src/libscotch -n -W arch_vcmplt.h arch_vcmplt.o' -> \"'arch_vcmplt.o' is up to date\"; same command on $INFRA/patched -> 'cc ... -c arch_vcmplt.c -o arch_vcmplt.o'."
+where = "src/libscotch/Makefile:799,2170"
+patched = "green"
+to_fix = "Both misspelt dependency rules remain (arch_vcmplt.o has no header dependencies; library_arch_dom.o names the wrong source); series 0004."
+notes = "Record/kit cite lines 800 and 2171; in 7.0.18 the rule heads are at 799 and 2170. Used make -n -W (what-if) instead of touching the header, so no tree was modified."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

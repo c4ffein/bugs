@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#GRA-12"
 kind = "kit"
 path = "witnesses/scotch/G13-kgraph-fm-df-bd/GRA-12"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-12"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G13-kgraph-fm-df-bd"
+method = "ran"
+verdict = "present"
+evidence = "kit/runall.sh pristine 8 on $INFRA/asan: 'gra12 thr=2 runs=8 hangs=2 sanitizer=0', 'thr=4 runs=8 hangs=0 sanitizer=1' (thr=3: 0/8); source kgraph_map_df.c:179-180,207-208,223-224,229-230 `loopptr->abrtval = 1; goto fail;` jump past the setup threadBarrier calls at :257 and :288 to fail: at :528 inside the pass loop."
+where = "src/libscotch/kgraph_map_df.c:179-230 (goto fail), 257/288 (skipped barriers), 528 (fail:)"
+patched = "green"
+to_fix = "Setup failures in kgraphMapDfLoop must go through both setup barriers instead of goto fail; series patch 0081 (group 0005) does it."
+notes = "Intermittent: 2 hangs + 1 sanitizer report in 24 runs this time (old transcript 3 hangs + 2 reports); patched 0/24 on both counts."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

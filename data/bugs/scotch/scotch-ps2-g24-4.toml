@@ -37,6 +37,26 @@ rel = "related"
 to = "scotch-dmo-05"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G24-hdgraph/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g24-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/onef.sh <lib> orderfi 3 (fishim2.so malloc-failure shim, np 3, m16x16.grf) on $INFRA/plain: FI_RANK=0 FI_FUNC=vdgraphGatherAll FI_NTH=0 -> '(0): ERROR: vdgraphGatherAll: out of memory (1)', rank 0 rc=1, others HANG; kit/common/one.sh FI_NTH=74 and 83 -> '(0): ERROR: dgraphHaloSync2: out of memory' / 'dgraphInduce2: cannot perform halo exchange' (resp. 'hdgraphInduceList: cannot perform halo exchange'), rank 0 rc=1, others HANG."
+where = "src/libscotch/vdgraph_gather_all.c; src/libscotch/dgraph_halo.c:221-228, 260-261"
+patched = "still-red"
+to_fix = "both local-failure exits need a status agreement (or their callers do); not covered by our series (vdgraphGatherAll#0 and index 74 still hang on the patched rebuild)."
+notes = "The dgraphHaloSync2 half, recorded as not re-run, was reproduced this time: with index-based injection, rank 0's allocations #74/#83 landed in dgraphHaloSync2 on these runs (static routine, shim prints '?'). Record method can become 'ran'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

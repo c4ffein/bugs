@@ -41,6 +41,22 @@ rel = "related"
 to = "scotch-dgr-13"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-dgr-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G18-dgraph-fold-redist"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh (LD_PRELOAD fishim.so, one failed allocation on one rank) $INFRA/plain/lib: fold: every failure HANGs (see scotch-dgr-01). gather: gatherfi np=2 rank 0 nth=0..2 -> 'rank 0: gather rc=1; rank 1: gather rc=0' (disagreement). redist: redistfi np=3 '0 6' rank 1 nth=3,5,6,7 -> exit=124 HANG after 'dgraphRedist: out of memory' / 'dgraphRedist2: out of memory (1..3)', only rank 1 returns 1."
+where = "src/libscotch/dgraph_fold.c:288-296, hdgraph_fold.c (same block), dgraph_gather_all.c:200-208, dgraph_redist.c (agreements under SCOTCH_DEBUG_DGRAPH1 only: '#else chekglbval = cheklocval;')"
+patched = "green"
+to_fix = "Release builds compile out the collective error agreement in fold, gather and redist; upstream added none in 7.0.18. Series patches 0003, 0004, 0006 make them unconditional."
+notes = "Patched (patchedplain/lib (= $INFRA/patched sources rebuilt in the group dir without sanitizers, needed for the malloc shim)): fold, gather and redist nth=3,5,6,7 all return 1 on every rank. Two cases stay red with the series: redistfi nth=4 ('dgraphHaloSync2: out of memory', dgraph_halo.c) still hangs, and nth=8 fails the shrinking memRealloc of dgraphRedist2 (dgraph_redist.c:475, result checked only under SCOTCH_DEBUG_DGRAPH2): SCOTCH_dgraphRedist returns 0 on all ranks, then pristine aborts with 'MPI_ERR_BUFFER: invalid buffer pointer' in MPI_Isend and the patched build gets signal 11. That unchecked realloc is the redist twin of scotch-ps2-g18-1 and may need its own record."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#DGR-07"
 kind = "kit"
 path = "witnesses/scotch/G21-dgraph-band-coarsen/DGR-07"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-07"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G21-dgraph-band-coarsen"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh $INFRA/plain/lib bin_plain/g21fi (fishim.so fault injection on rank 1) 4 1 3 4 -- band sparse 1 4 2: nth=3 signal 11 on rank 1, nth=4 'dgraphBand2Ptop: out of memory (1)' then abort (asan tree: 'AddressSanitizer: attempting free on address which was not malloc()-ed'); 'grow sparse 1 4 3' nth=3 same bad free of the user's part array."
+where = "src/libscotch/dgraph_band_grow.c:369-401 (Ptop: no vnumgsttax NULL test in the allocation, memFree (vnumgsttax) at l.398)"
+patched = "green"
+to_fix = "Upstream untouched; our 0001 (do not free the caller's array, NULL guard) and 0002 (agreement) are needed."
+notes = "Also seen with np=1 (Ptop variant chosen): 'dgraphGrow2Ptop: out of memory (1)' then 'free(): double free detected' in the driver."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -7,7 +7,7 @@ where = "src/libscotch/hmesh_order_cp.c:209"
 severity = "low"
 disclosure = "public"
 first_seen = "7.0.17"
-state = "suspected"
+state = "confirmed"
 
 [[source]]
 ref = "pyscotch-7.0.17-new#PS2-G10-3"
@@ -24,6 +24,29 @@ ref = "pyscotch-7.0.17-new#PS2-G10-3"
 [[link]]
 to = "scotch-sep-02"
 rel = "related"
+
+[presence]
+"7.0.18" = "present"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G10-mesh-separators/g103.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g10-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "ran"
+verdict = "present"
+evidence = "New probe g103.c (quad grid, duplicated nodes, NODES FIRST via SCOTCH_meshBuild velmbas=baseval+vnodnbr, element loads behind a PROT_NONE region): ./g103_asan 30 1 0 1 -> ASan SEGV mesh_coarsen.c:426 meshCoarsenMatchNg <- vmeshSeparateMl <- hmeshOrderNd <- hmeshOrderCp:255/386; without element loads (30 0 0 1) order=0; elements first with loads does not hit this."
+where = "src/libscotch/hmesh_order_cp.c:193,209 (velotax re-used with fine velmbas while coarse velmbas = baseval)"
+patched = "still-red"
+to_fix = "Upstream must shift the re-used element load array by (fine velmbas - coarse velmbas); nothing in the 248-patch series fixes it (g103_patched 30 1 0 1 -> same SEGV, mesh_coarsen.c:456). The record's alt diff PS2-G10-3-a is the candidate fix, untested here."
+notes = "Record says suspected/inconclusive: it is now reproduced, state should move to confirmed. Probe source and binaries are in this group directory (g103.c). Separate observation, not in this worklist: with an explicit non-compressing strategy (STRAT='n{sep=m{vnod=100,low=h{pass=10},asc=f{bal=0.2}},ole=s,ose=s}') a nodes-first mesh WITHOUT loads crashes too (SEGV mesh_coarsen.c:330 pristine, :349 patched), elements-first is fine: meshCoarsen itself seems to assume velmbas == baseval; looks like a distinct unrecorded defect."
 
 [imported]
 

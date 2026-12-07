@@ -16,12 +16,33 @@ ref = "pyscotch-questions#SCOTCH_STRATSPEED ignored by stratGraphMapBuild; SCOTC
 
 [presence]
 "7.0.16" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch"
 date = "2026-10-02"
 date_is = "upper-bound"
 ref = "pyscotch-questions#SCOTCH_STRATSPEED ignored by stratGraphMapBuild; SCOTCH_STRATQUALITY by stratGraphOrderBuild"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-b/t.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-stratbuild-speed-quality-ignored"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-b"
+method = "ran"
+verdict = "present"
+evidence = "./t build on $INFRA/asan/lib, comparing SCOTCH_stratSave output: MapBuild flag=0 len=610 hash=1ffb06e1, flag=SPEED len=610 hash=1ffb06e1 (identical), flag=QUALITY len=834; OrderBuild flag=0 len=718 hash=a0288608, flag=QUALITY len=718 hash=a0288608 (identical), flag=SPEED len=438."
+where = "src/libscotch/library_graph_map.c SCOTCH_stratGraphMapBuild() (tests QUALITY, RECURSIVE, SAFETY, BALANCE only); src/libscotch/library_graph_order.c SCOTCH_stratGraphOrderBuild() (tests DISCONNECTED, LEVELMIN/MAX, SPEED, LEAFSIMPLE, SEPASIMPLE only)"
+patched = "still-red"
+to_fix = "Either document that SPEED is the mapping default and QUALITY the ordering default, or make the flags do something."
+notes = "Behaviour exactly as recorded; identical on $INFRA/patched."
 
 [imported]
 

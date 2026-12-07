@@ -7,7 +7,26 @@ where = "src/libscotch/library_graph_color.c:95-98, 112 (7.0.11)"
 kind = "contract"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "suspected"
 source = []
+
+[presence]
+"7.0.18" = "present"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-graphcolor-return-codes"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "source-read"
+verdict = "present"
+evidence = "library_graph_color.c:70-73 comment: '0 : if the graph has been coarsened / 1 : if the graph could not be coarsened / 2 : on error'; code returns 1 at :97 and sets o = 1 at :112 for the error path. User manual s_l.tex:3258-3259 says 'returns 0 if ... successfully computed, and 1 else'."
+where = "src/libscotch/library_graph_color.c:70-73 (comment), :97, :112"
+patched = "no-patch"
+to_fix = "Fix the function header comment (copied from the coarsening routine) to '0 on success, 1 on error'."
+notes = "Comment-only defect: the code agrees with the user manual, only the source comment is stale. Could be closed as cosmetic."
 
 [imported]

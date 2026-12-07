@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#CLI-22"
 kind = "kit"
 path = "witnesses/scotch/G26-metis-dual-esmumps/CLI-22"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-22"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G26-metis-dual-esmumps"
+method = "ran"
+verdict = "present"
+evidence = "src/esmumps/test_esmumps.c:146 `if (ncmpa < 0)` and :147 `%d` for an INT (kit test_esmumps_7018.c is byte-identical to the 7.0.18 file); linked with -lscotcherr against a patched libesmumps (returns 1): FAILMALLOC_AT=10 and 12 -> two ERROR lines, exit 0; the series driver exits 1 with `error in ESMUMPSF (1)`"
+where = "src/esmumps/test_esmumps.c:146-147"
+patched = "green"
+to_fix = "upstream test still only fails on ncmpa < 0 and prints an INT with %d; series 0006 (same commit as CLI-10)"
+notes = "Only observable once esmumps returns non-zero (needs the CLI-10 fix) and with the non-exiting error library; as shipped the test links -lscotcherrexit (esmumps/Makefile:47, CMakeLists.txt:117). On pristine libesmumps the return is 0 anyway (CLI-10)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

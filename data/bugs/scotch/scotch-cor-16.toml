@@ -32,6 +32,22 @@ path = "witnesses/scotch/G03-arch-mesh-deco-misc/COR-16"
 [residue]
 "7.0.18" = "Deco loader propagates Build2 errors now; count/tree checks still missing"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-16"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G03-arch-mesh-deco-misc"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/run18.sh on $INFRA/asan: atst COR-16/bad1.tgt -> heap-buffer-overflow arch_deco.c:512 archDecoDomSize; gmap m4x4.grf bad1.tgt -> heap-buffer-overflow arch_deco.c:538 archDecoDomDist; atst dup0.tgt (duplicate terminal number) rc=0 'Terminals nbr=1'; num0/wneg/zero0 now rejected with 'bad input (3)/(4)'. Source: arch_deco.c:316 now returns archDecoArchBuild2's result."
+where = "src/libscotch/arch_deco.c:323-364 (type-1 table loaded with sign checks only), :146-169 (duplicate/ancestor terminals; count check only under SCOTCH_DEBUG_ARCH1), symptoms at :512, :538"
+patched = "green"
+to_fix = "Upstream still needs: type-1 tree consistency check (size/label of each domain vs its children) before use, and in release builds the terminal count / duplicate-terminal check of archDecoArchBuild2 (now debug-only); series patch 0002 does both."
+notes = "Fuzzer (fuzz.py) not re-run; the fixed kit files were enough. On the non-sanitizer tree bad1.tgt and anc.tgt give 'atst: ERROR: main: cannot enumerate terminal domains' with rc=0 and dup0.tgt loads silently."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

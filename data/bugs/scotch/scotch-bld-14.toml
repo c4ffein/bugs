@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-14"
 kind = "kit"
 path = "witnesses/scotch/G30-cmake-tests-make-ci/BLD-14"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-14"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "ran"
+verdict = "present"
+evidence = "v7.0.18: 'JOB_INT=64 ... source ci/env_makefile.sh' -> JOBBUILDFLAGS='-O0 -g -fPIC -DCOMMON_FILE_COMPRESS_LZMA -DSCOTCH_MPI_ASYNC_COLL' (identical to JOB_INT=32; only 32-64 adds -DINTSIZE64 -DIDXSIZE64); .gitlab-ci.yml matrix_64 uses JOB_INT [64] only; ci/build_cmake.sh runs 'cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_SHARED_LIBS=ON ..' with no other option."
+where = "ci/env_makefile.sh:7-14; .gitlab-ci.yml:31-48; ci/build_cmake.sh:11"
+patched = "green"
+to_fix = "Upstream CI has no 64-bit-integer Makefile job on the 64bits runners and no CMake job with non-default options (patch 0010 adds JOB_INT=64-64 and a build_cmake_gcc_64 job)."
+notes = "Patched env_makefile.sh: JOB_INT=64-64 -> '... -DINTSIZE64 -DIDXSIZE64 ...'; patched .gitlab-ci.yml:190 has JOB_CMAKE_FLAGS with -DINTSIZE=64 -DIDXSIZE=64 -DSCOTCH_NAME_SUFFIX=_64 -DSCOTCH_DETERMINISTIC=FULL. Whether 'JOB_INT=64 adds nothing' is a defect or the intended meaning (64-bit runner, default ints) is a maintainer judgment; the facts are as recorded."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

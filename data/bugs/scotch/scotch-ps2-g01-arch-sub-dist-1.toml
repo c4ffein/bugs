@@ -37,6 +37,26 @@ rel = "related"
 to = "scotch-ps-cor-3"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G01-arch-sub-dist/PS2-G01-1"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g01-arch-sub-dist-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G01-arch-sub-dist"
+method = "ran"
+verdict = "present"
+evidence = "kit/PS2-G01-1/run.sh $INFRA/asan/lib: 'sub 1 3 cmplt 4' and 'sub 1 6 hcub 3' -> 'archSubArchBuild: internal error (2)', load ret=1; 'sub 1 0 cmplt 4' loads; build2one m4x4.grf 5 -> ASan SEGV #0 archDeco2BuildBuild3 arch_deco2_build.c:502 #1 archDeco2ArchBuild :722 #2 SCOTCH_archBuild2 library_arch_build.c:186; vertex 0 ret=0."
+where = "src/libscotch/arch_sub.c:466 and src/libscotch/arch_deco2_build.c:653 (pass vnumnbr as array size to archSubArchBuild2); arch_sub.c:230-233 (base case returns slot 0)"
+patched = "green"
+to_fix = "Pass the array size (orgtermnbr / vertnbr) instead of vnumnbr to archSubArchBuild2 (series patch 0005); nothing fixed upstream."
+notes = "In 7.0.18 the sub path is a clean refusal (valid single-terminal sub-architecture rejected), no longer a crash; the SCOTCH_archBuild2 path still crashes. The worklist lists no kit but one exists at witnesses/scotch/G01-arch-sub-dist/PS2-G01-1."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

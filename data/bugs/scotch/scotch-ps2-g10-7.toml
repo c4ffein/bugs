@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G10-7"
 to = "scotch-sep-03"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g10-7"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 mesh_coarsen.c:136 `coarmeshptr->flagval = GRAPHFREEVERT;` (mesh.h:63 MESHFREEVERT is also 0x0002, so harmless today) and :334 `coarverttax = memRealloc (coarverttax + coarmeshptr->baseval, ...)` used at :335-339 with no NULL test."
+where = "src/libscotch/mesh_coarsen.c:136, :334-335"
+patched = "not-run"
+to_fix = "Use MESHFREEVERT and test the memRealloc result; series patch 0004 ($INFRA/patched mesh_coarsen.c:143 has MESHFREEVERT)."
+notes = "Injected failures at the meshCoarsen allocation indices of sep02_errp 30 2 0 (135, 139) hit the first memAllocGroup ('meshCoarsen: out of memory (1)', handled), not this realloc; the realloc path itself was not exercised."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

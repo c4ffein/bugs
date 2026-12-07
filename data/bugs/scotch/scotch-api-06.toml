@@ -42,6 +42,22 @@ ref = "pyscotch-static-analysis-01-library-interface-seq#9 Mesh API ignores cont
 kind = "kit"
 path = "witnesses/scotch/G11-mesh-struct-io/API-06"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-06"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit bound 2 small2.msh on $INFRA/asan: 'meshGeomLoadScot(container)=0' then 'underlying mesh vnodnbr=0 check=0' (mesh loaded over the context container; LSan leak from meshLoad mesh_io.c:159). Source: library_mesh_io_scot.c:82,100 and library_mesh_io_habo.c:82 cast '(Mesh *) meshptr', library_mesh.c:133 'meshExit ((Mesh *) meshptr)', while meshLoad/meshSave/meshCheck use CONTEXTOBJECT."
+where = "src/libscotch/library_mesh_io_scot.c:82,100; library_mesh_io_habo.c:82; library_mesh.c:133"
+patched = "green"
+to_fix = "Unwrap the mesh handle with CONTEXTOBJECT in SCOTCH_meshGeomLoadScot/SaveScot/LoadHabo and guard SCOTCH_meshExit with contextContainerTrue; series patch G11 0005 does it."
+notes = "bound 3 (meshExit on a container) shows no visible effect on pristine or patched; that part is a source-read finding only."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

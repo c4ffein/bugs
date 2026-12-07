@@ -37,6 +37,30 @@ rel = "related"
 to = "scotch-kgraphmapfm-domnnbr"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G05-strategy-tables-api/API-23"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G05-strategy-tables-api/scratch/g13.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g13-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G05-strategy-tables-api"
+method = "ran"
+verdict = "present"
+evidence = "New driver scratch/g13.c (SCOTCH_graphMap of a 16x16 grid onto cmplt(4), user parttab pre-filled with -7) on $INFRA/plain under kit/API-23/failmalloc.so: SCOTCH_FAIL_AT=43 -> 'ERROR: mapAlloc: out of memory (1)', 'kgraphMapMlUncoarsen: cannot allocate mapping arrays (1)', 'RESULT ret=1 changed=256 of 256 neg=256 maxpart=-1'; FAIL_AT=45 -> 'bgraphInit: out of memory', 'RESULT ret=1 changed=256 of 256 maxpart=0'. The user array is overwritten although the call failed. Source library_graph_map.c:294-295: 'o = kgraphMapSt (...); mapTerm (&mapgrafdat.m, lmapptr->parttab - baseval);' unconditional."
+where = "src/libscotch/library_graph_map.c:294-295"
+patched = "not-run"
+to_fix = "Upstream unchanged: guard the mapTerm copy-back with o == 0; series patch G05 0007."
+notes = "The record was source-read only; this is now observed by malloc injection on the non-sanitized tree. What was observed is the overwrite of the caller's array on failure (all -1, or all 0), not a crash: mapTerm takes its memSet branch when domntab is NULL. Patched not run because $INFRA/patched is an ASan build and the interposer does not work there. Unrelated to this record, the same sweep shows FAIL_AT=52..57 'graphMatch: out of memory' followed by SIGSEGV/SIGFPE and FAIL_AT=60 'graphCoarsen3: out of memory (1)' followed by a hang (30 s timeout); not attributed, no debugger on this machine."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

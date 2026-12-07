@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#COR-18"
 kind = "kit"
 path = "witnesses/scotch/G07-common-misc/COR-18"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-18"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G07-common-misc"
+method = "ran"
+verdict = "fixed"
+evidence = "$INFRA/asan and asan64: mpirun -np 4 rankstream (default seed 1, seed 12345, seed 0) -> 4 distinct streams each time; ranks 1 and 2 no longer collide."
+where = "src/libscotch/common_integer.c:251 (seed formula (2*seed+1)*(2*proc+1))"
+patched = "no-patch"
+notes = "Residual noted by the record still visible: the formula is symmetric, seed 0 rank 1 prints the same stream as seed 1 rank 0 (336419271 313946438 ...). kit seedmath.c (standalone formula model) not rerun."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

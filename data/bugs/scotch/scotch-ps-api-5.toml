@@ -33,6 +33,22 @@ path = "witnesses/scotch/G14-graph-loaders/PS-API-5"
 to = "scotch-api-21"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-api-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G14-graph-loaders"
+method = "ran"
+verdict = "present"
+evidence = "kit/PS-API-5: tl built against $INFRA/asan: './tl 1' (vlbltab {0,0,1,2}) -> 'graphCheck=0', same as './tl 0'. grep 'vlbl' in v7.0.18 graph_check.c: no match, graphCheck does not look at labels."
+where = "src/libscotch/graph_check.c (no label check anywhere in graphCheck)"
+patched = "green"
+to_fix = "graphCheck accepts duplicate vertex labels; series patch 0004 (patched: 'graphCheck: duplicate vertex label', graphCheck=1; unique labels still 0)."
+notes = "As the kit README says, parttab printed is identical in all four runs: no wrong result in a consumer is shown, only the missing check. Whether graphCheck should reject this is a design decision for upstream."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

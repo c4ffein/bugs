@@ -19,6 +19,25 @@ date = "2026-04"
 date_is = "stated"
 ref = "hegel-c-findings#scotch-strat-semantic-validation"
 
+[presence]
+"7.0.18" = "present"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-strat-semantic-validation"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-hegel"
+method = "ran"
+verdict = "present"
+evidence = "The three instances still parse and then fail at run time on 7.0.18: mapping 'f' and 'd' -> stratGraphMap accepted, SIGSEGV in graphPart; ordering 'k' -> accepted, heap overflow at hgraph_order_kp.c:141; ordering '(g|g)' -> stratGraphOrder rc=0, error only in hgraphOrderSt at compute time."
+where = "strategy parser (parser_yy.y / StratMethodTab); runtime sites kgraph_cost.c:104, kgraph_map_df.c:246, hgraph_order_kp.c:141, hgraph_order_st.c"
+patched = "still-red"
+to_fix = "No semantic validation pass exists upstream; of the instances, our series only removes the f/d crash (0033). 'k' as ordering method and the selection operator in ordering strategies are still accepted by the parser."
+notes = "API proposal, not a single defect; 'present' means the pattern is still observable."
+
 [imported]
 
 [imported.hegel-c-findings]

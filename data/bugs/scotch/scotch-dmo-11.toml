@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DMO-11"
 kind = "kit"
 path = "witnesses/scotch/G22-bdgraph/DMO-11"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-11"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "source-read"
+verdict = "fixed"
+evidence = "v7.0.18: bdgraph_bipart_ml.c:335 'reduloctab[4] = ABS (coargrafptr->compglbload0dlt);', bdgraph_bipart_sq.c:182 'reduloctab[1] = ABS (cgrfdat.compload0dlt);', vdgraph_separate_ml.c:422 and vdgraph_separate_sq.c:173 likewise ABS."
+where = "src/libscotch/bdgraph_bipart_ml.c:335; bdgraph_bipart_sq.c:182; vdgraph_separate_ml.c:422; vdgraph_separate_sq.c:173"
+patched = "no-patch"
+notes = "Kit (refrun.sh) not re-run: it only compares outputs with a tree where the upstream commits are reverted, which is not available here, and its old result showed no attributable output difference. The opposite-sign tie itself was not provoked (as in the previous round)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

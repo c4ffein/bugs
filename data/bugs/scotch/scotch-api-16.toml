@@ -38,6 +38,21 @@ ref = "pyscotch-static-analysis-01-library-interface-seq#2 SCOTCH_graphRemapView
 kind = "kit"
 path = "witnesses/scotch/G16-library-seq-api/API-16"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-16"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/API-16/remap_pristine 0 on $INFRA/asan: 'AvgMigrDist= got: 7.000000 expected: 7.000000 ok', 'MigrNbr= got: 8(100.000000 %) ok'."
+where = "src/libscotch/library_graph_map_view.c:488-492 (archDomTerm on parttax[vertnum] and parotax[vertnum], fixed code)"
+patched = "green"
+notes = "Base 1 run of the same program still aborts on pristine with the PS-API-1 overflow (line 486), which is a separate record; on $INFRA/patched both bases print AvgMigrDist=7.000000."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

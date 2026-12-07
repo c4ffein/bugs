@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#COR-27"
 kind = "kit"
 path = "witnesses/scotch/G01-arch-sub-dist/COR-27"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-27"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G01-arch-sub-dist"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/COR-27/run.sh $INFRA/asan/lib: 'n=5: level 0 ... nextpass=1 single: 4 / level 1 ... nextpass=0 single: 0', covered == fine at every level, 'coverage sweep failures (n=2..64,100,1023): 0'; arch_cmplt.c:209 'coarvertmax = (finevertnbr + passnum) / 2', :236-237 'matcptr->passnum = passnum ^ 1' when odd."
+where = "src/libscotch/arch_cmplt.c:208-237 (fixed code)"
+patched = "green"
+notes = "Code defect fully fixed upstream. src/check/test_scotch_arch.c still only tests cmplt 8 (ARCHNBR 24), so odd sizes are untested; patch 0004 is a test-only addition."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

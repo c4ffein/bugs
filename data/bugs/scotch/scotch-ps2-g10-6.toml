@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G10-6"
 to = "scotch-sep-22"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g10-6"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 hmesh_order_cp.c:385-388: `if (hmeshOrderSt (&coarmeshdat, &coarordedat, 0, &coarordedat.rootdat, paraptr->stratcpr) != 0) { hmeshExit (&coarmeshdat); return (1); }` with no orderExit (&coarordedat)."
+where = "src/libscotch/hmesh_order_cp.c:385-388"
+patched = "not-run"
+to_fix = "Add orderExit (&coarordedat) on that path; no patch file is listed in the record, but $INFRA/patched hmesh_order_cp.c:387 already has `orderExit (&coarordedat);` (some series patch covers it)."
+notes = "Record lists no patch_files although the patched tree contains the fix: the record's patch list looks incomplete."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

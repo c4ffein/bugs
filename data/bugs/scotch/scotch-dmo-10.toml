@@ -34,6 +34,21 @@ ref = "pyscotch-static-analysis-11-distributed-algos#7 bdgraph_bipart_ex.c:130, 
 "7.0.17" = "fixed"
 "7.0.18" = "fixed"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-10"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "source-read"
+verdict = "fixed"
+evidence = "grep -rnE '[^a-zA-Z_]abs \\(' over v7.0.18/src: in libscotch only comment lines of hall_order_hf.c:408,545,584; bdgraph_bipart_ex.c:130,245, bdgraph_bipart_st.c:355-362 and vdgraph_separate_st.c:320 all use ABS."
+where = "src/libscotch/bdgraph_bipart_ex.c:130, 245; bdgraph_bipart_st.c:355, 361-362; vdgraph_separate_st.c:320"
+patched = "no-patch"
+notes = "Nothing was executed for this one (the record says 'ran' but its run was the same grep). Remaining abs() sites outside libscotch are PS2-G22-6."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -7,7 +7,7 @@ where = "src/libscotch/bgraph_bipart_fm.c: bgraphBipartFm() (:300, :316); src/li
 kind = "wrong-result"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "suspected"
 notes = "Weakens exact balancing under SCOTCH_STRATBALANCE. Present since 6.0.5."
 
 [[source]]
@@ -15,6 +15,7 @@ ref = "pyscotch-static-analysis-06-bipartitioning#F4 — FM ignores its typeval 
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
@@ -26,6 +27,22 @@ ref = "pyscotch-static-analysis-06-bipartitioning#F4 — FM ignores its typeval 
 to = "scotch-bgraphbipartfm-swap-lower-bound"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: same function (bgraph_bipart_fm.c:bgraphbipartfm), different defects"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bgraphbipartfm-ignores-typeval"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-a"
+method = "source-read"
+verdict = "present"
+evidence = "grep typeval bgraph_bipart_fm.c: only the local variable (:282, :300, :316, :328, :354, :507); paraptr->typeval is never read. :300 forces BGRAPHBIPARTFMTYPEBOUNDARY, :316 sets ALL only after the no-frontier Gg fallback. bgraph_bipart_ex.c:103 sets parafmdat.typeval = BGRAPHBIPARTFMTYPEALL and bgraph_bipart_st.c:175 exposes it as a strategy parameter."
+where = "src/libscotch/bgraph_bipart_fm.c:300"
+patched = "no-patch"
+to_fix = "initialise typeval from paraptr->typeval"
+notes = "Line numbers of the record still match."
 
 [imported]
 

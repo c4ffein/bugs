@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#API-07"
 kind = "kit"
 path = "witnesses/scotch/G05-strategy-tables-api/API-07"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-07"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G05-strategy-tables-api"
+method = "ran"
+verdict = "present"
+evidence = "kit/API-07 built against $INFRA/asan: `./sb 1e300` -> ASan stack-buffer-overflow WRITE of size 309, sprintf in SCOTCH_stratGraphMapBuild library_graph_map.c:669; `./sb 1e30` -> WRITE of size 39 in SCOTCH_stratGraphClusterBuild library_graph_map.c:730; `./sbpt 1e300` -> WRITE of size 309 in SCOTCH_stratDgraphMapBuild library_dgraph_map.c:307; 0.05 -> all builders return 0."
+where = "src/libscotch/library_graph_map.c:669, :730 (first hits; the other sequential builders are behind them); src/libscotch/library_dgraph_map.c:307"
+patched = "green"
+to_fix = "Upstream untouched: every strat*Build still sprintf's the caller's double with %lf into fixed 32/64-byte stack buffers. Series patch (G05 0003) rejects out-of-range ratios."
+notes = "On pristine ASan aborts at the first builder, so only one builder per run is observed; the others were seen only as 'rejected' on patched. Patched still accepts 1e30 in GraphMapBuild/GraphPartOvlBuild (ret 0, no ASan report), rejects it in Cluster/Order/MeshOrder."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

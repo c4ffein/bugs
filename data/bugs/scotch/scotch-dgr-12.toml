@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DGR-12"
 kind = "kit"
 path = "witnesses/scotch/G19-dgraph-build-induce/DGR-12"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-12"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "ran"
+verdict = "present"
+evidence = "mpirun -np 1/3 kit/DGR-12/bin_asan/lab noncompact 0 on $INFRA/asan: build rc=0, edges=[ 1 -1 101 -1 ] (np1) / [ 1 5 -1 0 201 -1 ] (np3 r0): last real arc keeps its label, then 'dgraphCheck: arc data do not match'; lab unknown: build rc=0 with 9999 left in the edge array."
+where = "src/libscotch/dgraph_build.c dgraphBuild3 label translation (~:362-468)"
+patched = "green"
+to_fix = "dgraphBuild3 must walk vertloctax/vendloctax instead of assuming a compact edge array, and report labels found on no process; series patches 0003 + 0002 (patched: noncompact build/check rc=0 with gap slots untouched; unknown -> 'unknown vertex label', rc=1 on every rank)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

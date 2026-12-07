@@ -29,6 +29,20 @@ ref = "pyscotch-7.0.17-review#COR-11"
 kind = "kit"
 path = "witnesses/scotch/G06-threads-context/COR-11"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-11"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G06-threads-context"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/COR-11/imp on $INFRA/asan: 'before import: count=1 cpus: 1', 'after exit : count=1 cpus: 1', rc=0; same with ASAN_OPTIONS=malloc_fill_byte=0."
+patched = "green"
+notes = "Patch 0004 of the series is a regression test only."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

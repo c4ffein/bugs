@@ -29,6 +29,26 @@ ref = "pyscotch-7.0.17-new#PS-DGR-1"
 to = "scotch-dgr-13"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G21-dgraph-band-coarsen/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-dgr-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G21-dgraph-band-coarsen"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh $INFRA/plain/lib bin_plain/g21fi (fishim.so fault injection on rank 1) 2 1 3 5 -- coarsen ring 0 8 0: nth=3,4,5 'dgraphCoarsenInit: out of memory (1|3|4)' then signal 11 on rank 1 (asan tree: 'dgraph_match.c:93:31: runtime error: member access within null pointer of type struct Dgraph')."
+where = "src/libscotch/dgraph_coarsen.c:1359-1360 (dgraphMatchInit called unconditionally after a failed dgraphCoarsenInit), 1367-1371; dgraph_match.c:92-93"
+patched = "green"
+to_fix = "Upstream untouched; our 0006 fixes it."
+notes = "No kit directory of its own: reproduced with the DGR-13 scan."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

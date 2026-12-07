@@ -37,6 +37,22 @@ rel = "related"
 to = "scotch-cor-16"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g27-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "ran"
+verdict = "present"
+evidence = "arch_deco_build.c:354 calls archDecoArchBuild2(...) discarding its result, :360 'return (0);'. Ran out_asan/api_list d (duplicate list {1,1,2}): 'archBuild0 dup list: 0' and a malformed architecture saved ('deco 1 / 3 7' with rows '-1 0 0'); no error message printed."
+where = "src/libscotch/arch_deco_build.c:354,360"
+patched = "green"
+to_fix = "propagate archDecoArchBuild2() status (series 0010); duplicates in the list are separately caught by 0001"
+notes = "Symptom differs from the record: on the infra18 builds (no SCOTCH_DEBUG_ARCH1) 'bad terminal count' is NOT printed and the saved arch is not the empty 'deco 1 / 0 0' but a 3-terminal/7-domain garbage one. In a non-debug build archDecoArchBuild2 can only fail on out-of-memory (arch_deco.c:120-125); all other error returns are under #ifdef SCOTCH_DEBUG_ARCH1 (arch_deco.c:140-203), so the ignored status only matters for OOM or debug builds. Patched green is due to 0001 rejecting the list earlier, not a direct test of 0010."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

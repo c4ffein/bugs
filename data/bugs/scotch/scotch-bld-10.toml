@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-10"
 kind = "kit"
 path = "witnesses/scotch/G30-cmake-tests-make-ci/BLD-10"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-10"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "source-read"
+verdict = "present"
+evidence = "src/check/CMakeLists.txt:68-104 suffix_fortran_file(src): first custom command 'DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${file}' (:79) where 'file' is never set (only file_we), so the .in template is not a dependency; second command 'DEPENDS ${file_we}_tmp' (:101), a custom target, not the .tmp file."
+where = "src/check/CMakeLists.txt:76-80 and :100-101"
+patched = "not-run"
+to_fix = "Depend on ${CMAKE_CURRENT_SOURCE_DIR}/${src} and on the .tmp file itself (patch 0006)."
+notes = "Record method is 'ran' (touch template, make does not regenerate); no cmake binary here, source read only. Patched function depends on ${src} and on ${file_we}.tmp."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

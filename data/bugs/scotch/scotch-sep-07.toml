@@ -38,6 +38,19 @@ ref = "pyscotch-static-analysis-09-meshes#2 meshSave writes garbage / wild-reads
 kind = "kit"
 path = "witnesses/scotch/G11-mesh-struct-io/SEP-07"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-07"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "fixed"
+evidence = "$INFRA/asan/bin/mcv w_ef.msh out -is -os and w_nf.msh: outputs identical to inputs (same_ef, same_nf), element and node loads preserved."
+patched = "green"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

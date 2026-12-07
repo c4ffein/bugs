@@ -39,6 +39,18 @@ to = "scotch-ps2-g02-arch-tleaf-hcub-build-1"
 rel = "duplicate-of"
 reason = "same archCmpltwArchBuild2 free of the caller's weight array, same one-line fix (G02 0007, 'Refs PS2-G25-1')"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G25-metis-graph-part"
+method = "ran"
+verdict = "present"
+evidence = "kit-asan/PS2-G25-1/ps2_1 on $INFRA/asan: 'ERROR: archCmpltwArchBuild2: invalid parameters (2)' then 'AddressSanitizer: attempting double-free ... main ps2_1.c:16'; source arch_cmpltw.c:184 'memFree (velotab);' (caller's array, vecwtab leaked)"
+where = "src/libscotch/arch_cmpltw.c:184"
+patched = "green"
+to_fix = "memFree (vecwtab) instead of memFree (velotab); fixed by G02 patch 0007 in the series."
+notes = "Closed as duplicate; code still exactly as described. ps2_1 is not compiled by kit/build.sh (command is in its README)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

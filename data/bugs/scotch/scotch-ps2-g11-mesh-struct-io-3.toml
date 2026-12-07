@@ -39,6 +39,25 @@ to = "scotch-ps2-g11-mesh-struct-io-8"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (mesh_io.c:266-266), different defects"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G11-mesh-struct-io/meshLoad"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g11-mesh-struct-io-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "kit meshLoad/loadbase small2.msh 1 on $INFRA/asan: 'ERROR: meshCheck: element vertices must not be connected together', 'load=0 check=1'; saved mesh has base 1 but edge ends still 0-based ('3 0 1 2')."
+where = "src/libscotch/mesh_io.c:266 (edgeadj)"
+patched = "green"
+to_fix = "Adjust edge ends to the requested base in meshLoad; series patch G11 0009."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

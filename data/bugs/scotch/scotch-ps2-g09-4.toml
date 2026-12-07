@@ -34,6 +34,26 @@ to = "scotch-gra-12"
 rel = "related"
 reason = "same kgraph_map_df.c barrier logic; abort paths vs an isolated anchor"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G09-bgraph-df-ga-fm/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g09-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "ran"
+verdict = "present"
+evidence = "New run (the record was source-read): mapgrid_asan 12 4 4 'r{sep=h{pass=1}}d{pass=10}' with LD_PRELOAD failnth.so on $INFRA/asan: FAIL_MALLOC_NTH=149/151/152 -> 'kgraphMapDfLoop: out of memory' then 'AddressSanitizer: heap-use-after-free kgraph_map_df.c:235/251/265 in kgraphMapDfLoop'; FAIL_MALLOC_NTH=150 -> hang (timeout rc=124). Code: kgraph_map_df.c:222-231 and :179/:207 'loopptr->abrtval = 1; goto fail;' jump to 'fail:' at :528 inside the pass loop, past the barriers at :257 and :288."
+where = "src/libscotch/kgraph_map_df.c:179-180, :207-208, :222-231 (goto fail), :257, :288-294, :528-534"
+patched = "green"
+to_fix = "Upstream abort paths before the pass loop skip two barriers (use-after-free or hang on allocation failure); the per-pass abort-flag race at :533 is also still there by reading. Series patch 0081 (other group) fixes the barrier skipping."
+notes = "The record says not reachable by a run: it is, through the sorttab allocation failure (the velsmsk == 0 path itself was not exercised). Record has no patch_files, but $INFRA/patched (series 0080/0081 on kgraph_map_df.c) is clean for N=148-152; there kgraphMapDf prints 'out of memory' and still returns rc=0 (partition kept)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

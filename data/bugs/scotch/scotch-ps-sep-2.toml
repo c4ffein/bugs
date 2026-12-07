@@ -42,6 +42,22 @@ path = "witnesses/scotch/G10-mesh-separators/PS-SEP-2"
 to = "scotch-sep-18"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-sep-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 vmesh_separate_fm.c:154-156 still `/* TODO */ fprintf (stderr, \"hertnum no longer valid !\\n\"); exit (1);` in vmeshSeparateFmResize; :142 mis-bound cast, :161 memSet of hashold*2, :362 `/* TODO */ hashmax *= 4;` all unchanged. No natural trigger run (mord m2_32_32 on asan completes)."
+where = "src/libscotch/vmesh_separate_fm.c:88-236, :362, :370"
+patched = "not-run"
+to_fix = "Upstream must finish the resize routine (or at least return an error instead of exit(1)); series patches 0008+0009 do it. $INFRA/patched source no longer has the TODO/exit lines."
+notes = "Kit needs a debug-macro object (SCOTCH_DEBUG_VMESH2/3) to force resizes; not rebuilt in this round."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

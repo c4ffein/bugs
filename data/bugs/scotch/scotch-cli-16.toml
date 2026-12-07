@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#CLI-16"
 kind = "kit"
 path = "witnesses/scotch/G27-seq-tools/CLI-16"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-16"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "ran"
+verdict = "present"
+evidence = "kit/run_all.sh $INFRA/asan (also asan64, patched): gout g1.grf -mn -gn -Ot -> UBSan 'applying non-zero offset to null pointer' gout_o.c:921 then crash at :978 (rc=141 under pipe); base-0 control prints 'outDrawTulMesh: geometry not provided'. -Oi/-Ov/-Op print the error but also UBSan null-offset at :281/:1068/:570."
+where = "src/scotch/gout_o.c:921,978 (also :281,:570,:1068)"
+patched = "green"
+to_fix = "test the geometry array itself before basing it, in all four writers (series 0004)"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

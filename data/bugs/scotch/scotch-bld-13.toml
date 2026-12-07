@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-13"
 kind = "kit"
 path = "witnesses/scotch/G29-cmake-sources-config/BLD-13"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-13"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G29-cmake-sources-config"
+method = "source-read"
+verdict = "present"
+evidence = "CMakeLists.txt:44 'cmake_minimum_required(VERSION 3.10)'; src/check/CMakeLists.txt:69 get_filename_component(... NAME_WLE); :288 '${CMAKE_COMMAND} -E cat'; src/libscotch/CMakeLists.txt:565 LibLZMA::LibLZMA, :560 BZip2::BZip2; README.md:70 and doc/src/handson/h_c.tex:19 still say 3.10."
+where = "CMakeLists.txt:44; src/check/CMakeLists.txt:69,288; src/libscotch/CMakeLists.txt:560,565; README.md:70; doc/src/handson/h_c.tex:19"
+patched = "not-run"
+to_fix = "Declared minimum 3.10 is still below the constructs used; series 0008+0012 declare 3.14 and make the tests require 3.18 ($INFRA/patched/CMakeLists.txt:44, src/check/CMakeLists.txt:53-54)."
+notes = "No cmake/ninja binary on this machine (kit used a uv-cached cmake 4.4.4 that is gone; no network), so the CMake configure/build part of the kit was not run. The 'versionadded' numbers (NAME_WLE 3.14, LibLZMA::LibLZMA 3.14, BZip2::BZip2 3.12, cmake -E cat 3.18) could not be re-read from cmake's built-in help and no old CMake exists here: they rest on the previous round. Only the presence of the constructs and of the 3.10 floor was observed."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

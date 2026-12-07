@@ -38,6 +38,22 @@ to = "scotch-ps-dgr-4"
 rel = "covered-by"
 reason = "fixed by PS-DGR-4's patches (G18 0002-0003)"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-dmo-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/onef.sh <lib> orderfi 3 (fishim2.so malloc-failure shim, np 3, m16x16.grf) on $INFRA/plain: FI_RANK=0 hdgraphFold2#0 -> '(0): ERROR: hdgraphFold2: out of memory (1)', rank 0 rc=1, rank 2 rc=0, HANG (124); same for hdgraphFold2#2 ('out of memory (3)') and dgraphFoldComm#0."
+where = "src/libscotch/hdgraph_fold.c (hdgraphFold2 local error exits before/within the fold communications)"
+patched = "green"
+to_fix = "make the error exits of hdgraphFold2/dgraphFoldComm collective in release builds (series G18 0002, 0003)."
+notes = "shim cannot be preloaded under ASan, so 'patched' was run on patchedplain/ = copy of $INFRA/patched rebuilt without -fsanitize; all three injections give rc=1 on every rank, 0 live blocks."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

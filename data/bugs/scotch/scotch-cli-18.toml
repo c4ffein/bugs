@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#CLI-18"
 kind = "kit"
 path = "witnesses/scotch/G27-seq-tools/CLI-18"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-18"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "ran"
+verdict = "present"
+evidence = "kit/run_all.sh $INFRA/asan (also asan64, patched): gmk_m2 -e -t sweep 1..4 x 1..4: '1x1 header=-4 written=0 gtst_rc=1', '1x2 header=-2 written=2', '2x1 header=-2 written=2', '2x2 header=8 written=12', all gtst rc=1; other 12 sizes consistent."
+where = "src/scotch/gmk_m2.c:198,228 (edgenbr formulas)"
+patched = "green"
+to_fix = "compute the torus arc count consistently with the arcs actually written for dimensions < 3 (series 0008)"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

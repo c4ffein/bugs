@@ -34,6 +34,21 @@ to = "scotch-ps2-g22-4"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (vdgraph_check.c:106-109), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-12"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G23-vdgraph-dorder"
+method = "source-read"
+verdict = "fixed"
+evidence = "vdgraph.h:79 'Gnum complocload[2];' in VdgraphStore; vdgraph_store.c:122-123 save complocload[0..1], :155-157 restore them and recompute complocload[2] from velolocsum."
+where = "src/libscotch/vdgraph.h:79; vdgraph_store.c:122-123, 155-157"
+patched = "not-run"
+notes = "No DEBUG_ALL tree here, so the kit's proof A/B (vdgraphCheck after each store update) was not re-run; verdict rests on the source read. Wrong messages of the new check are PS2-G23-3 / PS3-G23-2."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

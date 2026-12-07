@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-ps3-g02-2"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G03-arch-mesh-deco-misc/new"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g03-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G03-arch-mesh-deco-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit/new/torusapi_asan on $INFRA/asan: 't2 0 5' -> ret=0 size=0; 'tx 0 4' -> ret=0 size=1; 'tx 2 0 4' -> ret=0 size=0; 'mx 2 0 4' -> ret=0 size=0; 'm2 100000 50000' -> 'library_arch.c:399:47: runtime error: signed integer overflow' then ret=0 size=705032704; 't2 100000 50000' -> library_arch.c:674 overflow, ret=0 size=705032704. atst new/m2b.tgt, mxb.tgt, t2b.tgt accepted after the overflow (time out allocating)."
+where = "src/libscotch/arch_mesh.c:127, 408-409, 667; src/libscotch/library_arch.c:399, 444-445, 494 (c[0] unchecked: loop at :489 starts at 1), 674, 712-713, 754 (torus builders :658-760 have no '< 1' checks)"
+patched = "green"
+to_fix = "Use a division-based overflow test instead of '(a * b) < a', check c[0] in SCOTCH_archMeshX, and add the '< 1' size checks to SCOTCH_archTorus2/3/X; series patch 0001."
+notes = "Record line numbers 643, 681-682, 723, 739 for the torus builders are off: in 7.0.18 they are 674, 712-713, 754."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

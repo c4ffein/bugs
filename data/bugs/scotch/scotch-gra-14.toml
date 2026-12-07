@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#GRA-14"
 kind = "kit"
 path = "witnesses/scotch/G15-order-io-seq-misc/GRA-14"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-14"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit/runall.sh pristine, malloc-failure injector: N=7 (1 thread) -> 'graphCoarsen3: out of memory (1)' then ASan heap-use-after-free in graphCheck graph_check.c:123; N=8 -> ret=0 with edgenbr=0, 'graphCheck: invalid vertex arrays'; N=11 (4 threads) -> LSan direct leak 39208 bytes; N=18 -> use-after-free; match N=4 -> 'graphMatch: out of memory' then ret=0 coarvertnbr=0 badmates=9800."
+where = "src/libscotch/graph_coarsen.c (graphCoarsen2/3 error returns), src/libscotch/graph_match.c"
+patched = "green"
+to_fix = "graphCoarsen()/graphMatch() must propagate allocation failures (return 2) and free what the other threads allocated; series patch 0008. The shrinking-realloc case (N=9) stays red, see scotch-ps2-g15-4."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

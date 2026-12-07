@@ -33,6 +33,22 @@ rel = "related"
 to = "scotch-dmo-12"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g23-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G23-vdgraph-dorder"
+method = "source-read"
+verdict = "present"
+evidence = "vdgraph_check.c:107-108 tests complocload sum but prints 'vdgraphCheck: invalid local size sum'; :242-246 tests complocload[] but prints 'vgraphCheck: invalid local part sizes'."
+where = "src/libscotch/vdgraph_check.c:108, 246"
+patched = "not-run"
+to_fix = "Message text only: say 'load' in both, and 'vdgraphCheck' in the second; series patch 0007."
+notes = "Debug-only code; not run (no DEBUG_ALL tree here). The record's method was 'ran'."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

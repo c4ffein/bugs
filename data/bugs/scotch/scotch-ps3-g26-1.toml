@@ -39,6 +39,22 @@ to = "scotch-ps2-g11-mesh-struct-io-8"
 rel = "related"
 reason = "the meshLoad twin"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g26-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G26-metis-dual-esmumps"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan/bin/gtst ovf32.grf -> `graph_io.c:224:13: runtime error: signed integer overflow: 1 + 2147483647` then `invalid arc count (1)`; asan64 ovf64.grf same with long; mtst movf32.msh -> `mesh_io.c:246:15: runtime error: signed integer overflow`; neg3.grf (degree -1) passes the loader, caught by `graphCheck: arc data do not match`"
+where = "src/libscotch/graph_io.c:224-226 (degrval += edgenum before the degrval < 0 test); src/libscotch/mesh_io.c:246-247 (no negative/overflow test)"
+patched = "green"
+to_fix = "upstream check from 9c51d9df relies on a signed overflow already performed, accepts negative degrees, and meshLoad has no such check; test degrval against edgennd - edgenum before adding, in both loaders"
+notes = "Patched: no UBSan report; messages are now `graphLoad: bad input (5)` for negative degrees and `meshLoad: invalid arc end number` for the mesh, not the 'invalid arc count (1)' the kit README quotes. The worklist patch files are G14 0005 and G11 0010, while the kit README and group SUMMARY cite a G26 0009."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

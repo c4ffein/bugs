@@ -29,6 +29,22 @@ path = "witnesses/scotch/G13-kgraph-fm-df-bd/PS3-G13-1"
 to = "scotch-kgraphmapfm-domnnbr"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g13-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G13-kgraph-fm-df-bd"
+method = "ran"
+verdict = "present"
+evidence = "kit vardom on $INFRA/asan: `vardom 40 0 2` and `64 0 2` -> heap-buffer-overflow kgraphMapFmTablGet kgraph_map_fm.c:129 <- kgraphMapFm :1328 (the GRA-02 overflow, which comes first); on $INFRA/patched: 'after: ret=0 domnnbr=1600 fronnbr=1600' and 'domnnbr=4096'. Source :1006 `const ArchDom * restrict const domntab = grafptr->m.domntab;` is never re-read after the fallback at :1048."
+where = "src/libscotch/kgraph_map_fm.c:1006 (cached pointer), 1048 (fallback that can realloc m.domntab)"
+patched = "green"
+to_fix = "After the fallback, re-read grafptr->m.domntab as well as domnnbr (same series patch as GRA-02, group 0006)."
+notes = "The stale-domntab use-after-free itself cannot be observed on pristine: the run dies earlier in the GRA-02 overflow, as the kit README says. Its presence on pristine rests on the source read plus the patched run being clean with 1600/4096 domains; I did not rebuild the intermediate 'domnnbr refresh only' tree that shows the use-after-free."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

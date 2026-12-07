@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DMO-07"
 kind = "kit"
 path = "witnesses/scotch/G24-hdgraph/DMO-07"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-07"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/common/onef.sh <lib> orderfi 3 (fishim2.so malloc-failure shim, np 3, m16x16.grf) on $INFRA/plain: FI_FUNC=dorderNew FI_NTH=1 (separator node) -> 'dorderNew: cannot create new node' on 3 ranks, rc=1 on every rank, 0 live blocks, no crash. hdgraph_order_nd.c:362-363 'if ((cblkptr2 = dorderNew (...)) == NULL) goto fail;'."
+where = "src/libscotch/hdgraph_order_nd.c:362-363 (fixed code)"
+patched = "green"
+notes = "Run on the non-ASan plain tree (shim), not under ASan."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

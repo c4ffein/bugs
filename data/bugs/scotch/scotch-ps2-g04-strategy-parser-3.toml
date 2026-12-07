@@ -37,6 +37,21 @@ rel = "related"
 to = "scotch-cor-23"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g04-strategy-parser-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G04-strategy-parser"
+method = "ran"
+verdict = "present"
+evidence = "gmap bump.grf c4.tgt -M'r{sep=m{asc=b,low=b}}' on asan: two 'WARNING: strategy parameter \"org\" of method \"b\" not set', then 'bgraph_bipart_st.c:299:18: runtime error: member access within null pointer of type const struct Strat' + ASan SEGV (called from bgraph_bipart_bd.c:117); st with the same string: SEGV parser.c:195 in stratSave. audit_defaults.py on v7.0.18: 3 MISMATCH lines (bgraphbipartstdefaultbd, bdgraphbipartstdefaultbd, hdgraphorderstdefaultnd)."
+where = "src/libscotch/bgraph_bipart_st.c (bgraphbipartstdefaultbd: 'org' has no &stratdummy default), bdgraph_bipart_st.c, hdgraph_order_st.c ('osq')"
+patched = "green"
+to_fix = "Give every strategy-valued parameter an empty-strategy default in the three default tables; series patch 0009 (patched: gmap exit 0, st ret=0, audit 0 mismatches)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

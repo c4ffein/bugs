@@ -49,6 +49,22 @@ to = "scotch-cor-04"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06 (hegel-c's PyScotch handoff): same file (arch_sub.c), different defect; COR-04 is the double free on a failed sub-architecture load"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-archsub-off-by-one"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-hegel"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "bin-asan/archsub 2 1 (SCOTCH_archCmplt(2), keep {1}): 'ERROR: archSubArchBuild: internal error (2)', archSub rc=2, no ASan report; same on $INFRA/plain and for cmplt(4) keep {2}; keep {0} and keep {1,3} succeed. arch_sub.c:466 still passes vnumnbr to archSubArchBuild2()."
+where = "src/libscotch/arch_sub.c:466 (check that now catches it: :476-478)"
+patched = "green"
+to_fix = "Pass orgtermnbr instead of vnumnbr to archSubArchBuild2() at arch_sub.c:466; series patch 0005 does it (bin-patched/archsub 2 1 -> rc=0, size=1, 'sub 1 1 cmplt 2')."
+notes = "Record notes say 'Fix: one word at arch_sub.c:478'; in 7.0.18 the call is at :466 (as the residue text says)."
+
 [imported]
 
 [imported.hegel-c-findings]

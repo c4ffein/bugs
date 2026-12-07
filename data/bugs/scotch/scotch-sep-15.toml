@@ -43,6 +43,22 @@ to = "scotch-sep-22"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (hmesh_order_nd.c:155-160), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-15"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "ran"
+verdict = "present"
+evidence = "Own full fault-injection scan (scan.sh, 617 allocations, sep02_errp 30 2 0, 1 thread) on pristine asan: 36x 'meshInduceSepa: out of memory (1|2|3)' followed by ASan 'attempting free on address which was not malloc()-ed' at hmesh_order_nd.c:215, and 18x 'hmeshOrderNd: out of memory (1)' + LeakSanitizer (alloc at hmesh_order_nd.c:138). Results in scan_pristine.txt."
+where = "src/libscotch/hmesh_order_nd.c:138,213-215; mesh_induce_sepa.c:194-208"
+patched = "green"
+to_fix = "Upstream error paths of hmeshOrderNd/meshInduceSepa still free a never-allocated mesh and leak; series patch 0005. Patched scan (scan_patched.txt): 48 runs reach these error messages, none with a sanitizer finding."
+notes = "The 9 remaining sanitizer findings on patched are outside these routines (harness NULL dereferences after its own failed malloc, strategy parser and context leaks)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

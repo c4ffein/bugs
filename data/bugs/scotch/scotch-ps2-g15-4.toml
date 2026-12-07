@@ -29,6 +29,26 @@ ref = "pyscotch-7.0.17-new#PS2-G15-4"
 to = "scotch-gra-14"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G15-order-io-seq-misc/GRA-14"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g15-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit GRA-14 injector, N=9, 1 thread, $INFRA/asan: SCOTCH_graphCoarsen returns 0, then 'graph_check.c:138:15: runtime error: load of null pointer' and ASan SEGV at address 0 in graphCheck; graph_coarsen.c:470-471 stores the memRealloc() result into edgetax without a NULL test."
+where = "src/libscotch/graph_coarsen.c:470-472"
+patched = "still-red"
+to_fix = "Test the result of the shrinking memRealloc() (keep the old block on failure) here and at the other instances of the pattern; no patch in the series, N=9 fails identically on $INFRA/patched."
+notes = "Now actually run (the record had it as source-read): N=9 is the right injector value on 7.0.18 with 1 thread. The other tree-wide instances were not checked."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

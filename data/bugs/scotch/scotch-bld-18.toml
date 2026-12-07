@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-18"
 kind = "kit"
 path = "witnesses/scotch/G28-tools-docs-tests/BLD-18"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-18"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G28-tools-docs-tests"
+method = "ran"
+verdict = "present"
+evidence = "v7.0.18/src/check/Makefile: CHECKSCOTCH has no check_prog_atst / check_prog_mcv (awk count 0). make -n over all CHECKSCOTCH check_prog_* targets (Makefile copy in mk/) prints no bin/mcv line, but does print '../../bin/atst ../../tgt/t4x4x4.tgt'."
+where = "src/check/Makefile:702 (check_prog_mcv, in no list); CHECKSCOTCH list ~201-247"
+patched = "green"
+to_fix = "Add check_prog_mcv to CHECKSCOTCH. check_prog_atst needs nothing functionally (see notes); listing it is cosmetic."
+notes = "Record is half wrong: check_prog_atst is a prerequisite of check_prog_amk and check_prog_amk_grf (Makefile:641,649), both in CHECKSCOTCH, so 'make check' already runs it. Only check_prog_mcv is really never run. The old 'make -n check | grep -c bin/mcv|bin/atst -> 0' claim cannot hold for atst (the amk recipes themselves pipe into bin/atst). Title/evidence should be narrowed to mcv."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

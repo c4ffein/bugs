@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G17-5"
 to = "scotch-api-24"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g17-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "source-read"
+verdict = "present"
+evidence = "fortran_audit.py on v7.0.18: NODOC for archvar, archcmpltws, dgraphhaloreqsizeof, dgraphordersaveblock, graphgeomloadmmkt, graphgeomsavemmkt, graphorderlist, meshordercomputelist, meshorderlist, stratfree, randomload, randomsave (12 once the 6 misspelled-synopsis cases are set aside)"
+where = "src/libscotch/library_arch_f.c:231,273; library_dgraph_halo_f.c:137; library_dgraph_order_io_block_f.c:69; library_graph_io_mmkt_f.c:73,128; library_graph_order_f.c:269; library_mesh_order_f.c:231,268; library_parser_f.c:95; library_random_f.c:71,105"
+patched = "no-patch"
+to_fix = "document the twelve wrappers (and their C routines) or leave them as internal; no patch of ours"
+notes = "On $INFRA/patched the same 12 remain and our 0007 adds three more undocumented wrappers (graphmapviewraw, graphremapview, graphremapviewraw): 15 NODOC."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

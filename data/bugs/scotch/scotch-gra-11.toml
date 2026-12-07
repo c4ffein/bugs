@@ -41,6 +41,22 @@ path = "witnesses/scotch/G14-graph-loaders/GRA-11"
 [residue]
 "7.0.18" = "Harwell-Boeing loader: row check off by one, column pointers unchecked"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-11"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G14-graph-loaders"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/GRA-11 on $INFRA/asan: bad99.hb and bad0.hb -> 'graphGeomLoadHabo: bad input (9)' (fixed); badcol.hb -> 'bad input (8)'; badn1.hb (row n+1) loads rc=0 and gtst of the output says 'graphLoad: invalid number of edges'; baddec.hb (decreasing column pointers) loads rc=0 and its output passes gtst with 3 edges."
+where = "src/libscotch/graph_io_habo.c:276 ('habnzrval > grafptr->vertnnd' should be >=), 241-243 (habcoltab stored unchecked except the last entry)"
+patched = "green"
+to_fix = "Off-by-one in the row check (row n+1 accepted) and no monotonicity/range check of column pointers; series patches 0007/0009 (patched: badn1 -> 'bad input (9)', badcol/baddec -> 'bad input (10)', ok.hb still loads)."
+notes = "No sanitizer report on any kit input in 7.0.18; the residue is a wrong graph written silently (badn1, baddec), not a memory error."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

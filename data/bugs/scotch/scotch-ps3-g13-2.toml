@@ -29,6 +29,26 @@ rel = "related"
 to = "scotch-kgraphmapfm-domnnbr"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G13-kgraph-fm-df-bd/hook"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g13-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G13-kgraph-fm-df-bd"
+method = "ran"
+verdict = "present"
+evidence = "Pristine kgraph_map_fm.c with an injected failure of the kgraphMapFmResize call at :1106, linked into kit fmleak: ASAN_OPTIONS=detect_leaks=1 G13FAIL5=1 fmleak5 16 -> 'kgraphMapFm: out of memory (5)' and LeakSanitizer '69740 byte(s) leaked in 5 allocation(s)': 60424 (edxxtab, :1095), 4168 (savetab, :1094), 24 (comploadmax group, :1022) from kgraphMapFm; baseline 5124/2 is the harness. Same hook on patched source: 5124/2."
+where = "src/libscotch/kgraph_map_fm.c:1096-1099, 1106-1111, 1474-1478, 1483-1486, plus the internal-error returns"
+patched = "green"
+to_fix = "Every error return of kgraphMapFm after the allocations must free comploadmax, vexxtab, savetab, edxxtab (and chektab); series 0240/0241 cover the allocation-failure and PartAdd paths, the roughly thirty internal-error returns (mostly SCOTCH_DEBUG_KGRAPH2) still need a fail: label."
+notes = "Record method was source-read; now observed at run time on one path (out of memory (5)). The kit's own trigger (G13FAIL on kgraphMapFmEdgeResize) shows no leak on pristine, because pristine ignores that failure (GRA-17) and never takes an error return: it only demonstrates the leak once the GRA-17 call-site checks are applied. 'green' covers only the injected path."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

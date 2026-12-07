@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G19-5"
 to = "scotch-dgr-18"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g19-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 src/libscotch/dgraph_build_hcub.c:158-163: `if ((reduglbtab[1] != - reduglbtab[0]) || ...) { errorPrint (\"dgraphBuildHcub: inconsistent parameters\"); return (1); }` with no memFree of vertloctax/edgeloctax, whereas the reduglbtab[6] block just above (:151-157) frees both."
+where = "src/libscotch/dgraph_build_hcub.c:158-163"
+patched = "no-patch"
+to_fix = "Add memFree (edgeloctax); memFree (vertloctax); before that return; no patch in our series (patched tree only changes line 110 of this file)."
+notes = "Not run: needs processes calling with different parameters."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

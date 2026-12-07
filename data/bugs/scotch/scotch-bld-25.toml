@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#BLD-25"
 kind = "kit"
 path = "witnesses/scotch/G29-cmake-sources-config/BLD-25"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-25"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G29-cmake-sources-config"
+method = "source-read"
+verdict = "fixed"
+evidence = "src/CMakeLists.txt:67 'if(${CMAKE_HOST_SYSTEM_NAME} MATCHES \"^.*FreeBSD.*$\")' (no stray brace) and :131 'message(FATAL_ERROR \"Invalid index size value\")' in the IDXSIZE branch."
+where = "src/CMakeLists.txt:67,131"
+patched = "no-patch"
+notes = "No cmake/ninja binary on this machine (kit used a uv-cached cmake 4.4.4 that is gone; no network), so the CMake configure/build part of the kit was not run. probe18.cmake not run; both fixed lines read in the pristine source."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -43,6 +43,21 @@ to = "scotch-cor-22"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (parser_yy.y:458-464), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-01"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G04-strategy-parser"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/st 'r{sep=m{asc=b{:width=3}}}' on $INFRA/asan/lib: 'invalid strategy string, line 1, column 15' then 'parser_yy.y:485:45: runtime error: member access within null pointer of type const struct StratParamTab' + ASan SEGV parser_yy.y:485 in _SCOTCHyyparse; 'r{sep=m{asc=(b{width=3}|' -> 485:72 null struct Strat; 'r{sep=m{asc=b{bnd=f,org=f},low=h{:}}}' -> SEGV 485:45."
+where = "src/libscotch/parser_yy.y:483-489 (PARAMVAL '| error' action dereferences penvptr->paraptr / penvptr->straptr)"
+patched = "green"
+to_fix = "The error action of the strategy-valued parameter rule still uses the parser context of the nested (failed) strategy, NULL at that point; series patch 0002 restores the context before reporting (patched: ret=1, no sanitizer output on all 4 strings)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

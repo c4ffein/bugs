@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-11"
 kind = "kit"
 path = "witnesses/scotch/G30-cmake-tests-make-ci/BLD-11"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-11"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "ran"
+verdict = "present"
+evidence = "Copy of $INFRA/asan: 'touch src/libscotchmetis/parmetis.h; make -n ptscotch' recompiles parmetis_dgraph_dual.c, _order.c, _order_f.c, _part.c, _part_f.c but not parmetis_dgraph_dual_f.c (which has #include \"parmetis.h\" at line 54; rule at Makefile:205-208 lists only module.h, common.h, ptscotch.h). 'touch hgraph_order_cc.h; make -n scotch | grep -c hgraph_order_st.c' -> 0."
+where = "src/libscotchmetis/Makefile:205-208; src/libscotch/Makefile (hgraph_order_st and other object rules)"
+patched = "green"
+to_fix = "Add the missing header prerequisites (patch 0002); the wider audit (65 libscotch rules) was not redone here."
+notes = "Copy of $INFRA/patched: 6 parmetis objects including parmetis_dgraph_dual_f.c; hgraph_order_st.c count 1. The parallel-ordering race was not attempted (kit says it never reproduced)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

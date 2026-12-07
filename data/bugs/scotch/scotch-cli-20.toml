@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#CLI-20"
 kind = "kit"
 path = "witnesses/scotch/G28-tools-docs-tests/CLI-20"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-20"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G28-tools-docs-tests"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan/bin/gpart -h -> '-b<val> : Load imbalance tolerance (default: 0.05)' while gmap.c:170 'kbalval = 0.01;'; echo 'cmplt 3' | gmap bump.grf - /dev/null -cZ -> \"invalid strategy selection option 'Z' after '-C'\"."
+where = "src/scotch/gmap.c:105, 170, 250"
+patched = "green"
+to_fix = "Usage text should say 0.01 (or the default become 0.05 as in dgmap.c:82,150), and the -c error message should name '-c'. Series patch 0001."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

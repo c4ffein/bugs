@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G07-1"
 to = "scotch-cor-08"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g07-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G07-common-misc"
+method = "ran"
+verdict = "present"
+evidence = "Fork-mode rebuild of pristine asan (np_asan): ASAN_OPTIONS=detect_leaks=1 stdio_dup d4.gz d4.txt -> 'Direct leak of 131080 byte(s) in 1 object(s)' from _SCOTCHfileCompress common_file_compress.c:224 <- _SCOTCHfileBlockOpen common_file.c:225."
+where = "src/libscotch/common_file_compress.c:224 and :254-258 (father's 'default:' branch never frees bufftab); same in common_file_decompress.c:201,231-235"
+patched = "green"
+to_fix = "Father must free compptr->bufftab after fork() in both files (series patch 0003)."
+notes = "Fork mode only. Patched fork-mode rebuild (np_patched): same run, rc=0, no leak report. Compression side observed; decompression side by source read only. Kit's tcfc_new_np0 binary is not in the kit, stdio_dup used instead."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

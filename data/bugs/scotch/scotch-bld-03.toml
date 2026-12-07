@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-03"
 kind = "kit"
 path = "witnesses/scotch/G30-cmake-tests-make-ci/BLD-03"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-03"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "ran"
+verdict = "present"
+evidence = "Heredoc of v7.0.18 ci/analysis.sh:26-EOF run alone with SONARQUBE_LOGIN=DUMMYTOKEN123 -> sonar-project.properties contains 'sonar.login=DUMMYTOKEN123'; .gitlab-ci.yml:129 'sonar-scanner -X > sonar.log', artifacts paths :135 'sonar-project.properties' and :136 './*.log', expire_in 15 days."
+where = "ci/analysis.sh:26-28; .gitlab-ci.yml:127-143 (scotch_sonar)"
+patched = "green"
+to_fix = "Upstream still writes the token into an archived file and archives the -X scanner log; patches 0009/0016 fix both. Tokens already archived must be rotated by the maintainers."
+notes = "Only the heredoc was executed (dummy token); the GitLab job itself cannot be run here. Same heredoc from $INFRA/patched writes no token line; patched job passes SONAR_TOKEN by variable and archives neither the properties file nor logs."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

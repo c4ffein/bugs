@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#SEP-03"
 kind = "kit"
 path = "witnesses/scotch/G10-mesh-separators/SEP-03"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-03"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "ran"
+verdict = "present"
+evidence = "kit/SEP-03/sep03_asan 300 -> 'AddressSanitizer: stack-overflow' (also with STRAT='n{sep=m{vnod=100,low=h{pass=10},asc=f{bal=0.2}},ole=s,ose=s}')."
+where = "src/libscotch/mesh_coarsen.c (meshCoarsen never returns 'cannot coarsen'); recursion in vmesh_separate_ml.c:96,221"
+patched = "green"
+to_fix = "meshCoarsen must report when the mesh does not shrink; series patch 0004 (sep03_patched 300, 30 and explicit strategy -> order=0)."
+notes = "sep03_asan 30 shows the PS-SEP-4 error instead of the stack overflow, as the kit README says."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

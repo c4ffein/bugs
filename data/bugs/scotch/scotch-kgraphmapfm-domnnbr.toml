@@ -48,6 +48,22 @@ ref = "pyscotch-7.0.17-review#GRA-02"
 "7.0.17" = "present"
 "7.0.18" = "present"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-kgraphmapfm-domnnbr"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G13-kgraph-fm-df-bd"
+method = "ran"
+verdict = "present"
+evidence = "kit on $INFRA/asan: `gra02pub 4 'rf{bal=0.00001}'` and `gra02int 16 4 1`, `16 16 2`, `24 64 2` all -> 'AddressSanitizer: heap-buffer-overflow READ of size 4 ... kgraphMapFmTablGet kgraph_map_fm.c:129 <- kgraphMapFm kgraph_map_fm.c:1328'. Source :1005 `const Gnum domnnbr = grafptr->m.domnnbr;`, fallback kgraphMapSt at :1048, realloc with the stale count at :1055-1057."
+where = "src/libscotch/kgraph_map_fm.c:1005, 1047-1065 (fault at 129 via 1328)"
+patched = "green"
+to_fix = "Re-read grafptr->m.domnnbr after the fallback kgraphMapSt and size/refill comploadmax/comploaddlt with it; also stratExit the fallback strategy and check kgraphMapSt's return; series patch for group 0006."
+notes = "Reachable from the public API (SCOTCH_graphMap, 32x32 grid, cmplt(4)). The pin tests/irl/scotch/pins/kgraphMapFmDomnnbr.conf was not run; only the witness kit. Patched: ret=0, domnnbr refreshed 1->4, 2->16, 2->64."
+
 [imported]
 
 [imported.hegel-c-findings]

@@ -33,6 +33,22 @@ path = "witnesses/scotch/G30-cmake-tests-make-ci/PS2-G30-2"
 to = "scotch-bld-21"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g30-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "ran"
+verdict = "present"
+evidence = "src/Make.inc/Makefile.inc.x86-64_pc_freebsd:18 'CFLAGS += -std -fPIC ...' (i686 twin has -std=c99); 'gcc -std -fPIC -c std.c' -> \"gcc: error: unrecognized command-line option '-std'\", rc=1."
+where = "src/Make.inc/Makefile.inc.x86-64_pc_freebsd:18"
+patched = "green"
+to_fix = "Write -std=c99 as in the i686 FreeBSD template (patch 0004)."
+notes = "No FreeBSD host; the flag was tried with the local gcc only. Patched template line 18 has -std=c99."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

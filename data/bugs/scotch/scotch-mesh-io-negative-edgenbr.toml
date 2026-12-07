@@ -7,7 +7,22 @@ where = "src/libscotch/mesh_io.c:118-129 (7.0.11)"
 kind = "contract"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "confirmed"
 source = []
+
+[presence]
+"7.0.18" = "present"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "ran"
+verdict = "present"
+evidence = "mesh_io.c:117-131: header test checks velmnbr, vnodnbr, velmbas, vnodbas, propval < 0 but not meshptr->edgenbr. asan/bin/mtst on meshes with edgenbr -1 and -4 (and one with degree -1): 'meshLoad: invalid arc count (1)', rc=1, no ASan report; patched/ gives 'meshLoad: bad input (2)'."
+where = "src/libscotch/mesh_io.c:117-131"
+patched = "green"
+to_fix = "Add (meshptr->edgenbr < 0) to the header test; our series patch 0067 does it."
+notes = "Low impact in practice: the negative value is cast to size_t in memAllocGroup (mesh_io.c:159-163, the sum wraps to a small block) but the first vertex read is rejected at :248-252 before anything is written past verttax[first]. I found no input that turns it into a memory error."
 
 [imported]

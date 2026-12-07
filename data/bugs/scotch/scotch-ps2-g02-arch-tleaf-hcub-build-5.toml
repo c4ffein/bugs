@@ -25,6 +25,17 @@ ref = "pyscotch-7.0.17-new#PS2-G02-arch-tleaf-hcub-build-5"
 to = "scotch-cor-19"
 rel = "related"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "source-read"
+verdict = "not-a-bug"
+evidence = "v7.0.18 arch_hcub.c:326-331: archHcubDomLoad tests only 'dimncur > dimnnbr' (no '< 0'); grep 'archDomLoad (' in src finds only arch.c:430 (definition) and arch_dist.c:357 (archDistDomLoad, itself a class hook), no caller from the library or the tools."
+where = "src/libscotch/arch_hcub.c:326-331"
+patched = "no-patch"
+notes = "Code is as described; still unreachable."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -16,12 +16,41 @@ ref = "pyscotch-questions#SCOTCH_stratGraphMap(\"\") builds a do-nothing method"
 [presence]
 "7.0.12" = "present"
 "7.0.16" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch"
 date = "2026-10-02"
 date_is = "upper-bound"
 ref = "pyscotch-questions#SCOTCH_stratGraphMap(\"\") builds a do-nothing method"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-b/d.c"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-b/e.c"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-b/t.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-strat-empty-string-do-nothing"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-b"
+method = "ran"
+verdict = "present"
+evidence = "On $INFRA/asan/lib: ./t empty -> SCOTCH_stratGraphMap(\"\") returns 0, SCOTCH_graphPart(4) returns 0 with all 64 parts negative (./e: p=[-1 -1]); SCOTCH_stratGraphOrder(\"\") returns 0, SCOTCH_graphOrder returns 0 with the identity permutation, cblknbr=1. mpirun -np 2 ./d: SCOTCH_stratDgraphMap(\"\") + SCOTCH_dgraphPart(4) -> ret 0, parts=[40 0 0 0] on both ranks (default strategy gives 3 parts per rank); SCOTCH_stratDgraphOrder(\"\") -> compute=0, identity."
+where = "src/libscotch/library_graph_map.c SCOTCH_stratGraphMap() (no test for an empty string); same in library_graph_order.c, library_dgraph_map.c, library_dgraph_order.c"
+patched = "still-red"
+to_fix = "Upstream decision still open: either reject \"\" or treat it as the default strategy; today it yields a successful return with an unmapped/degenerate result."
+notes = "Behaviour exactly as recorded, still there in 7.0.18. On $INFRA/patched the sequential mapping case differs: all 64 vertices land in part 0 instead of staying at -1 (ordering still the identity), so the series changes the symptom but not the acceptance."
 
 [imported]
 

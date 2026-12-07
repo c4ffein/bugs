@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-06-bipartitioning#F7 — ga: unsynchronized shar
 kind = "kit"
 path = "witnesses/scotch/G09-bgraph-df-ga-fm/SEP-12"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-12"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "ran"
+verdict = "present"
+evidence = "partgrid_tsan 20 4 2 'r{sep=a{pass=8,pop=32}}' 3 on $INFRA/tsan: 'ThreadSanitizer: reported 31 warnings'; frames bgraphBipartGaLoop bgraph_bipart_ga.c:205 (sorttab write) vs :241/:242 (parent reads), and _SCOTCHintRandVal3 common_integer.c:433-438 / intRandVal :463 from ga.c:177/:239/:246 (shared generator)."
+where = "src/libscotch/bgraph_bipart_ga.c:177, :190-206, :235-253"
+patched = "not-run"
+to_fix = "Upstream GA threads still race on the sort table and share the context generator; series patches G09/0006 and 0007 fix it."
+notes = "No patched TSan tree in $INFRA, so the kit's '0 reports when patched' was not re-run; on $INFRA/patched (ASan) the GA result is run-to-run stable (distinct_results=1 over 5 runs at 1/2/4/8 threads)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

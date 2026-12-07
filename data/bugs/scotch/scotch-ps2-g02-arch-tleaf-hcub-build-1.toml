@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-api-10"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G02-arch-tleaf-hcub-build/PS2-G02-1"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g02-arch-tleaf-hcub-build-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "present"
+evidence = "kit/PS2-G02-1/cmpltw_asan: 'archCmpltwArchBuild2: invalid parameters (2)' then ASan 'attempting double-free' in main cmpltw.c:13, first freed by archCmpltwArchBuild2 arch_cmpltw.c:184 <- archCmpltwArchBuild arch_cmpltw.c:214. Same on asan64."
+where = "src/libscotch/arch_cmpltw.c:184 (frees the caller's velotab instead of the internal array)"
+patched = "green"
+to_fix = "Free archptr->velotab (the internal array), not the caller's weight array (series 0007)."
+notes = "Patched: 'invalid parameters (2)', archCmpltw r=1, exit ok."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

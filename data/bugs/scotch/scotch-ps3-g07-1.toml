@@ -29,6 +29,22 @@ rel = "related"
 to = "scotch-api-21"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g07-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G07-common-misc"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan tabload m4x4.grf: ovfpart.map ('1 / 0 4294967298') -> 'SCOTCH_graphTabLoad ret=0 parttab[0]=2'; ovfcount.map (4294967297) -> ret=0 read as 1; ovflabel.map (4294967296) -> ret=0 as label 0. asan64 ovfpart64.map (18446744073709551618) -> ret=0 parttab[0]=9223372036854775807."
+where = "src/libscotch/library_graph_map_io.c:99 and :120 (fscanf with GNUMSTRING)"
+patched = "green"
+to_fix = "Replace the two fscanf calls by intLoad() (series patch 0006)."
+notes = "Patched 32-bit: all four overflow files -> 'ERROR: intLoad: overflow', 'SCOTCH_graphTabLoad: bad input (1|2)', ret=1; ok.map still loads {2,3}. Patched 64-bit not run (no such tree). Kit README mentions ovf.chaco but the file is not in the kit."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

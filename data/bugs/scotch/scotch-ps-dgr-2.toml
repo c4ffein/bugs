@@ -41,6 +41,22 @@ rel = "related"
 to = "scotch-dgr-13"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-dgr-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G20-dgraph-io-dmesh"
+method = "ran"
+verdict = "present"
+evidence = "kit scan.sh $INFRA/plain/lib bin_plain/halofi np2 FI_RANK=1 lblring.grf: nth=4 -> '(1): ERROR: dgraphHaloSync2: out of memory', '(1): ERROR: dgraphSave: cannot halo labels', r1 save rc=1, rank 0 HANGS (exit 124 at 20 s). Source dgraph_halo.c:221-228: local return on memAllocGroup failure."
+where = "src/libscotch/dgraph_halo.c:221-228 (message at :226)"
+patched = "still-red"
+to_fix = "dgraphHaloSync2 allocation failure must be agreed on by all ranks (Allreduce in the halo, or pre-allocated scratch at dgraphGhst time); no patch in the series, design decision open."
+notes = "Same scan, nth=0..2 on pristine plain: rank 1 dies with SIGSEGV inside dgraphHaloSync called from dgraphSave (after 'dgraphGhst: out of memory (1)/(2)' at nth 0-1, silently at nth=2) while rank 0 returns rc=1; the patched tree returns rc=1 on both ranks for nth 0-1 and passes nth=2. That is a different defect (dgraphGhst failure handling), not this record; check it is recorded in the dgraph-ghst group."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

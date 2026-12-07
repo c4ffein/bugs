@@ -34,6 +34,22 @@ ref = "hegel-c-findings#scotch-strat-k-sigabrt"
 "7.0.17" = "present"
 "7.0.18" = "present"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-strat-k-sigabrt"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-hegel"
+method = "ran"
+verdict = "present"
+evidence = "bin-asan/order grid2 k (2x2 grid, ordering strategy 'k'): 'AddressSanitizer: heap-buffer-overflow ... READ of size 4 ... hgraph_order_kp.c:141 ... located 4 bytes before 40-byte region' (ordetab[parttax[vertnum]] ++ with parttax == -1). $INFRA/plain: 'double free or corruption (out)', SIGABRT (exit 134)."
+where = "src/libscotch/hgraph_order_kp.c:141 (default strategy: hgraph_order_st.c:123 '{ 1, &stratdummy }')"
+patched = "still-red"
+to_fix = "Give method 'k' a working default partitioning strategy, or make hgraphOrderKp() fail when the mapping is empty (mapTerm returns -1) instead of indexing ordetab[-1]; neither upstream nor our series does (same ASan report on $INFRA/patched)."
+notes = "It is a read-modify-write, not only a read: without ASan the write corrupts the heap chunk header and glibc aborts."
+
 [imported]
 
 [imported.hegel-c-findings]

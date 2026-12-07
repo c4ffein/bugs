@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-dgr-05"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G19-dgraph-build-induce/DGR-12"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g19-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "ran"
+verdict = "present"
+evidence = "mpirun -np 3 kit/DGR-12/bin_asan/lab dup 0 on $INFRA/asan -> exit=124 (30 s timeout), only '(1): ERROR: dgraphBuild3: duplicate vertex label (1)' and r1 build rc=1; np=1 -> rc=1. Allocation variant: grid3dfi 2 1 3 3 -- 0 3 -> 'HANG; (1): ERROR: dgraphBuild3: out of memory; r1 grid3d rc=1'."
+where = "src/libscotch/dgraph_build.c:365-372 (alloc failure returns alone), :392-401 and :460-468 (MPI_Allreduce only under SCOTCH_DEBUG_DGRAPH1)"
+patched = "green"
+to_fix = "Make the two agreements of dgraphBuild3 unconditional and route the allocation failure through them; series patch 0002 (patched: every rank rc=1, no hang, for both dup and injected OOM)."
+notes = "Record has no kit of its own; reproducers are the DGR-12 (lab dup) and DGR-18 (grid3dfi nth=3, np=2) kits. Recorded line 392-399 is right for the first #ifdef block."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -25,6 +25,20 @@ ref = "pyscotch-7.0.17-review#COR-28"
 "7.0.17" = "present"
 "7.0.18" = "fixed"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-28"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G03-arch-mesh-deco-misc"
+method = "source-read"
+verdict = "fixed"
+evidence = "$INFRA/v7.0.18/src/libscotch/fibo.h:149-167: body of fiboHeapDecreaseMacro(t,n) uses only (t) and (n): 'pareptr = (n)->pareptr;', '((t)->cmpfptr ((n), pareptr) < 0)', 'fiboHeapMoveToRoot ((t), (n), pareptr);', 'fiboHeapMoveToRoot ((t), pareptr, gdpaptr);'."
+patched = "no-patch"
+notes = "No kit; check_fibo not re-run (the record says 'ran', this round only read the source)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

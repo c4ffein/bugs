@@ -36,6 +36,18 @@ rel = "related"
 [residue]
 "7.0.18" = "Hash table sizes computed with an int shift overflow beyond 2^29 entries"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G12-overlap-kgraph-rb"
+method = "source-read"
+verdict = "partially-fixed"
+evidence = "v7.0.18 kgraph_band.c:155 'termhashsiz = 1 << (termhashsiz + 2);' (int constant shifted, Anum result); grep for '= 1 << (' in libscotch/*.c finds only this line; kgraph_map_rb.c:245-247 and :413-415 now build Gnum masks without a shift."
+where = "src/libscotch/kgraph_band.c:155"
+patched = "not-run"
+to_fix = "Shift a Gnum/Anum constant at kgraph_band.c:155; only matters beyond 2^29 domains, so not reachable in practice."
+notes = "The record lists no patch, but $INFRA/patched/src/libscotch/kgraph_band.c:155 reads '(Anum) 1 << (termhashsiz + 2)', so the series does change this line. Not executed: needs more than 2^29 domains."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

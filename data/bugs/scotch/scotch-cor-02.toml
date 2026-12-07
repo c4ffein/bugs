@@ -29,6 +29,20 @@ ref = "pyscotch-7.0.17-review#COR-02"
 kind = "kit"
 path = "witnesses/scotch/G01-arch-sub-dist/COR-02"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-02"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G01-arch-sub-dist"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/COR-02/run.sh $INFRA/asan/lib: 'cmplt_bad: ret=1 sanitizer-hits=0' (stderr 'archCmpltArchLoad: bad input' / 'archLoad: cannot load architecture data'); arch.c:215 'if (clasptr->archFree != NULL)' guards the hook call."
+where = "src/libscotch/arch.c:213-218 (guard present)"
+patched = "green"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

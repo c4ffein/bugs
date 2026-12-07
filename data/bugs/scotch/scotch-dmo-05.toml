@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#DMO-05"
 kind = "kit"
 path = "witnesses/scotch/G23-vdgraph-dorder/DMO-05"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-05"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G23-vdgraph-dorder"
+method = "ran"
+verdict = "present"
+evidence = "LD_LIBRARY_PATH=$INFRA/asan/lib ASAN_OPTIONS=detect_leaks=1 mpirun -np 3 ./dtest_asan 4elt.grf -1 order \"$(cat st_z.txt)\" 0 n - -> 14 LeakSanitizer frames 'vdgraph_separate_ml.c:399' (vdgraphSeparateMlUncoarsen); patched: 0 lines mentioning vdgraph_separate_ml.c."
+where = "src/libscotch/vdgraph_separate_ml.c:399-407 (memAllocGroup), :449-454 (return (1) without memFree (vsndcnttab))"
+patched = "green"
+to_fix = "The 'all partitions invalid' return at :449-454 must free vsndcnttab; series patch 0001."
+notes = "The debug macro guarding the warning at :450-452 is still SCOTCH_DEBUG_BDGRAPH2 in a vdgraph file."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

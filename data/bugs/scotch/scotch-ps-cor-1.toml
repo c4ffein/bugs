@@ -33,6 +33,22 @@ path = "witnesses/scotch/G03-arch-mesh-deco-misc/PS-COR-1"
 to = "scotch-cor-16"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-cor-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G03-arch-mesh-deco-misc"
+method = "ran"
+verdict = "present"
+evidence = "LD_LIBRARY_PATH=$INFRA/asan/lib $INFRA/asan/bin/atst kit/PS-COR-1/anc.tgt -> 'AddressSanitizer: heap-buffer-overflow ... in _SCOTCHarchDecoArchBuild2 arch_deco.c:206', called from archDecoArchLoad arch_deco.c:316."
+where = "src/libscotch/arch_deco.c:188-211 (distance loop reads 2*domnnum(+1) of a size>1 domain that is itself a declared terminal); missing leaf check after :146-163"
+patched = "green"
+to_fix = "archDecoArchBuild2 must reject a terminal that is an ancestor of another terminal (terminal domain not a leaf) in release builds; series patch 0002 ('terminal domain is not a leaf')."
+notes = "README cites 7.0.17 line 193; in 7.0.18 the faulting read is line 206. Without sanitizer: 'atst: ERROR: main: cannot enumerate terminal domains'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -32,6 +32,22 @@ path = "witnesses/scotch/G04-strategy-parser/COR-13"
 [residue]
 "7.0.18" = "stratTestSave() priorities follow enum order, not grammar; right operands of equal priority unparenthesized"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-13"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G04-strategy-parser"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "COR-13/rt (built against asan) 2000 7 -> '675 round-trip tree mismatches, 97 non-idempotent saves, 0 generator mismatches'; 3000 42 -> 980 mismatches. st '/(vert>(10+2)*3)?r;' now saves '(10+2)*3' (recorded example fixed) but '/(vert>10-(2-3))?r;' saves 'vert>10-2-3'."
+where = "src/libscotch/parser.c:596-608 (stratTestSave: right operand parenthesized only when its testval < parent's; priority taken from StratTestType enum order, parser.h:92-101)"
+patched = "green"
+to_fix = "Right operands of equal priority lose their parentheses (a-(b-c) -> a-b-c) and the enum order is not the grammar priority; series patch 0005 fixes it (rt on patched: 0 mismatches for 2000/7 and 3000/42)."
+notes = "kit COR-13/README still quotes the 7.0.17 count (942/2000); on 7.0.18 it is 675/2000."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

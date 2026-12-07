@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-08"
 kind = "kit"
 path = "witnesses/scotch/G30-cmake-tests-make-ci/BLD-08"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-08"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "ran"
+verdict = "present"
+evidence = "src/check/CMakeLists.txt:740-759: three test_dgscat* tests chain dgscat ; dggath ; compare_files with ';'. Emulation of the same bash -c chain (cmp instead of 'cmake -E compare_files'): real $INFRA/asan programs rc=0; then stubs that 'exit 1' for dgscat and dggath, stale out_dggat.grf present -> 'stub failure' printed by all ranks, rc=0; same chain with '&&' -> rc=1."
+where = "src/check/CMakeLists.txt:740-759"
+patched = "not-run"
+to_fix = "Replace ';' by '&&' in the three test_dgscat* commands (patch 0008)."
+notes = "No cmake/ctest here, so ctest itself was not run; the shell chain of the test was reproduced by hand. Patched CMakeLists.txt:820-825 uses '&&' (source checked)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

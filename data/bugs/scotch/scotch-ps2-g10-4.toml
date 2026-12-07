@@ -35,6 +35,18 @@ to = "scotch-sep-09"
 rel = "duplicate-of"
 reason = "same bgraph_bipart_fm.c:599-604 resize-failure path; SEP-09 also records the double free at :849"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 bgraph_bipart_fm.c:599-603: on bgraphBipartFmResize failure `errorPrint (...out of memory (2)); memFree (hashtab); bgraphBipartFmTablExit (tablptr);` with no return, then the for loop at :604 reads hashtab."
+where = "src/libscotch/bgraph_bipart_fm.c:599-604"
+patched = "not-run"
+to_fix = "Missing `return (1)` after the frees; handled by G09 patch 0001 (SEP-09), as the duplicate record says."
+notes = "Closed duplicate; code is still as described. Not run in this group."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

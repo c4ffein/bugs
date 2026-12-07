@@ -32,6 +32,22 @@ path = "witnesses/scotch/G01-arch-sub-dist/COR-04"
 [residue]
 "7.0.18" = "Failed sub-architecture load frees an uninitialized inner Arch, or termtab twice"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-04"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G01-arch-sub-dist"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/COR-04/run.sh $INFRA/asan/lib: sub_badtype/sub_badinner/sub_short/sub_var ret=1 clean; sub_dup -> double-free of termtab (arch_sub.c:451, then archSubArchFree :202 from archLoad arch.c:216). kit/new: 'sub 2 0 1 sub 3 0' -> UBSan 'member access within misaligned address 0xbebebebebebebebe' in archFree arch.c:173 via archSubArchFree arch_sub.c:196; 'sub 2 0 1 tleaf abc' -> BUS in free via archTleafArchFree arch_tleaf.c:172."
+where = "src/libscotch/arch_sub.c:112-117 (inner Arch memAlloc'ed, never archInit()ed before archLoad); :425-428 with fail1 :448-452 (termtab published then freed)"
+patched = "green"
+to_fix = "archInit() the inner Arch before loading it, and publish termtab/domntab into the body only once archSubArchBuild succeeded (series patch 0001)."
+notes = "v_subtleaf ('sub 2 0 1 tleaf 2 4 1 x') is red on pristine but its double free is inside the tleaf loader (arch_tleaf.c:135 then :172), a G02 defect, not sub's; it is green on $INFRA/patched (full series)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

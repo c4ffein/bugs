@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#BLD-15"
 kind = "kit"
 path = "witnesses/scotch/G28-tools-docs-tests/BLD-15"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-15"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G28-tools-docs-tests"
+method = "ran"
+verdict = "present"
+evidence = "mutate.sh $INFRA/asan v7.0.18/src/check/test_scotch_mesh_graph.c with edgetab[0]=999999 before graphCheck, data/ship001.msh -> 'ERROR: graphCheck: invalid edge array', 'ERROR: main: invalid graph converted from mesh', rc=0."
+where = "src/check/test_scotch_mesh_graph.c:113-114"
+patched = "green"
+to_fix = "Add exit (EXIT_FAILURE) after the 'invalid graph converted from mesh' errorPrint (G11 patch 0009)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -7,7 +7,7 @@ where = "src/libscotch/hgraph_order_nd.c:98-107, 256-262"
 severity = "low"
 disclosure = "public"
 first_seen = "7.0.17"
-state = "suspected"
+state = "not-a-bug"
 
 [[source]]
 ref = "pyscotch-7.0.17-new#PS2-G15-8"
@@ -28,6 +28,22 @@ rel = "related"
 [[link]]
 to = "scotch-sep-15"
 rel = "related"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G15-order-io-seq-misc/GRA-25"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "not-a-bug"
+evidence = "gord GRA-25/dbl2.grf /dev/null '-oc{rat=0.9,cpr=n{sep=m{vert=5,...},ole=b{cmin=0,strat=s},ose=b{cmin=0,strat=s}},unc=s}' on $INFRA/asan reproduces the LSan reports (904 bytes hgraphInduce2 hgraph_induce.c:207 <- hgraphOrderNd2 :98; 40 bytes graphInduce3 graph_induce.c:367 <- hgraphOrderNd :256), identically on $INFRA/patched. The same strategy through kit leak (libscotcherr, errorPrint returns) gives no hgraphInduce/graphInduce leak, only the 72-byte cblktab of hgraph_order_nd.c:223 via hgraphOrderCp (= scotch-gra-25; clean on patched)."
+where = "src/libscotch/hgraph_order_nd.c:98-107 and :256-273 (hgraphExit is called unconditionally at :106 and :273)"
+patched = "not-run"
+to_fix = "Nothing for this record: the error paths of hgraphOrderNd() free the induced graphs. The tree leak that does exist is scotch-gra-25 (patch 0003)."
+notes = "Mechanism of the earlier observation: gord links libscotcherrexit, whose errorPrint() calls exit() (library_error_exit.c:142) from inside hgraphOrderBl, so the induced graphs of the frames still on the stack are never freed and LSan reports them at exit. Record state is 'suspected' with no 7.0.18 presence; it can be closed as not-a-bug. The original compress-coarsen.grf is not in the kit; dbl2.grf was used instead."
 
 [imported]
 

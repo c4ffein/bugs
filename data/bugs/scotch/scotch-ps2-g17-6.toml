@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G17-6"
 to = "scotch-api-24"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g17-6"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 s_l.tex:8751-8762 metis_partgraphkway synopsis has 11 arguments (n ... wgtflag, numflag, nparts, options, edgecut, part); metis_graph_part_f.c:328 under SCOTCH_METIS_VERSION == 5 takes 13 '(nvtxs, ncon, xadj, adjncy, vwgt, vsize, adjwgt, nparts, tpwgts, ubvec, options, objval, part)'; audit COUNT/TYPE rows at s_l.tex:8751,8805"
+where = "doc/src/scotch/s_l.tex:8751,8805; src/libscotchmetis/metis_graph_part_f.c:328"
+patched = "still-red"
+to_fix = "the manual needs a statement (or second synopses) for the v5 Fortran routines; our 0003 as rebased on 7.0.18 does not contain one"
+notes = "Record says patch 0003 'adds the v5 note'. I found no such text: the 7.0.18 0003 patch only renames metis_nodwend/metis_metistodual in the METIS section, the patched s_l.tex has no v5 mention near these synopses (only an unrelated one at :9053), and the audit on $INFRA/patched still reports the 4 TYPE + 2 COUNT rows (s_l.tex:8808,8862). The patch_files attribution for this bug looks wrong."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

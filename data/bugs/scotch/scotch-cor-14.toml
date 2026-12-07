@@ -29,6 +29,20 @@ ref = "pyscotch-7.0.17-review#COR-14"
 kind = "kit"
 path = "witnesses/scotch/G03-arch-mesh-deco-misc/COR-14"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-14"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G03-arch-mesh-deco-misc"
+method = "ran"
+verdict = "fixed"
+evidence = "$INFRA/asan/bin/atst kit/COR-14/*.tgt: meshXD_2_8_8 'Distance max=14 avg=5.33333' identical to mesh2D_8_8; meshXD_2_7_9 == mesh2D_7_9 (max=14); meshXD_3_4_4_4 == mesh3D_4_4_4 (max=9); torus twins max=8/7/6, identical 2D/3D vs XD."
+patched = "green"
+notes = "Pristine atst prints 'Distance min=-1' on every one of these files while the patched tree prints min=1: a separate atst statistics defect (other record/group), not the meshXD distance bug."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

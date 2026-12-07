@@ -35,6 +35,18 @@ to = "scotch-cor-17"
 rel = "duplicate-of"
 reason = "PyScotch: 'Same defect as COR-17'; commGatherv's local check, same patch (G07 0004)"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G07-common-misc"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan64, mpirun -np 3 commtest64 g2: '(1): ERROR: commGatherv: communication indices out of range (2)', only '1 ret=13' printed, ranks 0 and 2 hang, rc=124."
+where = "src/libscotch/comm.c:173-177"
+patched = "green"
+to_fix = "Same defect and same fix as scotch-cor-17 (series patch 0004)."
+notes = "Closed as duplicate of COR-17; code is as described. Patched check done with patched comm.c compiled at 64 bits into the test (all ranks ret=13, rc=0)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

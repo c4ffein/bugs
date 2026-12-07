@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#GRA-25"
 kind = "kit"
 path = "witnesses/scotch/G15-order-io-seq-misc/GRA-25"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-25"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit leak on $INFRA/asan, detect_leaks=1: graph 'c{rat=0.9,cpr=o{strat=b{cmin=0,strat=s}},unc=s}' -> 'Direct leak of 56 byte(s)' hgraphOrderCc hgraph_order_cc.c:159 <- hgraphOrderSt <- hgraphOrderCp hgraph_order_cp.c:449; mesh twin -> 'Direct leak of 72 byte(s)' hmeshOrderNd hmesh_order_nd.c:177 <- hmeshOrderCp hmesh_order_cp.c:386."
+where = "src/libscotch/hgraph_order_cp.c:449 and src/libscotch/hmesh_order_cp.c:386 (failure path after the compressed ordering)"
+patched = "green"
+to_fix = "hgraphOrderCp()/hmeshOrderCp() must free the coarse column block tree when the compressed ordering fails; series patches 0003 + 0004."
+notes = "Leak sizes are 56/72 bytes on the 32-bit Gnum tree (the README quotes the 64-bit sizes 72/104)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

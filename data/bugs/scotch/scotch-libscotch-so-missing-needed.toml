@@ -16,12 +16,33 @@ ref = "pyscotch-questions#libscotch.so under-declares its shared-library depende
 [presence]
 "7.0.11" = "present"
 "7.0.16" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch"
 date = "2026-10-02"
 date_is = "upper-bound"
 ref = "pyscotch-questions#libscotch.so under-declares its shared-library dependencies (no NEEDED for libz/libm/libpthread) (7.0.11, still in 7.0.16)"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-a/t/dl.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-libscotch-so-missing-needed"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "ran"
+verdict = "present"
+evidence = "readelf -d plain/lib/libscotch.so: only NEEDED libc.so.6 (asan: libasan, libubsan, libc). t/dl.c dlopen(plain/lib/libscotch.so, RTLD_NOW) -> 'undefined symbol: gzclose'. nm -D shows U gzclose/gzdopen/gzread/gzwrite, floor, fmod, SCOTCH_errorPrint."
+where = "src/Make.inc/Makefile.inc.x86-64_pc_linux2.shlib:6-7,15 (AR = gcc, ARFLAGS = -shared -o; LDFLAGS only used for executables)"
+patched = "still-red"
+to_fix = "Link the shared libraries with their dependencies (-lz -lm -lrt -pthread, and libscotcherr or leave errorPrint weak) in the Makefile build."
+notes = "Depends on Makefile.inc, here derived from the stock .shlib one. Even with libz declared, eager dlopen would next fail on SCOTCH_errorPrint, which lives in libscotcherr.so by design. patched/lib/libscotch.so has the same NEEDED list (series patch 0210 touches ARFLAGS lines for another reason)."
 
 [imported]
 

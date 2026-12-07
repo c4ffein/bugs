@@ -25,6 +25,22 @@ ref = "pyscotch-7.0.18-new#PS3-G29-1"
 to = "scotch-bld-12"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g29-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G29-cmake-sources-config"
+method = "source-read"
+verdict = "present"
+evidence = "src/libscotchmetis/CMakeLists.txt:62-65 add_custom_command(OUTPUT metisf.h) and :85 metisf.h in the sources of both scotchmetisv3 and scotchmetisv5; no metisf_h target and no add_dependencies anywhere in the file."
+where = "src/libscotchmetis/CMakeLists.txt:62-65,85"
+patched = "not-run"
+to_fix = "metisf.h has two owning targets since 635741dd; series 0007 (metis_h custom target depending on metis.h and metisf.h, $INFRA/patched/src/libscotchmetis/CMakeLists.txt:68-69,109)."
+notes = "No cmake/ninja binary on this machine (kit used a uv-cached cmake 4.4.4 that is gone; no network), so the CMake configure/build part of the kit was not run. Race loop not re-run; structure confirmed only."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

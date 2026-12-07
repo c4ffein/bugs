@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-07-kway-mapping#2 kgraph_band.c:267 — anchor o
 kind = "kit"
 path = "witnesses/scotch/G12-overlap-kgraph-rb/GRA-05"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-05"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G12-overlap-kgraph-rb"
+method = "ran"
+verdict = "present"
+evidence = "asan: gra05 2 3 and 2 5 with the band strategy -> AddressSanitizer SEGV, #0 archCmpltDomIncl arch_cmplt.c:418, #1 kgraphMapFmPartAdd kgraph_map_fm.c:774; gra05 2 8 SEGV in one run and ret=0 in another; 4 4, 1 16, 2 16 -> ret=0. kgraph_band.c:267 memSets the anchors' old parts using bandgrafptr->r.m.domnnbr, which is not set yet at that point."
+where = "src/libscotch/kgraph_band.c:267; consumer kgraph_map_fm.c:774"
+patched = "green"
+to_fix = "Initialise the old part of all band graph anchors with the right domain count (series patch G12 0001)."
+notes = "Memory-content dependent: the same input (2 8) crashed in one run and returned 0 in another; the old transcript had 2 8 crashing and 2 3 passing, the reverse of the first run here."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

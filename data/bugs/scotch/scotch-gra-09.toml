@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#GRA-09"
 kind = "kit"
 path = "witnesses/scotch/G14-graph-loaders/GRA-09"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-09"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G14-graph-loaders"
+method = "ran"
+verdict = "present"
+evidence = "kit/GRA-09: gra09 built against $INFRA/asan prints 'dim=0' and the saved geometry file is '0\\n4' with no coordinates. graph_io_scot.c never assigns geomptr->dimnnbr in graphGeomLoadScot (only the local dimnnbr at :101-197 is used)."
+where = "src/libscotch/graph_io_scot.c:101-197 (graphGeomLoadScot; geomptr->dimnnbr never set)"
+patched = "green"
+to_fix = "Store geomptr->dimnnbr = dimnnbr after reading; series patch 0003 (patched: dim=2, all 4 coordinate lines saved)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

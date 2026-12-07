@@ -29,6 +29,26 @@ ref = "pyscotch-7.0.17-new#PS2-G15-5"
 to = "scotch-gra-03"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G15-order-io-seq-misc/runall.sh"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g15-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit/runall.sh pristine: gotst p4.grf shuffled.ord /dev/null -> 'orderLoad: bad input (3)' rc=1; s_f.tex:753 'stored in any order in the file' vs order_io.c:112 'if (vertval != (vertnum + ordeptr->baseval))'."
+where = "doc/src/scotch/s_f.tex:752-754 vs src/libscotch/order_io.c:112-116"
+patched = "no-patch"
+to_fix = "Either fix the manual or make orderLoad() accept unsorted lines; maintainer decision, no patch (same message on $INFRA/patched)."
+notes = "Manual sentence is at s_f.tex:752-754 in 7.0.18 (record says 756-758)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

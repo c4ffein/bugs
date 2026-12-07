@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-10-distributed-core#F2 — dgraphGatherAll2: err
 kind = "kit"
 path = "witnesses/scotch/G18-dgraph-fold-redist/DGR-10"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-10"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G18-dgraph-fold-redist"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh (LD_PRELOAD fishim.so, one failed allocation on one rank) $INFRA/plain/lib bin_plain/gatherfi np=2 'gather 0 5': rank 1 (non-root) nth=0 -> '(1): ERROR: dgraphGatherAll2: out of memory (3)' then signal 11, exit=139. Root nth=0,1 ('out of memory (1)/(2)') do not crash in this build: rank 0 rc=1, rank 1 rc=0. Source: dgraph_gather_all.c:209-217 tests recvcnttab (declared :123, never initialised when cheklocval was already 1) and dereferences cgrfptr->verttax with cgrfptr == NULL on non-roots."
+where = "src/libscotch/dgraph_gather_all.c:209-217 (error path), :123 (recvcnttab uninitialised)"
+patched = "green"
+to_fix = "Error path of dgraphGatherAll2 must not touch cgrfptr on non-roots and must initialise recvcnttab (and the root's verttax/edgetax) before the test; twin hdgraphGather. Series patch 0004."
+notes = "The root-side crash (free of uninitialised recvcnttab) was not observed here, only read: it depends on stack contents (the kit saw it with -ftrivial-auto-var-init=pattern). The hdgraphGather 'out of memory (2)' twin crash was not hit (indices 128-131 gave (3)/(4)). Patched: non-root nth=0 and root nth=0..2 exit=1 with 'gather rc=1' on both ranks."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

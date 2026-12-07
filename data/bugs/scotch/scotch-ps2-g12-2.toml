@@ -33,6 +33,22 @@ path = "witnesses/scotch/G05-strategy-tables-api/PS2-G12-2"
 to = "scotch-ps2-g13-1"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g12-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G05-strategy-tables-api"
+method = "ran"
+verdict = "present"
+evidence = "kit/PS2-G12-2 against $INFRA/asan: `./map 'f{bal=0.05}'` and `./map 'b{width=3,bnd=f,org=f}'` -> 'kgraph_cost.c:104:13: runtime error: load of null pointer of type Anum' (kgraphCost <- kgraphMapFm kgraph_map_fm.c:1020 <- kgraphMapSt), ASan SEGV, rc=1; `./map 'd{pass=10}'` -> 'kgraph_map_df.c:246:39: load of null pointer', SEGV in kgraphMapDfLoop."
+where = "src/libscotch/library_graph_map.c:272-294 (graphMapCompute2 runs the strategy with m.parttax unallocated); crash sites kgraph_cost.c:104, kgraph_map_df.c:246"
+patched = "green"
+to_fix = "Upstream unchanged: a mapping strategy without an initial-mapping method runs on a NULL part array. Series patch G05 0007."
+notes = "Patched: all three strategies print 'ret=0 maxpart=0' (everything left in one domain; the refinement-only strategy does not actually partition, which is the patch's intended trivial mapping)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

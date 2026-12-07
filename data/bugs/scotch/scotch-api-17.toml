@@ -34,6 +34,26 @@ ref = "pyscotch-static-analysis-02-library-interface-par#F1 (high) — NULL-poin
 "7.0.17" = "present"
 "7.0.18" = "present"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G21-dgraph-band-coarsen/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-17"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G21-dgraph-band-coarsen"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh $INFRA/plain/lib bin_plain/g21fi (fishim.so fault injection on rank 1) 4 1 5 7 -- band sparse 0 4 2: nth=5 'SCOTCH_dgraphBand: out of memory (2)' then signal 11 on rank 1 (asan tree: 'library_dgraph_band.c:201:32: runtime error: store to null pointer of type Gnum'); nth=6,7 rc=1 on all ranks."
+where = "src/libscotch/library_dgraph_band.c:142 (sizeof (int) scratch sizing), 201 (procdsptab[0] = -1 with NULL procdsptab), 205/208/227 (goto fail without freeing, free with baseval after dgraphExit)"
+patched = "green"
+to_fix = "Upstream untouched: NULL store when the private group allocation fails, int-sized scratch for a Gnum gather, leaks on the error exits; our 0005 fixes them."
+notes = "Only the NULL store was observed by running; the 64-bit undersized gather buffer and the leaks are by source read (code unchanged). No kit directory of its own: uses DGR-09's README and common/g21fi."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

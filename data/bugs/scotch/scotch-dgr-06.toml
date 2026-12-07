@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DGR-06"
 kind = "kit"
 path = "witnesses/scotch/G19-dgraph-build-induce/DGR-06"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-06"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "ran"
+verdict = "fixed"
+evidence = "scan.sh $INFRA/plain/lib and $INFRA/asan/lib DGR-06/bin_*/inducefi 3 2 0 4 -- 1 4 -> nth=0,1,2: 'dgraphInduce2: out of memory (1..3)', r0,r1,r2 induce rc=1, exit=0 (no hang)."
+where = "src/libscotch/dgraph_induce.c (dgraphInduce2 error marker test)"
+patched = "green"
+notes = "nth=3 (dgraphHaloSync2: out of memory inside dgraphInduce2) still HANGs (exit=124) on pristine AND on $INFRA/patched: that is the other group's halo bug (PS-DGR-2), not this record."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

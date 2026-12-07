@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DMO-14"
 kind = "kit"
 path = "witnesses/scotch/G23-vdgraph-dorder/DMO-14"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-14"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G23-vdgraph-dorder"
+method = "source-read"
+verdict = "fixed"
+evidence = "dorder_tree_dist.c:119-120 'if (dorderCblkDist2 (ordeptr, &dblklocnbr, &dblkglbnbr) != 0) return (-1);'. Normal path run: dtest_asan 4elt.grf order -> CblkDist=1 at np=1, CblkDist=7 on 3 ranks at np=3."
+where = "src/libscotch/dorder_tree_dist.c:119-120"
+patched = "not-run"
+notes = "Error path not exercised (needs an MPI failure); only the normal path was run, same values on patched."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

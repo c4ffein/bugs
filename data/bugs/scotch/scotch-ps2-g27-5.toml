@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G27-5"
 to = "scotch-cli-12"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g27-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "source-read"
+verdict = "present"
+evidence = "man/man1/gout.1.txt and gout.1: last output type listed is 't Tulip 3D mesh file' (gout.1.txt:82, gout.1:186), no 'v'/VTK entry; gout_o.c O_outList has { O_OUTTYPEVTKMESH, \"v\" }."
+where = "man/man1/gout.1.txt:82; man/man1/gout.1:186"
+patched = "no-patch"
+to_fix = "add the -Ov (VTK) output type and its arguments to the gout man page"
+notes = "Title says 'man page and usage', but the usage text does document it in 7.0.18: gout_c.c:129 ' -Ov[{<arguments>}] : VTK mesh file :'; the user manual (doc/src/scotch/s_p.tex:1116) too. Only the man page is missing it."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

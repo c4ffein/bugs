@@ -18,6 +18,7 @@ ref = "pyscotch-coloring#docs/COLORING_BUG_RESOLUTION.md"
 
 [presence]
 "7.0.11" = "fixed"
+"7.0.18" = "fixed"
 
 [[discovery]]
 by = "pyscotch"
@@ -30,6 +31,24 @@ by = "pyscotch"
 date = "2025-12-05"
 date_is = "stated"
 ref = "pyscotch-coloring#docs/COLORING_BUG_RESOLUTION.md"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-a/t/color.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-graphcolor-same-pass-neighbors"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "ran"
+verdict = "fixed"
+evidence = "t/color.c on asan: 200 random sparse graphs (path + n/10 chords, 50..1045 vertices) -> 'graphColor: 200 sparse graphs, 0 invalid entries/conflicts'. Code: library_graph_color.c:148-150 skips a neighbour only if '(coloend >= 0) && (coloend < colonum)'."
+where = "src/libscotch/library_graph_color.c:148-150"
+patched = "no-patch"
 
 [imported]
 

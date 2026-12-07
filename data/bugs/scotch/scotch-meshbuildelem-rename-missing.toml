@@ -19,6 +19,7 @@ ref = "pyscotch-findings-md#Upstream Scotch — see QUESTIONS_FOR_SCOTCH_TEAM.md
 [presence]
 "7.0.12" = "present"
 "7.0.13" = "fixed"
+"7.0.18" = "fixed"
 
 [[discovery]]
 by = "pyscotch"
@@ -31,6 +32,21 @@ by = "pyscotch"
 date = "2026-07-12"
 date_is = "stated"
 ref = "pyscotch-findings-md#Upstream Scotch — see QUESTIONS_FOR_SCOTCH_TEAM.md for full write-ups | 2"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-meshbuildelem-rename-missing"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "ran"
+verdict = "fixed"
+evidence = "module.h:1360 '#define SCOTCH_meshBuildElem SCOTCH_NAME_PUBLIC (SCOTCH_meshBuildElem)'; gcc -E -DSCOTCH_RENAME_ALL -DSCOTCH_NAME_SUFFIX=_64 library_mesh.c -> 'SCOTCH_meshBuildElem_64 ('."
+where = "src/libscotch/module.h:1360"
+patched = "no-patch"
+notes = "Checked by preprocessing, not by a full SCOTCH_RENAME_ALL build."
 
 [imported]
 

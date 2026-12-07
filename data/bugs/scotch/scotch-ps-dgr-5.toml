@@ -35,6 +35,18 @@ to = "scotch-api-20"
 rel = "duplicate-of"
 reason = "PyScotch's own title: 'duplicate of API-20'; same library_dgraph_grow.c:124-127, same patch"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G21-dgraph-band-coarsen"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 library_dgraph_grow.c:124-127: `if (dgraphGhst (&grafdat) != 0) { errorPrint (... \": cannot compute ghost edge array\"); return (1); }`, while every other error goes to `fail:` / CONTEXTEXIT."
+where = "src/libscotch/library_dgraph_grow.c:124-127"
+patched = "green"
+to_fix = "Same as API-20 (its duplicate); our 0004."
+notes = "Closed as duplicate of API-20; code still as described. 'patched' from the API-20 ghost-failure run on $INFRA/patched (rc=1, correct message)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

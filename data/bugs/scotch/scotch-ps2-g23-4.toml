@@ -33,6 +33,21 @@ rel = "related"
 to = "scotch-dmo-16"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g23-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G23-vdgraph-dorder"
+method = "source-read"
+verdict = "present"
+evidence = "kdgraph_map_rb_part.c:138-139 'if (kgrfdat.m.domnmax > kgrfdat.m.domnnbr) fragptr->domntab = memRealloc (fragptr->domntab, kgrfdat.m.domnnbr * sizeof (ArchDom));' result unchecked."
+where = "src/libscotch/kdgraph_map_rb_part.c:138-139"
+patched = "no-patch"
+to_fix = "A failed shrinking realloc would set domntab to NULL and lose the block; keep the old pointer on failure. No patch in the series."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

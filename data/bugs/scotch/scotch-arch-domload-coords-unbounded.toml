@@ -7,7 +7,7 @@ where = "src/libscotch/arch_tleaf.c: archTleafDomLoad(); src/libscotch/arch_mesh
 kind = "oob"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "suspected"
 notes = "Bundles two loaders with the same missing bound. For ltleaf the bad indxmin reaches permtab/peritab indexing in archLtleafDomNum. cmplt/cmpltw DomLoad do check their bound."
 
 [[source]]
@@ -15,12 +15,29 @@ ref = "pyscotch-static-analysis-05-architectures#F3 — archTleafDomLoad / archM
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-05-architectures#F3 — archTleafDomLoad / archMeshXDomLoad: domain coordinates not bounded "
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-arch-domload-coords-unbounded"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-a"
+method = "source-read"
+verdict = "present"
+evidence = "arch_tleaf.c:548-552 checks only levlnum in [0,levlnbr]; indxmin/indxnbr are stored unchecked. arch_mesh.c:986-990 checks only c[d][0] >= 0 and c[d][0] <= c[d][1], never c[d][1] < archptr->c[d]."
+where = "src/libscotch/arch_tleaf.c:543-558; src/libscotch/arch_mesh.c:979-997"
+patched = "no-patch"
+to_fix = "bound indxmin/indxnbr by the level size in archTleafDomLoad and c[d][1] by the mesh dimension in archMeshXDomLoad"
+notes = "Latent only: in 7.0.18 archDomLoad (arch.c:430) has no caller except archDistDomLoad (arch_dist.c:357), and there is no public SCOTCH_archDomLoad, so no library or tool path can feed these loaders. Missing bound is real, reachability is nil."
 
 [imported]
 

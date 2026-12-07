@@ -33,6 +33,22 @@ path = "witnesses/scotch/G29-cmake-sources-config/PS-BLD-2"
 to = "scotch-bld-06"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-bld-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G29-cmake-sources-config"
+method = "source-read"
+verdict = "present"
+evidence = "src/CMakeLists.txt:181-182 and :186-187: 'string(REGEX MATCHALL ... found_suite ${MPI_C_LIBRARY_VERSION_STRING})' and 'if(NOT ${found_suite} STREQUAL \"\")', both operands unquoted, unchanged from the record."
+where = "src/CMakeLists.txt:181-182,186-187"
+patched = "not-run"
+to_fix = "Unquoted expansions remain; series 0010 replaces them with if(VAR MATCHES ...) ($INFRA/patched/src/CMakeLists.txt:181,185)."
+notes = "No cmake/ninja binary on this machine (kit used a uv-cached cmake 4.4.4 that is gone; no network), so the CMake configure/build part of the kit was not run. The fatal 'string sub-command REGEX, mode MATCHALL needs at least 5 arguments' for an empty version string was NOT re-observed (kit/BLD-06/probe.cmake needs cmake); only the unquoted code was confirmed."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-ps-dgr-4"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G18-dgraph-fold-redist/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g18-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G18-dgraph-fold-redist"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh (LD_PRELOAD fishim.so, one failed allocation on one rank) $INFRA/plain/lib bin_plain/orderfi np=4 m16x16_b1.grf rank 0 (FI_LOG: allocs #85 and #86 'from _SCOTCHhdgraphInduceList'): nth=85 -> no error message, signal 11 with backtrace in hdgraphFold2 <- hdgraphOrderNd, exit=139; nth=86 -> MPI_ERRORS_ARE_FATAL abort, exit=1. Source: hdgraph_induce.c:302-304 assigns memRealloc() to s.edgeloctax and subtracts baseval without a test."
+where = "src/libscotch/hdgraph_induce.c:302-304 (consumer hdgraph_fold.c); twins dgraph_induce.c:239,244"
+patched = "green"
+to_fix = "Check the result of the shrinking memRealloc in hdgraphInduceList (keep the old block or fail); same in dgraph_induce.c:239,244."
+notes = "The record lists no patch, but the full series in $INFRA/patched does change this code (hdgraph_induce.c:303-304 keeps the old array when the shrink fails). Patched run: nth=86 -> 'order rc=0' on all 4 ranks, exit 0. nth=85 on the patched build fell on another allocation ('dgraphHaloSync2: out of memory', hang), so only one of the two indices shows the fix. Indices move between runs."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

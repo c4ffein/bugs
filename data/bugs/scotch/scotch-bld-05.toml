@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-05"
 kind = "kit"
 path = "witnesses/scotch/G30-cmake-tests-make-ci/BLD-05"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-05"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "ran"
+verdict = "present"
+evidence = "src/check/CMakeLists.txt:687 calls gmtst without -o for gpart_overlap_2 (Makefile:777 has -o). $INFRA/asan/bin: gpart -o 32 bump_imbal_32.grf -> map with 910 '-1' entries; 'gmtst grf k32.tgt map' -> 'M Processors 0/32 (0) ... CommCutSz=0.000000' rc=0; 'gmtst -o ...' -> 'P sep=1181 / P min=388 max=454' rc=0."
+where = "src/check/CMakeLists.txt:686-687"
+patched = "not-run"
+to_fix = "Add -o to the gmtst call of gpart_overlap_2 (patch 0007)."
+notes = "No cmake/ctest binary on this machine: the two gmtst commands of the test were run by hand. Without -o the output here is 'Processors 0/32 (0)', not '32/32 (1)' as in the kit README; still meaningless plain-mapping statistics with rc=0. Patched CMakeLists.txt:762 has -o (source checked, ctest not run)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

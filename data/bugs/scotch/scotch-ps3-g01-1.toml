@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-ps-cor-3"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G01-arch-sub-dist/new"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g01-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G01-arch-sub-dist"
+method = "ran"
+verdict = "present"
+evidence = "kit/new/run.sh $INFRA/asan/lib: sub_range ('sub 2 0 99 cmplt 4') and sub_dup -> 'AddressSanitizer: attempting double-free ... #1 archSubArchFree arch_sub.c:202 #2 archLoad arch.c:216; freed by #1 archSubArchBuild arch_sub.c:451'; 'subapi2 0 0' and '0 99' -> same double free through SCOTCH_archSub (library_arch.c:529) then SCOTCH_archExit (arch.c:175)."
+where = "src/libscotch/arch_sub.c:425 (subarchptr->termtab = termtab) and :448-452 (fail1 frees termtab)"
+patched = "green"
+to_fix = "Set the four subarchptr fields only after archSubArchBuild3 succeeded, or NULL them in fail1 (series patch 0001)."
+notes = "The worklist lists no kit; the witness is kit new/run.sh plus common/subapi2.c."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G16-2"
 to = "scotch-api-19"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g16-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "source-read"
+verdict = "present"
+evidence = "library_dgraph_stat.h:60 'Gnum edlosum;' in DgraphStatData; library_dgraph_stat.c:105 'inout->edlosum += in->edlosum;'; :68 'dgraphstatblentab[2] = { 7, 3 }'; grep finds no assignment to the field, and the result uses edloglbsum (:333)."
+where = "src/libscotch/library_dgraph_stat.h:60; src/libscotch/library_dgraph_stat.c:68,105"
+patched = "not-run"
+to_fix = "Remove the field (and shrink the MPI block length to 6) or zero it before MPI_Allreduce; series patch 0005. An uninitialized Gnum is summed across processes, so a signed-overflow report is possible but the value is never used."
+notes = "No runtime symptom looked for: the kit dstat runs (np 2, ASan+UBSan) print no report. Info-level, as recorded."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

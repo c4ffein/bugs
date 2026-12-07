@@ -37,6 +37,22 @@ rel = "related"
 to = "scotch-api-24"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-api-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "present"
+evidence = "gcc -DHAVE_LTLEAF_PROTO -I$INFRA/asan/include -c kit/common/archbuild.c -> \"error: implicit declaration of function 'SCOTCH_archLtleaf'\"; nm -D $INFRA/asan/lib/libscotch.so shows 'T SCOTCH_archLtleaf'; grep -ci ltleaf v7.0.18/src/libscotch/library.h -> 0."
+where = "src/libscotch/library.h (no SCOTCH_archLtleaf prototype next to SCOTCH_archTleaf)"
+patched = "green"
+to_fix = "Add the prototype to library.h (series 0001)."
+notes = "With the system gcc the missing prototype is a hard error, not a warning. Patched include/scotch.h:199 declares it and the same compile succeeds."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

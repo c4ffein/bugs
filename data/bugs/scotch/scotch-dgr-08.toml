@@ -38,6 +38,21 @@ ref = "pyscotch-static-analysis-10-distributed-core#F1 — dgraphGhst2: missing 
 kind = "kit"
 path = "witnesses/scotch/G19-dgraph-build-induce/DGR-08"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-08"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "ran"
+verdict = "present"
+evidence = "scan.sh $INFRA/asan/lib DGR-08/bin_asan/ghstfi 3 2 0 2 -- 1 4 -> nth=0,1: exit=139, '(2): ERROR: dgraphGhst: out of memory (1)/(2)', 'dgraph_ghst.c:164:3: runtime error: null pointer passed as argument 1', rank 2 signal 11; r0,r1 ghst rc=1. Same SIGSEGV on $INFRA/plain."
+where = "src/libscotch/dgraph_ghst.c:152-164 (no return after the error reduction; memSet on NULL vertsidtab at :164)"
+patched = "green"
+to_fix = "dgraphGhst2 must return after its early error Allreduce on the failing process; series patch 0005 does it (patched: all ranks rc=1, exit done)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

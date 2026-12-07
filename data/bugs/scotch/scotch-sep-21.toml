@@ -42,6 +42,21 @@ ref = "pyscotch-static-analysis-09-meshes#4 hmeshMesh: operator-precedence bug i
 kind = "kit"
 path = "witnesses/scotch/G11-mesh-struct-io/SEP-21"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-21"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit hmeshmesh on $INFRA/asan: 'hmeshMesh=0' (memCpy at hmesh_mesh.c:129-131 is right now) but 'ERROR: meshCheck: invalid number of isolated element vertices', meshCheck=1."
+where = "src/libscotch/hmesh_mesh.c:87,94 (nodes-first branch :126-131)"
+patched = "green"
+to_fix = "Count the fake empty elements in veisnbr and give them a load in velosum; series patches G11 0004 and 0012."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

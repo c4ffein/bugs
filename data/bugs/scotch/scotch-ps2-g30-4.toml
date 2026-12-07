@@ -47,6 +47,18 @@ to = "scotch-ps2-g29-4"
 rel = "duplicate-of"
 reason = "same test_scotch_mesh_build_f.f90.in:71,83 unsuffixed calls, same patch (G30 0011); PyScotch: 'same defect as PS2-G29-4, found independently'"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "ran"
+verdict = "present"
+evidence = "src/check/test_scotch_mesh_build_f.f90.in:71,83 call scotchfmeshinit / scotchfmeshbuild with no '##SCOTCH_NAME_SUFFIX'. '$INFRA/asan/src/libscotch/dummysizes -s_64' on the template leaves the calls unchanged; gfortran -c -> 'U scotchfmeshinit_', 'U scotchfmeshbuild_'; library_mesh_f.c compiled with -DSCOTCH_RENAME_ALL -DSCOTCH_NAME_SUFFIX=_64 defines only scotchfmeshinit_64[_ ,__] etc."
+where = "src/check/test_scotch_mesh_build_f.f90.in:71,83"
+patched = "green"
+to_fix = "Suffix the routine names in the Fortran test template (patch 0011; record is closed as duplicate of PS2-G29-4)."
+notes = "Closed duplicate; code is still as described. No cmake here, so the suffixed CMake build was not run: the mismatch was shown on object files. Patched template through dummysizes -s_64 -> 'U scotchfmeshinit_64_', 'U scotchfmeshbuild_64_', 'U scotchfmeshexit_64_'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

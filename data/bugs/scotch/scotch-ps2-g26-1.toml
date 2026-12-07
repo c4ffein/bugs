@@ -37,6 +37,22 @@ rel = "related"
 to = "scotch-cli-05"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g26-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G26-metis-dual-esmumps"
+method = "ran"
+verdict = "present"
+evidence = "kit PS2-G26-1 on $INFRA/plain with failmalloc: gload_fail s bump.grf -> `graphLoad: out of memory`, `double free or corruption (top)` rc=134; gload_fail c bump.chac -> `free(): invalid pointer` rc=134; pm_plain 1 (FUNC=_SCOTCHmeshGraphDual) -> `free(): double free detected in tcache 2`; mnodal_fail (FUNC=_SCOTCHmeshGraphNodal) -> double free rc=134"
+where = "src/libscotch/graph_io.c (graphLoad), graph_io_chac.c (graphGeomLoadChac), mesh_graph.c (meshGraphDual, meshGraphNodal): second-allocation failure paths"
+patched = "green"
+to_fix = "upstream still keeps the freed vertex array address in a GRAPHFREETABS graph on these four error paths; series 0004"
+notes = "All four paths were run directly on pristine this time (mnodal_fail linked straight to the pristine library, no interposed object needed). Exact failing lines not pinned down. Patched (non-sanitized rebuild of $INFRA/patched, removed afterwards): all four return an error and exit 0."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

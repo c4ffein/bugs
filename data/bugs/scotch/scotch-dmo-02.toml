@@ -32,6 +32,22 @@ path = "witnesses/scotch/G23-vdgraph-dorder/DMO-02"
 [residue]
 "7.0.18" = "dorderSave fixed; the tree writer still gathers labels into an un-based array"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-02"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G23-vdgraph-dorder"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/DMO-02/run.sh $INFRA/asan: ord.out np=3 now correct ('101 107 / 102 108 ...'); 'dgord lbl14.grf /dev/null -T t14.out' np=1 and np=3 -> 'ERROR: AddressSanitizer: heap-buffer-overflow ... in memcpy' rc=1; np=3 runs also print 2x 'dorder_io.c:144:12: runtime error: applying non-zero offset ... to null pointer'."
+where = "src/libscotch/dorder_io_tree.c:118, 130-131, 151 (un-based vlbltab gathered with based displacements, then passed as vlbltax); dorder_io.c:144"
+patched = "green"
+to_fix = "dorderSaveTree2 still gathers labels into an un-based array and hands it to orderSaveTree/orderSaveMap as a based one (heap overflow with dgord -T on a labelled graph); series patch 0003 fixes it."
+notes = "Output saved in out-dmo02-asan.txt / out-dmo02-patched.txt. Patched: all six runs rc=0, no report, same ord/tre contents."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

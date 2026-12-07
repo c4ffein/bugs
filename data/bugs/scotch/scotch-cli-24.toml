@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#CLI-24"
 kind = "kit"
 path = "witnesses/scotch/G02-arch-tleaf-hcub-build/CLI-24"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-24"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan/bin: amk_hy 30 -> 'amk_hy.c:150:13: left shift of 1 by 31 places'; amk_hy 40 -> 'amk_hy.c:149:13: shift exponent 40 is too large'; gmk_hy 27 -> 'gmk_hy.c:151:31: signed integer overflow: 27 * 134217728'; gmk_ub2 29 -> gmk_ub2.c:169:28 overflow; amk_fft2 15 -> amk_fft2.c:171:11; amk_ccc 31 -> amk_ccc.c:157:22; asan64 amk_hy 62 -> amk_hy.c:149:13 shift exponent 62 too large for int."
+where = "src/scotch/amk_hy.c:149-150, gmk_hy.c:151, gmk_ub2.c:167-169, amk_fft2.c:154-173, amk_ccc.c:157-159"
+patched = "green"
+to_fix = "All five generators need a dimension bound and SCOTCH_Num-typed shifts (series 0006)."
+notes = "Patched: each of these dimensions gives \"main: invalid dimension 'N'\". All tools exit 0 on pristine despite the UB. On 64-bit, amk_fft2 31 reports at amk_fft2.c:154-155 (int shift), not :171 as the kit README says."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

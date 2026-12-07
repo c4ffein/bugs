@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-ps2-g18-3"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G24-hdgraph/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g24-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/onef.sh <plain lib> mapfi 3 ... m16x16.grf cmplt:5: FI_RANK=0 kgraphInit#0 -> '(0): ERROR: kdgraphMapRbPartSequ: cannot initialize centralized graph', rank 0 rc=1, others HANG (124); same with FI_RANK=2 and with kdgraphMapRbAdd2#0."
+where = "src/libscotch/kdgraph_map_rb_part.c:445 (and :440 leaf path); library_dgraph_map.c"
+patched = "green"
+to_fix = "agree on the status of parallel recursive bipartitioning before the collective dmapTerm (series G24 0007)."
+notes = "shim cannot be preloaded under ASan, so 'patched' was run on patchedplain/ = copy of $INFRA/patched rebuilt without -fsanitize; all three give rc=1 on every rank, 0 live blocks."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-08-separators-ordering#3 hgraphOrderBl weighted 
 kind = "kit"
 path = "witnesses/scotch/G15-order-io-seq-misc/GRA-22"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-22"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit/runall.sh pristine: bl 'b{cmin=1200,strat=g}' 1200 1 -> blocks=66 min=24 max=16930, heavier_than_2cmin+maxload=5 (patched: min=954 max=1577, 0 heavier)."
+where = "src/libscotch/hgraph_order_bl.c:140-172"
+patched = "green"
+to_fix = "Weighted block splitting must cut blocks along the computed ordering and its load bounds; series patch 0007."
+notes = "Only the first README case and the two PS2 cases are in runall.sh; the cmin=100 and nested-dissection variants were not rerun."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -31,6 +31,18 @@ to = "scotch-ps2-g10-1"
 rel = "duplicate-of"
 reason = "the 64-bit Gnum shift in mesh_induce_sepa.c:157-161 (UBSan exponent 48 is PS2-G10-1's 32-bit words with INTSIZEBITS indexing), reported by another group"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan64/bin/mord src/check/data/ship001.msh /dev/null -> 'mesh_induce_sepa.c:160:45: runtime error: shift exponent 48 is too large for 32-bit type unsigned int' and ':161:38'; asan (32-bit): 0 reports."
+where = "src/libscotch/mesh_induce_sepa.c:158-161"
+patched = "not-run"
+to_fix = "fix belongs to the duplicate target (PS2-G10-1): orgbitstab is indexed with INTSIZEBITS (Gnum width) but shifted as 32-bit unsigned"
+notes = "Closed as duplicate; code still as described. $INFRA/patched is 32-bit Gnum so it cannot show this 64-bit-only symptom (0 reports there is not evidence of a fix)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

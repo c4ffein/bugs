@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DGR-15"
 kind = "kit"
 path = "witnesses/scotch/G20-dgraph-io-dmesh/DGR-15"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-15"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G20-dgraph-io-dmesh"
+method = "ran"
+verdict = "fixed"
+evidence = "kit dmloadonly good.adm np1 and ship001-%r.adm np4 on $INFRA/asan with detect_leaks=1 (also fast_unwind_on_malloc=0): load rc=0; all 29 leak records are Open MPI/PMIx via main:12 (MPI_Init_thread), none allocated from dmeshLoadAdm or any Scotch library. Source: dmesh_io_load.c:378 now sets DMESHFREEPRIV | DMESHFREETABS, dmesh.c:106-108 frees prelvrttab."
+where = "src/libscotch/dmesh_io_load.c:378 (fix)"
+patched = "green"
+notes = "mpirun exit code is 1 on both trees only because LSan reports Open MPI's own leaks."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

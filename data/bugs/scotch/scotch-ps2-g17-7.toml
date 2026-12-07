@@ -33,6 +33,22 @@ rel = "related"
 kind = "kit"
 path = "witnesses/scotch/G17-fortran-wrappers/PS2-G17-7"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g17-7"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "ran"
+verdict = "present"
+evidence = "v7.0.18 test_scotch_mesh_build_f.f90.in through dummysizes, gfortran -fsanitize=address,undefined against $INFRA/asan, ASAN_OPTIONS=detect_leaks=1: 'ERROR: LeakSanitizer: detected memory leaks', 'Direct leak of 96 byte(s)' (line 79) and 48 byte(s) (line 78), rc=1"
+where = "src/check/test_scotch_mesh_build_f.f90.in:78-79 (allocate), :102 (end program, no deallocate, no scotchfmeshexit)"
+patched = "green"
+to_fix = "add scotchfmeshexit and the two deallocate before 'end program' (our 0005)"
+notes = "Test from $INFRA/patched under the same options: exit 0, no report."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

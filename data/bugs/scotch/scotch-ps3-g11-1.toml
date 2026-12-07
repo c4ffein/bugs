@@ -21,6 +21,22 @@ ref = "pyscotch-7.0.18-new#PS3-G11-1"
 [presence]
 "7.0.18" = "present"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g11-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "mcv.c:178 calls the loader and ignores its result, :183 saves. With a returning errorPrint (LD_PRELOAD libscotcherr.so) and small2.msh truncated to 8 lines: 'mcv: ERROR: meshLoad: bad input (5)' then ASan heap-use-after-free in meshSave mesh_io.c:386 <- mcv.c:183 (freed by meshFree mesh.c:121 <- meshLoad mesh_io.c:239). A garbage file gives rc=0 and an empty mesh written. With the shipped libscotcherrexit, mcv exits rc=1 at the error."
+where = "src/scotch/mcv.c:178-183"
+patched = "still-red"
+to_fix = "Test the loader return value in mcv and exit with an error; not in our series (mcv.c identical in patched tree)."
+notes = "Only reachable when mcv is linked or preloaded with the returning error library; shipped mcv links libscotcherrexit. Record has an empty repro: command is LD_PRELOAD='libasan.so $INFRA/asan/lib/libscotcherr.so' mcv trunc.msh out -is -os."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

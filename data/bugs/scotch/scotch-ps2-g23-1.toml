@@ -29,6 +29,26 @@ ref = "pyscotch-7.0.17-new#PS2-G23-1"
 to = "scotch-dmo-02"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G23-vdgraph-dorder/DMO-15"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g23-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G23-vdgraph-dorder"
+method = "ran"
+verdict = "present"
+evidence = "kit/DMO-15/run.sh: mpirun -np 3 $INFRA/asan/bin/dgpart 2 lbl.grf -> 2x 'dmapping_io.c:170:13: runtime error: applying non-zero offset 18446744073709551612 to null pointer', rc=0, mapping '12 101 0 ... 112 1'."
+where = "src/libscotch/dmapping_io.c:170"
+patched = "green"
+to_fix = "Non-root processes base a NULL vlbltax (pointer arithmetic UB, harmless in practice); series patch 0005."
+notes = "Patched: no report, identical mapping file."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

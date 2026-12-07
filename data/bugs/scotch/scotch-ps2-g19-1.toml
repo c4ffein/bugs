@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-dgr-05"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G19-dgraph-build-induce/DGR-18"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g19-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "ran"
+verdict = "present"
+evidence = "scan.sh $INFRA/asan/lib (and plain) DGR-18/bin_*/grid3dfi 2 1 0 1 -- 0 3 -> nth=0: exit=124 'HANG; (1): ERROR: dgraphBuildGrid3D: out of memory (1); r1 exit done; r1 grid3d rc=1' (rank 0 never returns); nth=1 same with (2)."
+where = "src/libscotch/dgraph_build_grid3d.c:344-357 (return (1) with no collective)"
+patched = "green"
+to_fix = "Agree collectively on the allocation result before dgraphBuild2 (as dgraphBuildHcub does); series patch 0001 (patched: r0 and r1 rc=1, exit done)."
+notes = "Record has no kit of its own; reproducer is the DGR-18 kit (grid3dfi)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

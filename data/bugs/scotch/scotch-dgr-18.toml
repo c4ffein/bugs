@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DGR-18"
 kind = "kit"
 path = "witnesses/scotch/G19-dgraph-build-induce/DGR-18"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-18"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "ran"
+verdict = "fixed"
+evidence = "scan.sh $INFRA/asan/lib DGR-18/bin_asan/grid3dfi 1 0 3 3 -- 1 3 -> nth=3 exit=0: '(0): ERROR: dgraphBuild3: out of memory', r0 grid3d rc=1, r0 exit done, no ASan double-free report; same on $INFRA/plain (no glibc abort)."
+where = "src/libscotch/dgraph_build_grid3d.c (flag setting around dgraphBuild2 call)"
+patched = "green"
+notes = "With np=2 the same nth=3 injection still HANGs on pristine, but that is scotch-ps2-g19-2 (dgraphBuild3 returns alone), not the double free."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

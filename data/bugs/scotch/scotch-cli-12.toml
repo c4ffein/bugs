@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#CLI-12"
 kind = "kit"
 path = "witnesses/scotch/G27-seq-tools/CLI-12"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-12"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "ran"
+verdict = "present"
+evidence = "kit/run_all.sh $INFRA/asan (also asan64, patched): gout -Oi and -Ov outputs differ between base-0 and base-1 copies of the same 3x3 grid: o1.i has shifted indices/terminators, o1.v has 'CELLS ... 5 1 2 3 6 9' with POINTS 9 (index 9 out of range); -Op identical."
+where = "src/scotch/gout_o.c (outDrawInvMesh, outDrawVtkMesh index writes)"
+patched = "green"
+to_fix = "un-base vertex indices in Inventor and VTK writers (series 0003)"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

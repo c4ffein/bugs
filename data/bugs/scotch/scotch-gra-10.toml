@@ -33,6 +33,22 @@ ref = "pyscotch-7.0.17-review#GRA-10"
 kind = "kit"
 path = "witnesses/scotch/G14-graph-loaders/GRA-10"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-10"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G14-graph-loaders"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/GRA-10: $INFRA/asan/bin/gpart 2 badend.grf /dev/null -> ASan SEGV (READ, unknown address) after graphLoad accepted edge end 100000 in a 4-vertex graph; gtst conv.grf -> only 'graphCheck: arc data do not match' (graphLoad returned 0). graph_io.c:246-251 checks only edgeval < 0, then stores edgeval + baseadj."
+where = "src/libscotch/graph_io.c:246-251"
+patched = "green"
+to_fix = "Upper bound and base-adjusted lower bound of unlabeled edge ends still unchecked; series patch 0005 (patched: both files -> 'graphLoad: invalid arc end number')."
+notes = "Stack head line cut by the kit filter; the recorded faulting function (bgraphBipartGg2) was not re-read from this run's output."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

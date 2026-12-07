@@ -8,7 +8,7 @@ kind = "ub"
 severity = "low"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "suspected"
 notes = "Test-only bug; harmless under CTest, which always passes an argument."
 
 [[source]]
@@ -16,12 +16,29 @@ ref = "pyscotch-static-analysis-12-ecosystem-tests#F8 — test_scotch_arch.c use
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-12-ecosystem-tests#F8 — test_scotch_arch.c uses argv[1] without any argc check (high confide"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-test-scotch-arch-argv-unchecked"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-b"
+method = "source-read"
+verdict = "present"
+evidence = "test_scotch_arch.c: argc is used nowhere after the main() signature (grep shows only :74); :167 `fopen (argv[1], \"w+\")` and :184 `fopen (argv[1], \"r\")`."
+where = "src/check/test_scotch_arch.c:167,184"
+patched = "not-run"
+to_fix = "Add an `if (argc != 2)` usage check at the top of main."
+notes = "Line is 167 in 7.0.18, not 151. Test program only; the Makefile and CTest always pass the file name."
 
 [imported]
 

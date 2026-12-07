@@ -41,6 +41,22 @@ path = "witnesses/scotch/G03-arch-mesh-deco-misc/COR-21"
 [residue]
 "7.0.18" = "Mesh/torus size checks added but overflow themselves; cmpltw sums unchecked"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-21"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G03-arch-mesh-deco-misc"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/run18.sh on $INFRA/asan: atst COR-21/m2.tgt -> 'signed integer overflow: 65536 * 65536' then 'archMesh2ArchLoad: invalid architecture size' (rejected only through UB); atst new/m2b.tgt (mesh2D 100000 50000) -> overflow at arch_mesh.c:127 then accepted, 'allocator is trying to allocate 0x13ffca4280 bytes' / timeout; cw.tgt -> arch_cmpltw.c:259 '2000000000 + 2000000000' rc=0; d0big/d1big -> arch_deco.c:279 '69999 * 70000'."
+where = "src/libscotch/arch_mesh.c:127, 408-409, 667; arch_cmpltw.c:188, 259; arch_deco.c:279, 325 (termdommax * (termdommax - 1))"
+patched = "green"
+to_fix = "Replace '(a * b) < a' by a division test (b > ANUMMAX / a) in the mesh/torus loaders, bound the cmpltw weight sum, and bound termdommax before the distance-table size product; series patches 0001 and 0002."
+notes = "README line numbers are the 7.0.17 ones. The wrapped-size cases allocate tens of GB under ASan; run them with a short timeout."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

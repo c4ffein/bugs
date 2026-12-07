@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-ps2-g12-2"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G05-strategy-tables-api/scratch/dmap.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g05-strategy-tables-api-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G05-strategy-tables-api"
+method = "ran"
+verdict = "present"
+evidence = "New driver scratch/dmap.c (SCOTCH_dgraphLoad bump.grf, SCOTCH_stratDgraphMap 'r{sep=q{strat=f}}', dgraphMapInit/Compute/Save on cmplt(9), -np 3) on $INFRA/asan: Init and Compute return 0 on all ranks, then 'dmapping_io.c:196:19: runtime error: load of null pointer of type Anum' on rank 0 and 'dmapping_io.c:256:34' on the others, ASan SEGV in dmapSave <- SCOTCH_dgraphMapSave library_dgraph_map.c:129, rc=1."
+where = "src/libscotch/dmapping_io.c:196, :256 (fragptr->parttab NULL); root cause in the distributed mapping returning 0 without a part array"
+patched = "green"
+to_fix = "Upstream unchanged. The series does fix it, from another group: 0156 'reject fragments without part array in dmapSave' and 0158 'assign all vertices to the initial domain before...' (the same driver returns 0 from Save on all ranks with $INFRA/patched)."
+notes = "Reproduced on pristine through the public API, so it does not depend on the CLI-01 fix as the record's repro (patched dgpart) suggests; pristine dgpart cannot show it because it discards -m. The record has patch_files = [] although series patches 0156/0158 make it green: the record should point to them. scratch/dmap.c could serve as the kit (the record has none)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

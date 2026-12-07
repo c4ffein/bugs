@@ -37,6 +37,22 @@ rel = "related"
 to = "scotch-ps2-g19-6"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g21-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G21-dgraph-band-coarsen"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh $INFRA/plain/lib bin_plain/g21fi (fishim.so fault injection on rank 1) 2 1 26 29 -- coarsen ring 0 8 0: nth=26 MPI_ERRORS_ARE_FATAL abort, nth=27 exit=0 with '(0)/(1): ERROR: dgraphCheck: inconsistent global graph data (2)' and coarsen rc=0 on both ranks; fold 'coarsen ring 1 8 1' nth=13 signal 11 in dgraphCoarsenBuild, dgraph_coarsen.c:908 (addr2line)."
+where = "src/libscotch/dgraph_coarsen.c:1269-1272 (edge arrays), 1434-1437 (multinode array): unchecked memRealloc results"
+patched = "green"
+to_fix = "Upstream untouched; our 0009 keeps the old arrays when the shrink fails."
+notes = "Indices differ from the old transcript (here 8 threads: BuildThr tables come first, shrinks are nth=26,27 on pristine; nth=20,21 and fold nth=8 on patched, all rc=0 with check=0)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

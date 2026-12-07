@@ -25,6 +25,26 @@ ref = "pyscotch-7.0.18-new#PS3-G16-1"
 to = "scotch-api-18"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G16-library-seq-api/PS3-G16-1"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g16-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "ran"
+verdict = "present"
+evidence = "kit/PS3-G16-1/run.sh with SCOTCH_SRC=$INFRA/asan (LD_LIBRARY_PATH set): m4x4_b1.grf gmap 'CommDelta=1.000000' / dgmap 'CommDelta=2.000000'; m4x4_b1_ev.grf 0.657106 / 1.314211; bump_b1.grf 1.000000 / 2.000000."
+where = "src/libscotch/library_dgraph_map_view.c:148"
+patched = "green"
+to_fix = "Same one-token fix as scotch-api-18: '(double) (grafptr->edgeglbnbr / 2)' in the CommDelta numerator; series patch 0006."
+notes = "Same defect as the current form of scotch-api-18 (one fix closes both). Patched: gmap and dgmap lines identical on all three graphs. run.sh needs LD_LIBRARY_PATH=<tree>/lib for the shared-library trees."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

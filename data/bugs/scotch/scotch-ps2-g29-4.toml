@@ -37,6 +37,22 @@ rel = "related"
 to = "scotch-bld-14"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g29-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G29-cmake-sources-config"
+method = "ran"
+verdict = "present"
+evidence = "src/check/test_scotch_mesh_build_f.f90.in:71,83 call plain scotchfmeshinit/scotchfmeshbuild; '$INFRA/plain/src/libscotch/dummysizes -s_pys' on the pristine template leaves them unsuffixed, while library_mesh_f.c compiled with -DSCOTCH_RENAME_ALL -DSCOTCH_NAME_SUFFIX=_pys exports only scotchfmeshinit_pys_/scotchfmeshbuild_pys_; on the patched template dummysizes yields 'call scotchfmeshinit_pys', 'scotchfmeshbuild_pys', 'scotchfmeshexit_pys'."
+where = "src/check/test_scotch_mesh_build_f.f90.in:71,83"
+patched = "green"
+to_fix = "The Fortran test template still calls unsuffixed routine names, so a suffixed CMake build with tests on cannot link test_scotch_mesh_build_f; G30 series 0011 (##SCOTCH_NAME_SUFFIX form)."
+notes = "No cmake/ninja binary on this machine (kit used a uv-cached cmake 4.4.4 that is gone; no network), so the CMake configure/build part of the kit was not run. The link failure itself was not reproduced; the mismatch between the generated call names and the suffixed library symbols was observed with dummysizes and nm. 'green' = patched template produces suffixed calls, not a full suffixed build."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

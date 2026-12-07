@@ -32,6 +32,22 @@ path = "witnesses/scotch/G20-dgraph-io-dmesh/DGR-20"
 [residue]
 "7.0.18" = "Dual-graph build: hash resize failure fixed collectively; edge array extension failure still hangs"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-20"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G20-dgraph-io-dmesh"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit on $INFRA/plain: dmual np1 with reallfail.so -> 'dmeshDgraphDualHashEdgeResize: out of memory', DgraphDual rc=1, no spin (original infinite loop gone). dmual2 np3 scan FI_RANK=1: nth=14-16 (hash resize) -> rc=1 on all 3 ranks; nth=17-22 -> '(1): ERROR: dmeshDgraphDual: out of memory (6)' then HANG (exit 124 at 10 s)."
+where = "src/libscotch/dmesh_dgraph.c:597-598 (fixed, velmlocnbr = -1 trick), :621-626 (out of memory (6): local return before dgraphBuild2 at :655)"
+patched = "green"
+to_fix = "Make the edge array extension failure 'out of memory (6)' collective like the resize one (patch 0005)."
+notes = "Patched: nth=14-20 all return rc=1 on the 3 ranks. Sites (1)-(5) of the same function still hang on both trees: that is scotch-ps3-g20-1."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

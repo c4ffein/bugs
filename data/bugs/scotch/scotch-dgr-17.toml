@@ -32,6 +32,22 @@ path = "witnesses/scotch/G21-dgraph-band-coarsen/DGR-17"
 [residue]
 "7.0.18" = "Collective grow debug bound forgot the x2 data multiplier: fixed upstream"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-17"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G21-dgraph-band-coarsen"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "dgr17/libgrowdbg18.so = pristine library_dgraph_grow.c built with -DSCOTCH_DEBUG_DGRAPH2, LD_PRELOADed over $INFRA/plain: 'grow ring 0 8 1' and '... 3' on np=2 give rc=0, bad=0 (the 7.0.17 source built the same way gives 'dgraphGrow2Coll: internal error (1)', rc=1). dgraph_band_grow.c:558 still reads `DGRAPHBANDGROWNSTR \"dgraphBandPtop: internal error (3)\"`."
+where = "src/libscotch/dgraph_band_grow.c:239 (bound fixed), 558 (wrong routine name left)"
+patched = "green"
+to_fix = "Only the misnamed debug message at l.558 (prints e.g. 'dgraphGrow2dgraphBandPtop'); our 0003 fixes it."
+notes = "'patched' judged by source: the patched tree has no 'dgraphBandPtop' string left; the l.558 message itself was not triggered."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

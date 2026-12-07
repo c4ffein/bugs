@@ -39,6 +39,22 @@ to = "scotch-sep-08"
 rel = "duplicate-of"
 reason = "PyScotch: 'Same defect as SEP-08'"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G11-mesh-struct-io/fuzz"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan/bin/mcv kit/fuzz/before/crashes/c0355.rsa /dev/null -ib -os: killed by 'timeout 60' (rc=124, 40 s user CPU) after UBSan 'mesh_io_habo.c:228:31: signed integer overflow'; the file's format line is '(3I9999999999)'."
+where = "src/libscotch/mesh_io_habo.c:215-232"
+patched = "green"
+to_fix = "Bound the Fortran field width / stop on EOF in the HB mesh reader; series patch G11 0007."
+notes = "Closed as duplicate of scotch-sep-08; code is as described. Patched: 'meshGeomLoadHabo: bad input (9)' at once (plus a 40-byte LSan leak at patched mesh_io_habo.c:174 on that error path, which may deserve a look)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

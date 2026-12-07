@@ -8,7 +8,7 @@ kind = "contract"
 severity = "low"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "confirmed"
 notes = "Contradictory checks; the <= 0 early return is unreachable."
 
 [[source]]
@@ -16,6 +16,7 @@ ref = "pyscotch-static-analysis-01-library-interface-seq#17 SCOTCH_graphTabLoad:
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
@@ -27,6 +28,26 @@ ref = "pyscotch-static-analysis-01-library-interface-seq#17 SCOTCH_graphTabLoad:
 to = "scotch-graph-tab-load-vlbltax-unbased"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: same function (library_graph_map_io.c:scotch_graphtabload), different defects"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-leads-b/t/tab.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-graph-tab-load-empty-mapping"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-b"
+method = "ran"
+verdict = "present"
+evidence = "hunts/.cache/recheck/Z-leads-b/t/tab 0 map0.txt (file containing '0') on $INFRA/asan: 'ERROR: SCOTCH_graphTabLoad: bad input (1)', ret=1. Source library_graph_map_io.c:98-107: `(mappfileval < 1)` is an error, then `if (mappfilenbr <= 0) return (0);` is unreachable."
+where = "src/libscotch/library_graph_map_io.c:98-107"
+patched = "not-run"
+to_fix = "Change the test to `mappfileval < 0` so the 'nothing to do' branch is live."
+notes = "Low impact: only a zero-pair mapping file (e.g. SCOTCH_graphTabSave of an empty graph, which writes '0')."
 
 [imported]
 

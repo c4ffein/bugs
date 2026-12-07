@@ -8,7 +8,7 @@ kind = "build"
 severity = "low"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "suspected"
 notes = "Quality-only per the lead (certain): wrong debug macro family on vdgraph code. scotch-dmo-05 mentions the BDGRAPH1 gating only for the bdgraph twin."
 
 [[source]]
@@ -16,12 +16,32 @@ ref = "pyscotch-static-analysis-11-distributed-algos#9 vdgraph_separate_ml.c:383
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "partially-fixed"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-11-distributed-algos#9 vdgraph_separate_ml.c:383, 388, 390, 450 — vdgraph collective-error de"
+
+[residue]
+"7.0.18" = "Rename the remaining SCOTCH_DEBUG_BDGRAPH2 at :450/:452 to SCOTCH_DEBUG_VDGRAPH2."
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-vdgraph-separate-ml-bdgraph-debug-macros"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-b"
+method = "source-read"
+verdict = "partially-fixed"
+evidence = "vdgraph_separate_ml.c:383,388,390 now read `SCOTCH_DEBUG_VDGRAPH1` (upstream commit cc440aca 'Bugfix: set proper debug flag name', first released in v7.0.18; v7.0.11 had BDGRAPH1 there), but :450-452 still read `#ifdef SCOTCH_DEBUG_BDGRAPH2 ... errorPrintW (\"vdgraphSeparateMlUncoarsen: no valid partition\"); #endif /* SCOTCH_DEBUG_BDGRAPH2 */`."
+where = "src/libscotch/vdgraph_separate_ml.c:450-452"
+patched = "not-run"
+to_fix = "Rename the remaining SCOTCH_DEBUG_BDGRAPH2 at :450/:452 to SCOTCH_DEBUG_VDGRAPH2."
+notes = "What remains only gates a warning message in debug builds; the collective error check itself is now on the right macro."
 
 [imported]
 

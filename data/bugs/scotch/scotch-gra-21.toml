@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#GRA-21"
 kind = "kit"
 path = "witnesses/scotch/G12-overlap-kgraph-rb/GRA-21"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-21"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G12-overlap-kgraph-rb"
+method = "ran"
+verdict = "present"
+evidence = "asan with LeakSanitizer: gra21 100 c -> 'Direct leak of 1016 byte(s)' bgraphInit bgraph.c:120 <- kgraphMapRbBgraph kgraph_map_rb.c:536 <- kgraphMapRbPart2 kgraph_map_rb_part.c:255, plus 254 bytes at bgraph.c:119; gra21 100 h -> same through kgraphMapRbMap kgraph_map_rb_map.c:944. Allocation-failure path on the plain tree: FAIL_NTH=53 failmalloc gra21.plain 1 c -> 'kgraphMapRbBgraph: out of memory', '2 blocks never freed' (FAIL_NTH=52 and 54 -> 0)."
+where = "src/libscotch/kgraph_map_rb.c:554-557 (veextax allocation failure), :673-677 (fail: path), :688-691 (debug check)"
+patched = "green"
+to_fix = "kgraphMapRbBgraph() must bgraphExit() the graph it initialised on each of its error returns (series patch G12 0003)."
+notes = "The allocation-failure path, not re-run by the previous round, reproduces on pristine plain; it was not run on the patched tree (ASan build). Separately, FAIL_NTH=55 (second bgraphStoreInit failure in bgraphBipartSt) also leaves 2 blocks unfreed: a different leak, not checked further."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

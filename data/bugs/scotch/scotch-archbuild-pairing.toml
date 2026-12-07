@@ -32,6 +32,24 @@ date = "2026-07-04"
 date_is = "stated"
 ref = "hegel-c-findings#scotch-archbuild-pairing"
 
+[presence]
+"7.0.18" = "fixed"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-archbuild-pairing"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-hegel"
+method = "ran"
+verdict = "fixed"
+evidence = "bin-asan/deco path 0 4: domains 4,5,6,7 carry labels 0,1,2,3 and the terminal distance rows are d(1,0)=1 d(2,0)=2 d(2,1)=1 d(3,0)=3 d(3,1)=2 d(3,2)=1, i.e. each terminal is paired with its own domain; same at base 1. Code: arch_deco_build.c:306 is the recorded one-liner 'mapDomain (&mappdat, tgtvertnum)'."
+where = "src/libscotch/arch_deco_build.c:306"
+patched = "green"
+notes = "Record's 'where' says arch_build.c; the file is arch_deco_build.c."
+
 [imported]
 
 [imported.hegel-c-findings]

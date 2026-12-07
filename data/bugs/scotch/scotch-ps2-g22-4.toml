@@ -34,6 +34,22 @@ to = "scotch-ps2-g23-3"
 rel = "covered-by"
 reason = "PS2-G23-3 is the same wrong-name messages plus more, same patch (G23 0007)"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g22-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 vdgraph_check.c:239 and :246 'errorPrint (\"vgraphCheck: invalid local part sizes\");' (:246 guards the complocload comparison), :274 'errorPrint (\"vgraphCheck: invalid global part sizes\");', :108 'vdgraphCheck: invalid local size sum' on the complocload sum test (same text as :118)."
+where = "src/libscotch/vdgraph_check.c:108, 239, 246, 274"
+patched = "not-run"
+to_fix = "Three messages carry the sequential prefix 'vgraphCheck' and two say 'size' for a load test; fixed by G23 0007 in the series."
+notes = "Not executed here (triggering needs a deliberately inconsistent Vdgraph; the previous round used a special tree). grep of $INFRA/patched/src/libscotch/vdgraph_check.c finds no 'vgraphCheck' message left."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#GRA-07"
 kind = "kit"
 path = "witnesses/scotch/G14-graph-loaders/GRA-07"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-07"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G14-graph-loaders"
+method = "ran"
+verdict = "present"
+evidence = "kit/GRA-07: $INFRA/asan/bin/gcv -im0 t0b.mtx /dev/null -> ASan heap-buffer-overflow WRITE in graphGeomLoadMmkt graph_io_mmkt.c:229 (0 bytes after 24-byte verttax). gcv -im2 t2c.mtx rc=0 but gtst on the output: 'graphLoad: invalid arc count (1)'."
+where = "src/libscotch/graph_io_mmkt.c:227-229 (gap-fill loop compares vertnum with mrownbr instead of vertnnd)"
+patched = "green"
+to_fix = "Loader is only correct for base 1; series patch 0001 fixes base 0/2 (patched: -im0 rc=0, -im2 output passes gtst)."
+notes = "Kit README says the -im2 output fails with 'invalid vertex arrays'; on 7.0.18 the message is 'graphLoad: invalid arc count (1)'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

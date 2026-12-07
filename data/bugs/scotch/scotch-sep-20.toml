@@ -34,6 +34,21 @@ ref = "pyscotch-static-analysis-06-bipartitioning#F11 — abs() applied to Gnum 
 "7.0.17" = "fixed"
 "7.0.18" = "fixed"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-20"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G08-bgraph-gg-gain"
+method = "ran"
+verdict = "fixed"
+evidence = "grep -rn -E '\\b(abs|labs|llabs) ?\\(' v7.0.18/src/{libscotch,libscotchmetis,esmumps}: only three comment lines of hall_order_hf.c (:408, :545, :584); bgraph_bipart_gg.c:221 and :272 use ABS()."
+where = "none in the libraries; abs() on Gnum-typed values remains only in src/check/test_arch_deco.c:192 and src/check/test_scotch_arch_build.c:354"
+patched = "no-patch"
+notes = "The two src/check sites are test programs with tiny values (information only, as recorded). Only bgraph_bipart_gg.c was opened; the other files of the record's location list were covered by the grep, not read."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

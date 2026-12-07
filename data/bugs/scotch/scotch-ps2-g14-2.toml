@@ -40,6 +40,22 @@ rel = "related"
 kind = "kit"
 path = "witnesses/scotch/G14-graph-loaders/PS2-G14-2"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g14-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G14-graph-loaders"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/PS2-G14-2 on $INFRA/asan: gtst hugedeg.grf -> UBSan 'graph_io.c:224:13 signed integer overflow: 2 + 2147483647' then 'graphLoad: invalid arc count (1)'; gtst negdeg.grf -> only 'graphCheck: arc data do not match' (graphLoad succeeded), same on asan64 and plain."
+where = "src/libscotch/graph_io.c:215-226 ('degrval += edgenum' before the test; no degrval < 0 check at read)"
+patched = "green"
+to_fix = "Reject degrval < 0 at read and test 'degrval > edgennd - edgenum' before adding; series patch 0005 (patched: negdeg -> 'graphLoad: bad input (5)', hugedeg -> 'invalid arc count (1)' with no UBSan report)."
+notes = "Upstream's test does reject hugedeg in practice (wraparound); the overflow is only visible under UBSan."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

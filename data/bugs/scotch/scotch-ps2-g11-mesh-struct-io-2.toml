@@ -35,6 +35,22 @@ to = "scotch-sep-21"
 rel = "duplicate-of"
 reason = "PyScotch: 'Same defect as SEP-21'"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G11-mesh-struct-io/SEP-21"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "kit SEP-21 hmeshmesh on $INFRA/asan: 'ERROR: meshCheck: invalid number of isolated element vertices', 'hmeshMesh=0 meshCheck=1'. hmesh_mesh.c:87 veisnbr = m.veisnbr + veihnbr and :94 velosum = m.velosum do not count the fake empty elements created at :130."
+where = "src/libscotch/hmesh_mesh.c:87,94,130"
+patched = "green"
+to_fix = "Same defect as scotch-sep-21 residue; series patches G11 0004 and 0012."
+notes = "Closed as duplicate of scotch-sep-21; code is as described."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

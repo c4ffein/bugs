@@ -22,9 +22,26 @@ date_is = "stated"
 ref = "hegel-c-findings#scotch-archbuild-deco2-retval"
 
 [[link]]
-to = "scotch-cor-16"
+to = "scotch-ps2-g27-1"
 rel = "duplicate-of"
-reason = "checked 2026-11-08: COR-16's 7.0.17 evidence is the same dropped return ('archDecoArchBuild2 (...)' at arch_deco.c:297 ignores the result); COR-16 bundles it with two other deco-loader defects. Its 7.0.18 entry: 09cf49decc propagates the result now, so this part is fixed in 7.0.18 (COR-16's residue: the debug-only count check and the unvalidated type-1 data)"
+reason = "re-checked 2026-12-06 on v7.0.18: this is the archDecoArchBuild() caller (arch_deco_build.c:354 still drops archDecoArchBuild2()'s result, :360 returns 0), the same defect as PS2-G27-1, still present. The earlier link to scotch-cor-16 was to the other caller, archDecoArchLoad() (arch_deco.c), which upstream 09cf49decc fixed."
+
+[[link]]
+to = "scotch-cor-16"
+rel = "related"
+reason = "the same dropped return in the other caller, archDecoArchLoad(); fixed in 7.0.18 by 09cf49decc"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-hegel"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 arch_deco_build.c:354 'archDecoArchBuild2 ((ArchDeco *) (void *) &tgtarchptr->data, termdomnbr, termdommax, termverttab, termdisttab);' then ':360 return (0);' -- result still dropped. Upstream 09cf49decc only fixed the other caller, arch_deco.c:316 'o = archDecoArchBuild2 (...)' in archDecoArchLoad()."
+where = "src/libscotch/arch_deco_build.c:354,360"
+patched = "not-run"
+to_fix = "Propagate archDecoArchBuild2()'s status in archDecoArchBuild(); series patch 0189 does exactly that."
+notes = "The duplicate-of link to scotch-cor-16 is wrong on the 7.0.18 point: COR-16 is the archDecoArchLoad() caller (arch_deco.c), which is fixed; this record is the archDecoArchBuild() caller, still present. The true duplicate is scotch-ps2-g27-1 (same title, where = arch_deco_build.c:354,360, 7.0.18 present). In a non-debug build Build2 only fails on out-of-memory, so not run (would need a failing allocator)."
 
 [imported]
 

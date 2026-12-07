@@ -25,6 +25,26 @@ ref = "pyscotch-7.0.18-new#PS3-G06-2"
 to = "scotch-cor-09"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G06-threads-context/COR-09"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g06-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G06-threads-context"
+method = "ran"
+verdict = "present"
+evidence = "kit/COR-09 spawn_tsan 4 on $INFRA/tsan with FAIL_AT=3 (4 runs): data race common_thread.c:145 (unlocked write of thrdnbr) vs :322; race pthread_cond_destroy :193 vs pthread_cond_wait :331; race :194; free at common_context.c:202 vs slave; one run also 'destroy of a locked mutex' :194 and 'unlock of an unlocked mutex' :331 (4 to 6 reports, rc=66 or hang rc=124). ASan tree: FAIL_AT=2,3 hang (rc=124)."
+where = "src/libscotch/common_thread.c:145 (unlocked write), :186-194 (threadContextExit3 spin and destroy), src/libscotch/common_context.c:201-202 (context freed)"
+patched = "green"
+to_fix = "The start-up abort path destroys the condition and mutex while slaves wait on them, then frees their context; series patch 0002 fixes it together with scotch-cor-09."
+notes = "'patched: green' is the ASan run of the COR-09 kit on $INFRA/patched (FAIL_AT=1,2,3 rc=0, no ASan report); there is no patched TSan tree here, so the TSan run was not repeated on the patched code. FAIL_AT=2 gave 0 TSan reports in 4 runs on the -O0 TSan tree."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

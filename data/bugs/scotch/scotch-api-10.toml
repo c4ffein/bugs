@@ -32,6 +32,22 @@ path = "witnesses/scotch/G02-arch-tleaf-hcub-build/API-10"
 [residue]
 "7.0.18" = "Arch builders gained checks, but double free on failure and gaps remain"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-10"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "run18.sh $INFRA/asan: archbuild 0/1 (SCOTCH_archLtleaf bad/duplicate perm) r=1 then ASan double-free arch_tleaf.c:174 from SCOTCH_archExit; archbuild 4 and 7 (SCOTCH_archTleaf bad sizes / 65536x65536) r=1 then double-free arch_tleaf.c:172, plus UBSan library_arch.c:581 overflow; archbuild 2 (permnbr 3 on size 4) r=0 accepted; archHcub(-1) r=0 size=-2147483648 (UBSan arch_hcub.c:261), archHcub(0) r=0 size=1. levlnbr<1, bad level data, hcub 70 are now rejected."
+where = "src/libscotch/library_arch.c:576-586 (free without reset, UB size test), 614-641 (ltleaf: no boundary check on permnbr, frees permtab without reset), 350 (hcub upper bound only)"
+patched = "green"
+to_fix = "Rejected builds must leave the Arch freeable (reset pointers or do not free); overflow test '(a*b) < a' must become a division test; SCOTCH_archLtleaf must check permnbr against level boundaries; SCOTCH_archHcub must reject dimnnbr < 1. Series 0003-0006 do this."
+notes = "On asan64, archHcub(31) and (40) are also accepted with garbage sizes (-2147483648, 256). Patched tree: all modes return 1 and 'exit ok'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

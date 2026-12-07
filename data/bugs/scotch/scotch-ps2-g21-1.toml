@@ -41,6 +41,21 @@ rel = "related"
 to = "scotch-ps-dgr-4"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g21-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G21-dgraph-band-coarsen"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh $INFRA/plain/lib bin_plain/g21fi (fishim.so fault injection on rank 1) 2 1 3 4 -- band path 0 8 2: nth=3,4 HANG, only 'rank 1: band rc=1' is printed after 'dgraphBand2Coll: out of memory (1)'; 'grow ring 0 8 2' nth=3 HANG after 'dgraphGrow2Coll: out of memory (1)'; 'bandint path 0 8 2' nth=0,1 HANG."
+where = "src/libscotch/dgraph_band_grow.c:145-157 (Coll) and 381-393 (Ptop): the only MPI_Allreduce of the error flag is inside #ifdef SCOTCH_DEBUG_DGRAPH1"
+patched = "green"
+to_fix = "Upstream untouched; our 0002 performs the agreement in release builds."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

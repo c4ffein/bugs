@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-dgr-13"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G18-dgraph-fold-redist/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g18-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G18-dgraph-fold-redist"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh (LD_PRELOAD fishim.so, one failed allocation on one rank) $INFRA/plain/lib bin_plain/orderfi np=4 m16x16.grf rank 0 nth=128,129,130,131: '(0): ERROR: hdgraphGather: out of memory (3)' (131: (4)); 'rank 0: order rc=1; rank 1: order rc=1; rank 2: order rc=0; rank 3: order rc=0', exit=1. Source: hdgraph_order_nd.c:301-307 agreement only under SCOTCH_DEBUG_HDGRAPH1, '#else chekglbval = cheklocval;'."
+where = "src/libscotch/hdgraph_order_nd.c:301-307 and the absence of an agreement between the two folded halves before returning"
+patched = "green"
+to_fix = "SCOTCH_dgraphOrderCompute can return different values on different ranks after a failure in one folded half; an agreement on the parent communicator is needed in hdgraphOrderNd2."
+notes = "The record lists no patch, but the full series in $INFRA/patched does touch hdgraph_order_nd.c (the Allreduce at that place is unconditional there, among other changes). Patched run, same graph, rank 0 nth=128..131 (hdgraphGather out of memory (2),(3),(4)): 'order rc=1' on all 4 ranks. The rank-0 signal 11 quoted in the record (hdgraphGather out of memory (2)) was not hit on pristine in these runs."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

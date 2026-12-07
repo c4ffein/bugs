@@ -33,6 +33,22 @@ rel = "related"
 to = "scotch-ps2-g17-5"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g17-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "ran"
+verdict = "present"
+evidence = "gcc -c -include stdint.h kit/PS3-G17-1/decl.c with $INFRA/asan/include: \"error: implicit declaration of function 'SCOTCH_graphMapViewRaw'\"; nm -D libscotch.so exports SCOTCH_graphMapViewRaw, SCOTCH_graphRemapView, SCOTCH_graphRemapViewRaw but only scotchfgraphmapview* and scotchfgraphpartovlview* Fortran symbols; views.c: 'graphpartovlview: ierr=0 identical (63 bytes)'"
+where = "src/libscotch/library.h:284-294 (no SCOTCH_graphMapViewRaw; only module.h:1323 and library_graph_map_view.c:658); src/libscotch/library_graph_map_view_f.c:73,109 (two wrappers only)"
+patched = "green"
+to_fix = "declare SCOTCH_graphMapViewRaw in library.h (our 0006); add the three Fortran twins if wanted (our 0007)"
+notes = "kit decl.c does not compile as written: it includes scotch.h without <stdint.h> ('unknown type name int64_t'), so -include stdint.h is needed; with the system gcc the implicit declaration is an error, not the recorded warning. On $INFRA/patched: decl.c compiles, views.c -DNEWWRAP prints graphmapviewraw (70 bytes), graphremapview (505), graphremapviewraw (116) all 'ierr=0 identical'."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

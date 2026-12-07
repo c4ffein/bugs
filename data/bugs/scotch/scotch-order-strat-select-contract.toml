@@ -23,6 +23,21 @@ date = "2026-04-30"
 date_is = "stated"
 ref = "hegel-c-findings#scotch-order-strat-select-contract"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-hegel/order.c"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-hegel"
+method = "ran"
+verdict = "not-a-bug"
+evidence = "bin-asan/order grid2 '(g|g)': SCOTCH_stratGraphOrder rc=0, then 'ERROR: hgraphOrderSt: selection operator not available for graph ordering strategies', graphOrderCompute rc=1, no sanitizer report. Behaviour exactly as the withdrawn record describes."
+where = "src/libscotch/hgraph_order_st.c (hgraphOrderSt, STRATNODESELECT case)"
+patched = "not-run"
+notes = "Clean error return; remains only an instance for scotch-strat-semantic-validation."
+
 [imported]
 
 [imported.hegel-c-findings]

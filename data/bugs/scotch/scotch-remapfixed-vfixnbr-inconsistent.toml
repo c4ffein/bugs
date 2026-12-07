@@ -7,7 +7,30 @@ where = "src/libscotch/library_graph_map.c:385 vs src/libscotch/kgraph_map_rb.c:
 kind = "wrong-result"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "confirmed"
 source = []
+
+[presence]
+"7.0.18" = "present"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-b/t.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-remapfixed-vfixnbr-inconsistent"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-b"
+method = "ran"
+verdict = "present"
+evidence = "./t fixed -2 0 and ./t fixed -2 1 on $INFRA/asan/lib (8x8 grid, cmplt 4, parttab[5]=parttab[20]=-2, two real fixed vertices): ASan heap-buffer-overflow WRITE of size 4 at graph_induce.c:184 graphInducePart <- kgraphMapRbVfloBuild kgraph_map_rb.c:292 <- ... <- SCOTCH_graphRemapFixedCompute library_graph_map.c:389, for both SCOTCH_graphMapFixed and SCOTCH_graphRemapFixed. Same input with -1 instead of -2: ret=0, parts 16/16/16/16."
+where = "src/libscotch/library_graph_map.c:383-387 (counts pfixtab != ~0) vs kgraph_map_rb.c:264 (orgpfixval >= 0) and :292 (induces vertnbr - orgvfixnbr vertices)"
+patched = "still-red"
+to_fix = "Count fixed vertices with >= 0 (or reject values < -1) in SCOTCH_graphRemapFixedCompute; the range check at library_graph_map.c:229-245 is compiled only under SCOTCH_DEBUG_LIBRARY1 and tests only >= 0 values anyway."
+notes = "Lead confirmed, and it is worse than the title says: not just 'counted as fixed but treated as free' but a heap overflow, because graphInducePart is told to keep vertnbr - vfixnbr vertices while more than that are marked kept. Kind should be memory-safety rather than wrong-result. Line 385 is still the right line. $INFRA/patched gives the same overflow (graph_induce.c:191 there). No previous presence recorded, hence agrees_with_record null."
 
 [imported]

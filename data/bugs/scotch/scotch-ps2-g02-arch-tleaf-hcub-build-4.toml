@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-cor-07"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G02-arch-tleaf-hcub-build/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g02-arch-tleaf-hcub-build-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "present"
+evidence = "archload_asan64 'sub 1 0 tleaf 1 9223372036854775807 1' -> 'arch_sub.c:409:18: runtime error: signed integer overflow: 9223372036854775807 + 1', 'arch_tleaf.c:254:43' same overflow, then ASan heap-buffer-overflow WRITE of size 8 in archSubArchBuild arch_sub.c:431 (16 bytes after an 8-byte region allocated in archTleafMatchInit arch_tleaf.c:257). 32-bit asan 'sub 1 0 tleaf 1 2147483647 1' -> UBSan arch_sub.c:409 then ASan 'requested allocation size 0xfffffff000000008'."
+where = "src/libscotch/arch_sub.c:409; also src/libscotch/arch_tleaf.c:254-257 (archTleafMatchInit sizes its multinode array with an overflowing product)"
+patched = "still-red"
+to_fix = "Compute the allocation in size_t and reject orgtermnbr near ANUMMAX; archTleafMatchInit needs the same guard. Not in our series (patched 32-bit: UBSan at arch_sub.c:411, same oversized allocation)."
+notes = "Worse than recorded: pristine 7.0.18 accepts this one-level tleaf itself (no series patch needed to reach it) and on 64-bit it ends in a heap write overflow, not only a UB report. The record rates it info and names only arch_sub.c:409; arch_tleaf.c:254 overflows too."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

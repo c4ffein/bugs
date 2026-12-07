@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#DGR-19"
 kind = "kit"
 path = "witnesses/scotch/G20-dgraph-io-dmesh/DGR-19"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-19"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G20-dgraph-io-dmesh"
+method = "ran"
+verdict = "present"
+evidence = "kit scan.sh $INFRA/plain/lib bin_plain/dgload np2 FI_RANK=1 m4x4.grf -2: nth=1 -> '(1): ERROR: dgraphLoadCent: out of memory (6)', 'r1: stray message pending before second load: src=0 tag=1', then HANG (exit 124 at 20 s). nth=0 and nth=2 return rc=1 on both ranks with rc2=0."
+where = "src/libscotch/dgraph_io_load.c:~520-526 (zero-size TAGVERTLOCTAB abort send) and :591-613 (receiver refusal path), sender Isends at :422-461"
+patched = "green"
+to_fix = "Abort path of dgraphLoadCent must wait for pending Isends and not send the extra TAGVERTLOCTAB abort message to a rank that already refused; patch 0003."
+notes = "Run on the non-sanitized plain tree (LD_PRELOAD shim); patched run on the ASan tree with verify_asan_link_order=0: nth=1 -> rc=1 on both ranks, second load rc2=0."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

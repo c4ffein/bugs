@@ -32,6 +32,22 @@ path = "witnesses/scotch/G06-threads-context/COR-09"
 [residue]
 "7.0.18" = "Thread creation failure with launched slaves still hangs; master never joins start-up barrier"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-09"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G06-threads-context"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/COR-09 spawn 4 with shim.so on $INFRA/asan: FAIL_AT=1 -> 'spawn (4) returned 1', 'exit done', rc=0, no leak report; FAIL_AT=2 and FAIL_AT=3 -> no output, timeout rc=124 (hang). TSan tree, FAIL_AT=3: data race common_thread.c:145 vs :322, then races at :193/:194/:331 and common_context.c:202."
+where = "src/libscotch/common_thread.c:143-148 (abort path) and :171-195 (threadContextExit3)"
+patched = "green"
+to_fix = "Abort path with >= 1 launched slave still hangs: thrdnbr = thrdnum counts the master, which never enters the start-up barrier, so slaves stay in threadWaitBarrier1 while Exit3 destroys the condition/mutex. Series patch 0002 fixes it (FAIL_AT=1,2,3 all rc=0 on $INFRA/patched)."
+notes = "Under the -O0 TSan tree FAIL_AT=2 passed 3/3 times with 0 reports (timing); FAIL_AT=3 reproduced 4/4."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

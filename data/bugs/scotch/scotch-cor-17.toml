@@ -32,6 +32,22 @@ ref = "pyscotch-7.0.17-review#COR-17"
 kind = "kit"
 path = "witnesses/scotch/G07-common-misc/COR-17"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-17"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G07-common-misc"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan64, mpirun -np 3 commtest64: g1 -> '(0): ERROR: commGatherv: communication indices out of range (1)', only '0 ret=13', rc=124; s1 -> only '0 ret=13', rc=124; s2 -> only '1 ret=0' (count truncated), rc=124; a1 -> all ranks ret=0 with rank 1's 2^33 count silently truncated, rc=0."
+where = "src/libscotch/comm.c:94-106 (commAllgatherv), :157-177 (commGatherv), :226-244 (commScatterv; unchecked (int) recvcntnbr at :244); unchecked sendcntnbr at :110"
+patched = "green"
+to_fix = "All three wrappers still return on one rank before the collective (range checks and memAllocGroup failures) and commScatterv/commAllgatherv still truncate the local count unchecked; needs a collective agreement on the error as in series patch 0004."
+notes = "No patched 64-bit tree exists: 'patched' was checked by compiling $INFRA/patched/src/libscotch/comm.c with the asan64 flags into the test binary (overrides the library symbols): g1/g2/s1/s2/a1 all ranks ret=13, rc=0. Malloc-injection cases (fishim) not run, no non-ASan 64-bit tree; the early 'return (MPI_ERR_OTHER)' before the collective is still at comm.c:95-96, 158-159, 227-228 (source read)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

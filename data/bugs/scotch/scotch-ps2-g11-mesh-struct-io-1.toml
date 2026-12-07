@@ -33,6 +33,22 @@ rel = "related"
 to = "scotch-sep-16"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g11-mesh-struct-io-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan/bin/mord small2_lbl.msh /dev/stdout (file from patched/src/check/data, elements 10..15, nodes 20..26): '7' '10 13' '11 26' '12 12' '13 11' ... element labels printed where node labels are expected; then the PS-SEP-1 bad free."
+where = "src/libscotch/library_mesh_order.c:147,164,181; order_io.c:155-160"
+patched = "still-red"
+to_fix = "SCOTCH_meshOrderSave* must pass a label array offset to the node range (vlbltax + vnodbas - baseval); not in our series."
+notes = "Patched tree prints '10 13' '11 20' '12 12' ...: still element labels. No patch in the G11 series (file belongs to G05)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

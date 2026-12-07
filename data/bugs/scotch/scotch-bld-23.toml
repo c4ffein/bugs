@@ -29,6 +29,20 @@ ref = "pyscotch-7.0.17-review#BLD-23"
 kind = "kit"
 path = "witnesses/scotch/G28-tools-docs-tests/BLD-23"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-23"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G28-tools-docs-tests"
+method = "ran"
+verdict = "fixed"
+evidence = "$INFRA/asan/bin/gscat -h -> ' -i<nbr> : Create a potentially imbalanced distribution with <nbr> vertices per process, remainder assigned to the last'; gscat 3 m4x4.grf out-%r.grf -i -> 'invalid number of vertices in graph parts' rc=1; -i2 -> rc=0. Usage and parser now agree."
+where = "src/scotch/gscat.c:72-74"
+patched = "no-patch"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

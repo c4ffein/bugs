@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#DMO-19"
 kind = "kit"
 path = "witnesses/scotch/G22-bdgraph/DMO-19"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-19"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "ran"
+verdict = "present"
+evidence = "kit/DMO-19/probes.sh $INFRA/asan/lib bin_asan/bipartfi (veex=1): 'm{asc=x{bal=0},...,fold=n|f|d}' np=2,3,4 -> 'AddressSanitizer: heap-buffer-overflow / heap-use-after-free ... bdgraph_bipart_ml.c:150 in bdgraphBipartMlCoarsen'; 'q{strat=f}' and 'q{strat=f{bal=0.2}}x{bal=0}' np=3 -> 'bgraph_bipart_gg.c:233:17: signed integer overflow', 'bdgraphCheck: invalid global communication loads/gains', check=96."
+where = "src/libscotch/bdgraph_bipart_ml.c:147-151 (global multinode numbers index the local veexloctax); bdgraph_bipart_ex.c:482, 491-492"
+patched = "green"
+to_fix = "All of it: coarse merge indexes veexloctax with coarmulttax[].vertglbnum (ml.c:147-151); exactifier sends commlocgainextn * 2 and adds it in full (ex.c:482, 491). Series G22 0005 + 0006. The code is latent: bdgraphInit never sets veexloctax, the kit driver attaches one."
+notes = "On $INFRA/patched all probes give check=0 on every rank, no sanitizer report. The exactifier term alone cannot be shown on pristine (the gathered veextax is garbage first, PS2-G22-2); only read."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

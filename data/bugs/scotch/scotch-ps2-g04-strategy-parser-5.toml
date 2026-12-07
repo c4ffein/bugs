@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G04-strategy-parser-5"
 to = "scotch-cor-13"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g04-strategy-parser-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G04-strategy-parser"
+method = "ran"
+verdict = "present"
+evidence = "st '/(vert>0.1234567)?r;' on asan: ret=0, saved '(/(vert>0.123457)?(r{...});)' (constant changed). parser.c:613: 'o = (fprintf (stream, \"%lf\", testptr->data.val.valdbl) == EOF);'."
+where = "src/libscotch/parser.c:613 (and :251 '%g' for double parameters)"
+patched = "no-patch"
+to_fix = "Print double constants with a round-trip format (e.g. '%.17g'); no patch in the series (the patched tree prints the same 0.123457)."
+notes = "'patched' has no patch for this; the run on $INFRA/patched is still red, as recorded."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

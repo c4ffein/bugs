@@ -62,6 +62,22 @@ rel = "related"
 kind = "kit"
 path = "witnesses/scotch/G14-graph-loaders/PS2-G14-1"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g14-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G14-graph-loaders"
+method = "ran"
+verdict = "present"
+evidence = "kit/PS2-G14-1 on $INFRA/asan: gtst maxlbl.grf -> UBSan 'graph_io.c:298:27 signed integer overflow: 2147483647 + 1' then ASan allocation-size-too-big; gcv -im negmm.mtx and gcv -ic negchac.chac -> ASan 'requested allocation size 0xfffffffffffffff8' (graph_io_mmkt.c:156, graph_io_chac.c:139). Saved fuzz inputs: c0127.rsa -> UBSan overflow graph_io_habo.c:392, c0027.rsa -> graph_io_habo.c:270, c0445.chac and c0563.rsa -> timeout 10 s (rc=124)."
+where = "src/libscotch/graph_io.c:298; graph_io_chac.c:131-139; graph_io_mmkt.c:138-156; graph_io_habo.c:270, 392 (digit accumulation)"
+patched = "green"
+to_fix = "Negative header sizes in Chaco/MM, label == GNUMMAX, HB digit/format overflow and the Chaco/HB spins are all unchanged; series patches 0005, 0007-0010 (patched: all kit and saved fuzz inputs give clean errors within the timeout)."
+notes = "ovflbl.grf is rejected by pristine too ('intLoad: overflow', from upstream's intLoad change), so that input shows nothing on 7.0.18. With a real malloc the negative-size cases are plain allocation failures; the hangs are the stronger symptom. The hang loop itself was not located by source read."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -47,6 +47,20 @@ ref = "pyscotch-static-analysis-01-library-interface-seq#8 SCOTCH_graphStat: edl
 kind = "kit"
 path = "witnesses/scotch/G16-library-seq-api/API-19"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-19"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/API-19/stat_pristine on $INFRA/asan: 'no loads: edlosum=3', 'unit loads: edlosum=3', 'loads 2,5,3: edlosum=10 avg=3.33333', 'ok'; mpirun -np 2 dstat_pristine: same three lines, 'ok'."
+patched = "green"
+notes = "Code is fixed. The manual still only says 'the sum of all edge loads' (doc/src/scotch/s_l.tex:3772-3775) without saying edges are counted once; patch 0004 is that optional doc sentence."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

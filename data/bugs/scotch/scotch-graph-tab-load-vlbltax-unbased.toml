@@ -8,7 +8,7 @@ kind = "oob"
 severity = "high"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "confirmed"
 notes = "Twin SCOTCH_graphTabSave iterates baseval..vertnnd correctly; SCOTCH_graphMapLoad funnels into this routine."
 
 [[source]]
@@ -16,12 +16,33 @@ ref = "pyscotch-static-analysis-01-library-interface-seq#3 SCOTCH_graphTabLoad: 
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-01-library-interface-seq#3 SCOTCH_graphTabLoad: vertex label array indexed un-based"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-leads-b/t/tab.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-graph-tab-load-vlbltax-unbased"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-b"
+method = "ran"
+verdict = "present"
+evidence = "hunts/.cache/recheck/Z-leads-b/t/tab 1 map4.txt (4-vertex path, baseval 1, labels 10..40) on $INFRA/asan: heap-buffer-overflow READ of size 4, '4 bytes before 16-byte region', library_graph_map_io.c:153 in SCOTCH_graphTabLoad; same graph with baseval 0 loads correctly."
+where = "src/libscotch/library_graph_map_io.c:152-154"
+patched = "not-run"
+to_fix = "Index with the based array (`grafptr->vlbltax[vertsortnum + baseval]`, or loop on vlbltax + baseval)."
+notes = "Reads vlbltab[-1] and drops the last label, so every label is paired with the next vertex; reached from SCOTCH_graphMapLoad too."
 
 [imported]
 

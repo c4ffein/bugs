@@ -37,6 +37,21 @@ rel = "related"
 to = "scotch-cor-12"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g04-strategy-parser-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G04-strategy-parser"
+method = "ran"
+verdict = "present"
+evidence = "st 'r{sep=m{asc=b{x}}}' on asan: 'line 1, column 15' (x is the 15th character, 1-based); st $'r{\\nsep=m{asc=b{x}}}': 'line 2, column 12' (x is the 13th character of line 2, 0-based). parser.c:662 resets 'locaptr->coennum = 0' after a newline."
+where = "src/libscotch/parser.c:662"
+patched = "green"
+to_fix = "Reset the column to 1 (not 0) after a newline; series patch 0008 (patched: 'line 2, column 13')."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#SEP-17"
 kind = "kit"
 path = "witnesses/scotch/G12-overlap-kgraph-rb/SEP-17"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-17"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G12-overlap-kgraph-rb"
+method = "ran"
+verdict = "present"
+evidence = "asan: partovl 2 3 - 1 -> 'ret=0 part: 2 -1'; partovl 3 6 - 1 -> 'part: -1 -1 -1'; lost 4 4 - -> 'part: -1 -1 -1 3 lost=2'; lost 10 9 - -> 'lost=2'."
+where = "src/libscotch/wgraph_part_rb.c:441-454"
+patched = "green"
+to_fix = "Assign to a part the separator vertices that separate nothing (series patch G12 0007)."
+notes = "Patched: 2 3 -> 'part: 2 0', 3 6 -> '2 1 0', lost=0 on both lost cases. Line range taken from the record, not re-derived."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -32,6 +32,22 @@ path = "witnesses/scotch/G18-dgraph-fold-redist/DGR-02"
 [residue]
 "7.0.18" = "Folded graph base value set late: fixed in dgraphFold2, twin hdgraphFold2 still crashes"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-02"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G18-dgraph-fold-redist"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "dgraphFold2 half fixed: foldfi base 1 ('0 1 5 1 1 1') rank 0 nth=3..6 on $INFRA/plain/lib only HANG (DGR-01), no abort; dgraph_fold.c:196 sets baseval right after memSet. hdgraphFold2 half still crashes: orderfi np=4 m16x16_b1.grf rank 0 nth=92 and nth=96: '(0): ERROR: hdgraphFold2: out of memory (5)/(6)' then 'free(): invalid pointer', signal 6, backtrace dgraphExit <- hdgraphExit <- hdgraphFold2; the same indices with m16x16.grf (base 0) only hang."
+where = "src/libscotch/hdgraph_fold.c:182 (memSet, base 0) vs :879 (s.baseval set at the very end); error path :287-293 calls hdgraphExit with base 0 on based arrays"
+patched = "green"
+to_fix = "Mirror upstream commit 3a10af93 in hdgraphFold2: set fldgrafptr->s.baseval right after the memSet at hdgraph_fold.c:182 (series patch 0002)."
+notes = "In this -O0 plain build the symptom is a glibc abort (free(): invalid pointer) at the hdgraphFold2 allocations, not the SIGSEGV the kit README mentions at nth 85/86; those two indices are the hdgraphInduceList realloc (scotch-ps2-g18-1). Patched: nth=87-96 return 1 on all 4 ranks, no abort."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

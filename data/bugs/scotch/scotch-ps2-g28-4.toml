@@ -29,6 +29,25 @@ ref = "pyscotch-7.0.17-new#PS2-G28-4"
 to = "scotch-bld-22"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G28-tools-docs-tests/BLD-22"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g28-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G28-tools-docs-tests"
+method = "ran"
+verdict = "present"
+evidence = "usage_vs_man.py on $INFRA/v7.0.18: '== manual section gbase / NO MANUAL SECTION', same for gdump; grep subsubsection in doc/src/scotch/s_p.tex lists acpl ... mtst with no gbase/gdump, while man/man1/gbase.1 and gdump.1 exist."
+where = "doc/src/scotch/s_p.tex (program subsubsections, 147-1351)"
+patched = "no-patch"
+to_fix = "Two new manual sections (gbase, gdump) would have to be written upstream; no patch in the series (patched tree shows the same two lines)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

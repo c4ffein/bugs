@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS-SEP-6"
 kind = "kit"
 path = "witnesses/scotch/G07-common-misc/PS-SEP-6"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-sep-6"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G07-common-misc"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan val2probe: 'sizeof (UINT) = 4', intRandVal2 = 0x000000000b6381c7 ..., 'OR of high 32 bits over 100000 draws = 0x00000000'; asan64: 0xffffffff."
+where = "src/libscotch/common_integer.c:470 'return ((UINT) intRandVal3 (&contptr->statdat));' and :290 'intRandSeed (rnewptr, (INT) seedval);'"
+patched = "green"
+to_fix = "Drop the (UINT) cast in intRandVal2 and the (INT) cast in intRandSpawn (series patch 0005); only 32-bit INT builds are affected."
+notes = "Patched 32-bit: OR = 0xffffffff and values equal to the 64-bit build's. Determinism comparison of gord/gmap outputs from the kit not rerun."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

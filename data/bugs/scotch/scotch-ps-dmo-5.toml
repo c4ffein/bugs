@@ -33,6 +33,22 @@ path = "witnesses/scotch/G24-hdgraph/PS-DMO-5"
 to = "scotch-dmo-06"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-dmo-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/onef.sh <lib> orderfi 3 (fishim2.so malloc-failure shim, np 3, m16x16.grf) on $INFRA/plain strategy 'q': FI_RANK=0 FI_FUNC=orderInit FI_NTH=0 -> '(0): ERROR: hdgraphOrderSq2: cannot initialize centralized ordering', rank 0 rc=1, ranks 1 and 2 rc=0. hdgraph_order_sq.c:96-102: 'o = 0; if (cgrfptr != NULL) { o = hdgraphOrderSq2 (...)' returned without broadcast."
+where = "src/libscotch/hdgraph_order_sq.c:96-102"
+patched = "green"
+to_fix = "broadcast the root's hdgraphOrderSq2 status to the other processes (series G24 0001)."
+notes = "shim cannot be preloaded under ASan, so 'patched' was run on patchedplain/ = copy of $INFRA/patched rebuilt without -fsanitize; rc=1 on every rank."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

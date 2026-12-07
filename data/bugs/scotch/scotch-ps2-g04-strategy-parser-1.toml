@@ -33,6 +33,21 @@ path = "witnesses/scotch/G04-strategy-parser/PS2-G04-strategy-parser-1"
 to = "scotch-cor-23"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g04-strategy-parser-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G04-strategy-parser"
+method = "ran"
+verdict = "present"
+evidence = "st 'm{asc=b{bnd=f,org=f},asc=b{bnd=f,org=f}}' on asan: ret=0, 'Direct leak of 104 byte(s)' + 'Indirect leak of 208 byte(s)' allocated at parser_yy.y:288 (312 bytes in 3 allocations); 'b{bnd=f,bnd=f}' leaks too."
+where = "src/libscotch/parser_yy.y:479-480 (Strat* slot overwritten without freeing the previous value)"
+patched = "green"
+to_fix = "Free the previous sub-strategy before storing the new one; series patch 0004 (patched: ret=0, no leak)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

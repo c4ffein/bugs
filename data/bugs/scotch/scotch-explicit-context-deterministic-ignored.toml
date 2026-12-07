@@ -17,12 +17,29 @@ ref = "pyscotch-questions#Per-context SCOTCH_OPTIONNUMDETERMINISTIC does not mak
 "7.0.11" = "present"
 "7.0.12" = "present"
 "7.0.16" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch"
 date = "2026-10-02"
 date_is = "upper-bound"
 ref = "pyscotch-questions#Per-context SCOTCH_OPTIONNUMDETERMINISTIC does not make partitioning deterministic (env var does)"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-a/t/det1.c"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "ran"
+verdict = "present"
+evidence = "t/det1.c (300x300 grid, 8 parts, explicit context + SCOTCH_OPTIONNUMDETERMINISTIC=1, one SCOTCH_graphPart per process, 25 processes): plain 6 threads -> 2 distinct results (24+1); asan 6 threads -> 2 (23+2), 8 threads -> 3 (22+2+1). 1/2/4 threads: 1 distinct in 10. But SCOTCH_DETERMINISTIC=1 in the environment without the option is no better: 6 threads -> 3 distinct in 25."
+where = "src/libscotch/bgraph_bipart_gg.c:171-179 (intRandSpawn race, deterministic option never read); src/libscotch/library_context.c:311"
+patched = "green"
+to_fix = "Threaded default strategy is not reproducible whatever way the deterministic flag is set; our series patches 0046/0047 (spawn thread random contexts before launch, honour the option in bgraphBipartGg) give 25/25 identical results at 6 and at 8 threads on patched/."
+notes = "The recorded contrast 'the option fails, the env var works' is not what 7.0.18 shows: the option is read (contextOptionGetNum returns 1; without it 4 threads give 10 distinct in 10) and both routes show the same rare residue under 6-8 threads on a loaded 8-core machine. So the mechanism is most likely the threaded bgraphBipartGg race (scotch-sep-13 / scotch-q-bgraphbipartgg-bundle), not a context set-up step. Runs within one process differ by design (the generator is not reset), so compare across processes."
 
 [imported]
 

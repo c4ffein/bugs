@@ -42,6 +42,21 @@ path = "witnesses/scotch/G15-order-io-seq-misc/PS-BLD-1"
 to = "scotch-bld-04"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-bld-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit chk on $INFRA/asan with bump.grf: 'check(valid)=0 check(permtab swapped)=0 check(permtab out of range)=0', rc=1; library_graph_order.c:466 SCOTCH_graphOrderCheck only returns orderCheck() on the inverse permutation."
+where = "src/libscotch/library_graph_order.c:466"
+patched = "green"
+to_fix = "SCOTCH_graphOrderCheck() must also check the user's direct permutation array against peritab; series patch 0009."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

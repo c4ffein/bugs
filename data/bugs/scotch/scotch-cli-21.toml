@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#CLI-21"
 kind = "kit"
 path = "witnesses/scotch/G28-tools-docs-tests/CLI-21"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-21"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G28-tools-docs-tests"
+method = "ran"
+verdict = "present"
+evidence = "mpirun --oversubscribe -np 2 $INFRA/asan/bin/{dgmap,dgord,dgscat,dggath,dgtst} -h and -V: all 10 rc=1 with 'exited without calling \"finalize\"'. Error on one rank (truncated part-1.grf, dgtst -np 3): 'dgtst(1): ERROR: dgraphLoadDist: bad input (1)', prterun kills the job, rc=1, no hang; library_error_exit.c:142 is a bare exit (EXIT_FAILURE), no MPI_Abort."
+where = "src/scotch/dgtst.c:134-136,162-164,176-178 (same pattern in dgmap.c, dgord.c, dgscat.c, dggath.c); src/libscotch/library_error_exit.c:142"
+patched = "green"
+to_fix = "MPI_Finalize before the three early returns of each of the five dg* programs (patch 0003); MPI_Abort in the PT-Scotch errorPrint is a behaviour change for the maintainer to decide (patch 0004)."
+notes = "The 'job hangs' consequence of the errorPrint half was NOT observed: Open MPI 5/PRRTE terminates the job on a non-zero exit. That half rests on a source read only (exit without MPI_Abort); the help/version half is observed. Patched: 10x rc=0, and 'MPI_ABORT was invoked on rank 1'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -33,6 +33,22 @@ path = "witnesses/scotch/G08-bgraph-gg-gain/PS-SEP-3"
 to = "scotch-sep-13"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-sep-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G08-bgraph-gg-gain"
+method = "ran"
+verdict = "present"
+evidence = "SCOTCH_DETERMINISTIC=1 SCOTCH_PTHREAD_NUMBER=4 $INFRA/tsan/bin/gpart 4 m16x16_b100000_v.grf /dev/null, 2 runs: 18 and 17 TSan reports, 15 and 16 of them 'Location is global gainLinkDummy' (gain.c:311 gainTablAddLog called from bgraph_bipart_gg.c:246; bgraph_bipart_gg.c:216/245 gainTablDel macro; one side in bgraphBipartFm bgraph_bipart_fm.c:442). run/tsan_d1_*.txt"
+where = "src/libscotch/gain.c:76 (static GainLink gainLinkDummy), written at gain.c:311 and through the gainTablDel macro of gain.h (bgraph_bipart_gg.c:216, :245)"
+patched = "not-run"
+to_fix = "upstream still has the single file-static sentinel written by every thread; series patch 0004 (per-table GainTabl.linkdat) removes it"
+notes = "No TSan build of the patched tree exists in $INFRA (patched is ASan), so the patch was not re-run under TSan; source of $INFRA/patched checked only: gain.h:98 has the per-table linkdat and gain.c no longer has gainLinkDummy."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

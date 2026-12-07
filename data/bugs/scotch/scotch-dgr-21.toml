@@ -29,6 +29,20 @@ ref = "pyscotch-7.0.17-review#DGR-21"
 kind = "kit"
 path = "witnesses/scotch/G19-dgraph-build-induce/DGR-21"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-21"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "ran"
+verdict = "fixed"
+evidence = "LD_LIBRARY_PATH=$INFRA/asan/lib kit/DGR-21/bin_asan/mchk 1 -> '(0): ERROR: dgraphMatchCheck: unmatched local vertex', 'base=1 dgraphMatchCheck rc=1 (expected 1: vertex 3 is unmatched)'; mchk 0 -> rc=1 too."
+where = "src/libscotch/dgraph_match_check.c (vertex loop bound)"
+patched = "green"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

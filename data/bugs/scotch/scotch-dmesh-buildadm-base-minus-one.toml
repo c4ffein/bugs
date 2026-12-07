@@ -7,7 +7,30 @@ where = "src/libscotch/library_dmesh_build_adm.c:84-87 (7.0.11): SCOTCH_dmeshBui
 kind = "contract"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "confirmed"
 source = []
+
+[presence]
+"7.0.18" = "present"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-a/t/dm.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmesh-buildadm-base-minus-one"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "ran"
+verdict = "present"
+evidence = "t/dm.c on asan, mpirun -np 1: base=-2 -> ret 1 'invalid base parameter'; base=-1 -> SCOTCH_dmeshBuildAdm ret=0; base=0/1 -> 0; base=2 -> 1. Code: library_dmesh_build_adm.c:84 'if ((baseval < -1) || (baseval > 1))', comment at :67 says base 0 or 1."
+where = "src/libscotch/library_dmesh_build_adm.c:84-87"
+patched = "no-patch"
+to_fix = "Change the test to (baseval < 0) || (baseval > 1); -1 ('keep file base') only makes sense in the Load routines."
+notes = "dmeshBuildAdm() then stores meshptr->baseval = -1 (dmesh_build_adm.c:142) without complaint. Same test is legitimately used in library_dmesh_io_load.c:87 and library_dgraph_io_load.c:91. Lines unchanged since 7.0.11."
 
 [imported]

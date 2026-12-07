@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-10-distributed-core#F3 — dgraphFold2: dgraphBu
 kind = "kit"
 path = "witnesses/scotch/G18-dgraph-fold-redist/DGR-01"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-01"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G18-dgraph-fold-redist"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh (LD_PRELOAD fishim.so, one failed allocation on one rank) $INFRA/plain/lib bin_plain/foldfi np=4 '0 0 5 1 1 1': rank 0 (receiver) nth=0..6 all exit=124 HANG, e.g. nth=6 '(0): ERROR: dgraphFold2: out of memory (6); rank 0: fold rc=1; rank 2: fold rc=0; rank 3: fold rc=0' (rank 1 never returns); rank 2 (sender) nth=0..2 HANG too; nth=7 exit 0. Twin via orderfi m16x16_b1.grf rank 0: nth=87-91,93-95 HANG at hdgraphFold2/dgraphFoldComm allocations."
+where = "src/libscotch/dgraph_fold.c:288-306 (fail1: agreement only under SCOTCH_DEBUG_DGRAPH1) and receiver allocations after the sends are posted; twin src/libscotch/hdgraph_fold.c:284-296"
+patched = "green"
+to_fix = "Upstream has no release-build agreement on failure in dgraphFold2/hdgraphFold2: a single-rank allocation failure leaves the other ranks waiting forever. Series patch 0003 makes it collective."
+notes = "Patched run: same scans on patchedplain/lib (= $INFRA/patched sources rebuilt in the group dir without sanitizers, needed for the malloc shim): fold nth=0..6 (rank 0) and nth=0..2 (rank 2) exit=1 with 'fold rc=1' on all 4 ranks; orderfi nth=87-96 'order rc=1' on all 4 ranks. Allocation indices of orderfi move between runs (threads)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

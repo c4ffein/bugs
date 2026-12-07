@@ -28,6 +28,22 @@ rel = "related"
 [presence]
 "7.0.18" = "present"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g22-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "ran"
+verdict = "present"
+evidence = "mpirun --oversubscribe -np 2 $INFRA/asan/bin/dgmap 4elt.grf cmplt7.tgt out -> 'dgmap(1): ERROR: main: target architecture file not provided', rc=1 (np=3: ranks 1 and 2, rc=1; np=1: rc=0, 15607-line mapping)."
+where = "src/scotch/dgmap.c:361, 377-379 (with common_file.c:262-264)"
+patched = "green"
+to_fix = "fileBlockOpenDist removes a single-name stream on non-root processes, then every process tests C_filepntrtgtinp == NULL and calls SCOTCH_archLoad; series patch G22 0007."
+notes = "On $INFRA/patched/bin/dgmap np=1,2,3: rc=0, 15607-line mapping each. The worklist lists a patch (0007) although the 7.0.18 record text says 'no patch here'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

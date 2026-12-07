@@ -29,6 +29,26 @@ ref = "pyscotch-7.0.17-new#PS2-G09-3"
 to = "scotch-sep-12"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G09-bgraph-df-ga-fm/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g09-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "ran"
+verdict = "present"
+evidence = "bgraph_bipart_ga.c has no CONTEXTOPTIONNUMDETERMINISTIC test (grep: only graph_match.c:205 has one); :286 'thrdnbr = contextThreadNbr (grafptr->contptr)'. Pristine TSan with DET=1, partgrid_tsan 20 4 2 'r{sep=a{pass=8,pop=32}}' 1: 25 data-race reports (shared RNG, sorttab). On pristine output it is masked by scotch-ps2-g09-2 (always 400/0); pristine GA + patch 0008 only (LD_PRELOAD interposer on $INFRA/plain), DET=1: thr=1/2/4/8 give 4 different hashes and distinct_results=5 over 5 same-seed runs."
+where = "src/libscotch/bgraph_bipart_ga.c:286 (thread count), :143-147 (per-thread demes), :177/:239/:246 (shared generator)"
+patched = "green"
+to_fix = "Upstream GA ignores the deterministic option; visible to users only once the no-op defect (ps2-g09-2) is fixed. Series patches G09/0006+0007 fix it."
+notes = "On $INFRA/patched DET=1: one hash (4156740609988307832) at 1/2/4/8 threads; without DET, hashes differ by thread count (8137526246360365535 / 14463540158980418461 / 13280898761731060139). Kit caveat: partgrid with thr=1 does not call SCOTCH_contextThreadSpawn, so 'thr=1' runs with the default thread count, not one thread."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

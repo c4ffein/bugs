@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#SEP-01"
 kind = "kit"
 path = "witnesses/scotch/G12-overlap-kgraph-rb/SEP-01"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-01"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G12-overlap-kgraph-rb"
+method = "ran"
+verdict = "present"
+evidence = "asan: partovl 6 3 'r{sep=z}' and 7 3 'r{sep=z}' -> 'wgraph_part_rb.c:108:5: runtime error: null pointer passed as argument 2' (wgraphPartRb3Fron <- wgraphPartRb2:299), then 'wgraph_part_rb.c:207:18: load of null pointer of type const GraphPart' (wgraphPartRb3One), rc=1."
+where = "src/libscotch/wgraph_part_rb.c:297-304, :355-368"
+patched = "green"
+to_fix = "Handle an empty part after the vertex bipartition in wgraphPartRb2() (series patch G12 0006)."
+notes = "Patched: ret=0, all vertices in part 0."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

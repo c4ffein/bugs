@@ -33,6 +33,22 @@ path = "witnesses/scotch/G10-mesh-separators/PS2-G10-1"
 to = "scotch-sep-02"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g10-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan64/bin/mord kit/tools/m2_32_32.msh /dev/null -vt -> 'mesh_induce_sepa.c:160:45: runtime error: shift exponent 32 is too large for 32-bit type unsigned int'; sep02_asan64 32 0 0 -> same then SEGV hmesh_order_gp.c:145. 32-bit asan mord: 'T Order 0.200003' (unaffected)."
+where = "src/libscotch/mesh_induce_sepa.c:122,138-161"
+patched = "not-run"
+to_fix = "Upstream still indexes an `unsigned int` bit array with INTSIZEBITS (64 with INTSIZE64); series patch 0001 fixes it."
+notes = "No 64-bit patched tree in $INFRA, so the patch was not run here; the 32-bit patched mord run is green but is not affected anyway."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

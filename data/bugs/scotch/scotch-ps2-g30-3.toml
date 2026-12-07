@@ -33,6 +33,18 @@ path = "witnesses/scotch/G30-cmake-tests-make-ci/PS2-G30-3"
 to = "scotch-bld-10"
 rel = "related"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "source-read"
+verdict = "present"
+evidence = "src/check/CMakeLists.txt:95-103: the generated ${file_we} is the OUTPUT of a custom command and is consumed by custom target ${file_we}_src (:103) and also listed as a source of add_executable(test_${tst_ftn}_f ...) at :172 (same for test_libmetis_dual_f.f90), i.e. one custom-command output used by several targets of the same directory."
+where = "src/check/CMakeLists.txt:95-103, :172"
+patched = "no-patch"
+to_fix = "Info-level: let only the custom target own the generation rule and make the executables depend on it; no patch in our series."
+notes = "The observable (the rule duplicated in two build.make files) needs a CMake configure; no cmake binary here, so only the structure that causes it was confirmed, not the generated makefiles."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

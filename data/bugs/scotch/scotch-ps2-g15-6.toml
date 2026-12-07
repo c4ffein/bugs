@@ -29,6 +29,18 @@ ref = "pyscotch-7.0.17-new#PS2-G15-6"
 to = "scotch-gra-03"
 rel = "related"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 src/scotch/gotst.c:167 'SCOTCH_graphOrderLoad (&grafdat, &ordedat, C_filepntrordinp);' result unused, :168 goes on to SCOTCH_graphOrderCheck."
+where = "src/scotch/gotst.c:167"
+patched = "no-patch"
+to_fix = "Test the return value of SCOTCH_graphOrderLoad() in gotst; no patch in the series."
+notes = "Low practical effect: gotst links libscotcherrexit, whose errorPrint() calls exit(), so a failing load already ends the program (seen: shuffled.ord -> 'orderLoad: bad input (3)' rc=1)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

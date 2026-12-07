@@ -9,4 +9,27 @@ disclosure = "public"
 state = "reported"
 source = []
 
+[presence]
+"7.0.18" = "present"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-b/t.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-stratsave-null-strategy"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-b"
+method = "ran"
+verdict = "present"
+evidence = "./t save on $INFRA/asan/lib: SCOTCH_stratInit (&s); SCOTCH_stratSave (&s, stdout) -> 'parser.c:195:18: runtime error: member access within null pointer of type const struct Strat', ASan SEGV at stratSave parser.c:195 <- SCOTCH_stratSave library_parser.c:135."
+where = "src/libscotch/library_parser.c:130-136 (return stratSave (*((Strat **) stratptr), stream) with no NULL test); src/libscotch/parser.c:195"
+patched = "still-red"
+to_fix = "Test for a NULL inner strategy in SCOTCH_stratSave (print nothing or the default, or return an error)."
+notes = "The record's 'where' names no file: it is src/libscotch/library_parser.c:135. Same SEGV on $INFRA/patched."
+
 [imported]

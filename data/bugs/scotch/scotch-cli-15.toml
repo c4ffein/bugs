@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#CLI-15"
 kind = "kit"
 path = "witnesses/scotch/G26-metis-dual-esmumps/CLI-15"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-15"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G26-metis-dual-esmumps"
+method = "ran"
+verdict = "present"
+evidence = "kit CLI-15 on $INFRA/plain: `FAILMALLOC_FUNC=SCOTCH_METIS_MeshToDual FAILMALLOC_NTH=2 ./m2d_fail` -> `out of memory` then `free(): double free detected in tcache 2` (core); pm2d_fail np=2 NTH=1,2 -> returned -3 with xadj=0x1 adjncy=0x1 left untouched. Source: parmetis_dgraph_dual.c:150,154 malloc() vs :168,170 memFree(); :158-161 SCOTCH_DEBUG_ALL return without freeing"
+where = "src/libscotchmetis/metis_graph_dual.c:112-118 (free (*xadj) without resetting it); src/libscotchmetis/parmetis_dgraph_dual.c:150-170"
+patched = "green"
+to_fix = "upstream still leaves the freed *xadj in the caller's variable, frees malloc()ed arrays with memFree() and leaks on the debug return in ParMETIS_V3_Mesh2Dual; series 0003"
+notes = "The double free was run; the memFree/malloc mismatch and the SCOTCH_DEBUG_ALL leak are source-read only, as in the record (method partly-run). With NTH=1 pristine already leaves adjncy=0x1 but xadj=NULL, so only NTH=2 crashes. Patched (non-sanitized rebuild of $INFRA/patched, removed afterwards): xadj=(nil) adjncy=(nil), no abort, for both programs."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

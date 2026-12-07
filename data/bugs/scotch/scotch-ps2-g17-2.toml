@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G17-2"
 to = "scotch-api-24"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g17-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 p_l.tex:3881-3913: both the C and the Fortran synopsis of SCOTCH_dmeshBuildAdm list 13 graph arguments (vertlocnbr, vertlocmax, vertloctab, ..., edloloctab); library_dmesh_build_adm.c:75-82 takes 7 (meshptr, baseval, velmlocnbr, velmloctab, eelmlocnbr, eelmloctab, vnodglbnbr); audit COUNT 'wrapper has 8 visible parameters, manual lists 14'"
+where = "doc/src/ptscotch/p_l.tex:3881-3913"
+patched = "green"
+to_fix = "rewrite both synopses to the 7-argument mesh routine (our 0003)"
+notes = "Patched manual p_l.tex:3887-3904 shows the 7-argument C synopsis and the 8-argument Fortran one; audit finding gone."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

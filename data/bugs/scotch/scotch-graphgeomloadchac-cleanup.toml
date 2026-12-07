@@ -57,6 +57,22 @@ ref = "pyscotch-static-analysis-04-graph-core#F1 — Off-by-one heap write in Ch
 "7.0.17" = "present"
 "7.0.18" = "present"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-graphgeomloadchac-cleanup"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G14-graph-loaders"
+method = "ran"
+verdict = "present"
+evidence = "kit/GRA-08: $INFRA/asan/bin/gcv -ic over.chac /dev/null -> ASan heap-buffer-overflow WRITE in graphGeomLoadChac graph_io_chac.c:230 (0 bytes after an 8-byte region). Source :225 'if (edgenum > (grafptr->edgenbr + 1))' then :230 'edgetax[edgenum ++] = chavertnum'."
+where = "src/libscotch/graph_io_chac.c:225-230 (bound one too permissive; edlotax stored before the test at :220)"
+patched = "green"
+to_fix = "Tighten the test to edgenum >= edgenbr + 1 and do it before the edge-load store; series patch 0006 (patched: 'graphGeomLoadChac: bad input (5)')."
+notes = "Only the witnesses kit was run; the other listed kit path tests/irl/scotch/pins/graphGeomLoadChac.conf was not run. Fuzz sample c0005.chac hits the same line."
+
 [imported]
 
 [imported.hegel-c-findings]

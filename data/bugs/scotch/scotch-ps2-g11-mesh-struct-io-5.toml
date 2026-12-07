@@ -42,6 +42,26 @@ to = "scotch-ps2-g11-mesh-struct-io-8"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (mesh_io.c:266-266), different defects"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G11-mesh-struct-io/PS-SEP-1"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g11-mesh-struct-io-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan/bin/mcv kit/PS-SEP-1/m16_lbl.msh /dev/stdout -is -os: nodes labelled 0..3 in the file come out as '2 1 0', '3 2 0 1', '4 ...', '5 ...' and element lines list 2..5; mcv on small2_lbl.msh: output differs from input on every vertex line (diff 4,16c4,16)."
+where = "src/libscotch/mesh_io.c:221,266 (load) vs 383,392 (save)"
+patched = "green"
+to_fix = "Keep file labels unchanged in meshLoad; series patch G11 0011."
+notes = "Patched mcv on small2_lbl.msh gives output identical to the input."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

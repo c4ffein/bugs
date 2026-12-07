@@ -33,6 +33,22 @@ rel = "related"
 kind = "kit"
 path = "witnesses/scotch/G17-fortran-wrappers/PS2-G17-1"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g17-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "ran"
+verdict = "present"
+evidence = "kit/PS2-G17-1/grid.c, mpirun -np 2 on $INFRA/asan: 'dgraph_build_grid3d.c:387:13: runtime error: division by zero' on both ranks, then SIGFPE in _SCOTCHdgraphBuildGrid3D, rc=1 (same on asan64)"
+where = "src/libscotch/dgraph_build_grid3d.c:306-315 (checks under SCOTCH_DEBUG_DGRAPH1), :387 (division)"
+patched = "green"
+to_fix = "upstream must check incrval >= 1 (and the dimensions) in non-debug builds; the fix exists in our series (G19's patch), not in this group's patches"
+notes = "On $INFRA/patched: '(0): ERROR: dgraphBuildGrid3D: invalid parameters' and 'returned 1', no crash. The record's patch_files is empty although the series carries a fix."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

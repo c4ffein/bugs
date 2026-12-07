@@ -29,6 +29,22 @@ rel = "related"
 to = "scotch-bld-22"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g28-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G28-tools-docs-tests"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan/bin/gscat m4x4.grf out.grf (as in dgscat.1.txt:9 'gscat [options] [igfile] [ogfile]') -> \"gscat: ERROR: main: invalid number of parts '.../m4x4.grf'\"; gscat.c:72 usage is 'gscat <nparts> <input source file> ...'; p_p.tex:479 has a dgscat synopsis only."
+where = "man/man1/dgscat.1.txt:9; man/man1/dgscat.1:13; doc/src/ptscotch/p_p.tex:479-494; src/scotch/gscat.c:72,104-107"
+patched = "green"
+to_fix = "Document the mandatory nparts parameter of gscat in dgscat.1.txt/.1 and p_p.tex (patch 0009)."
+notes = "Doc-only fix: the command still fails on the patched tree by design; 'green' means the patched man page (dgscat.1.txt:9 'gscat [options] nparts [igfile] [ogfile]') and p_p.tex:534 now show nparts. The .1 page should be regenerated with txt2man upstream."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

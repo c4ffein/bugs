@@ -32,6 +32,22 @@ path = "witnesses/scotch/G13-kgraph-fm-df-bd/GRA-17"
 [residue]
 "7.0.18" = "FM edge-array growth failure: size now published after success, callers still ignore it"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-17"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G13-kgraph-fm-df-bd"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "Hooked copy of pristine kgraph_map_fm.c (GRA17_FAIL forces the memRealloc failure, small initial edxxsiz) linked into gra17: `gra17 30 16 \"$STRAT\"` -> 109 'cannot resize' errors then ASan heap-buffer-overflow in kgraphMapFm kgraph_map_fm.c:1222; `50 64` -> UBSan member access within misaligned address 0xffff... at :1668; `40 64` -> 47 errors and ret=0. Callers at :1122, :1493, :1630 discard the return of kgraphMapFmPartAdd/PartAdd2."
+where = "src/libscotch/kgraph_map_fm.c:1122, 1493, 1630 (ignored returns); resize itself fixed at 524-529"
+patched = "green"
+to_fix = "kgraphMapFm must test the return of kgraphMapFmPartAdd (:1122, :1493) and kgraphMapFmPartAdd2 (:1630) and return the error; series patch 0083 (group 0007)."
+notes = "Symptom differs from the transcript: on the recorded input (40x40 onto cmplt(64)) pristine now prints 47 errors and returns 0 with no ASan report (silent success after out-of-memory); the overflow shows at :1222 or :1668 on other sizes, not at :1606. Hook was interposed by linking the modified file into the harness, not by rebuilding libscotch. Patched FM returns 'cannot add vertex (1)' cleanly, but the run then aborts with a double-free in kgraphExit (kgraph.c:167) called from graphMapCompute2 (library_graph_map.c:305), block freed by memReallocGroup in kgraphMapRb (kgraph_map_rb.c:187); the kit README describes a mapTerm NULL deref there instead (PS2-G13-1, another group) -- that downstream error path is still broken on the patched tree."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

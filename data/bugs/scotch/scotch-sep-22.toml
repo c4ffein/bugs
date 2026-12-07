@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#SEP-22"
 kind = "kit"
 path = "witnesses/scotch/G10-mesh-separators/SEP-22"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-22"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "ran"
+verdict = "present"
+evidence = "Mesh part ran: pristine scan gives 18x 'meshInduceSepa: out of memory (2)' (second group fails, mesh_induce_sepa.c:205-207 returns with the first group allocated) with ASan invalid free downstream. Graph part by source read: vgraph_separate_fm.c:202 `vgraphSeparateGg (grafptr, &paradat);` result ignored, :587-590 `return (1)` on resize failure without freeing hashtab/tablptr; vmesh_separate_fm.c:354 `vmeshSeparateGg (...)` result ignored."
+where = "src/libscotch/vgraph_separate_fm.c:202, :587-590; mesh_induce_sepa.c:199-207, :327-331; vmesh_separate_fm.c:354"
+patched = "green"
+to_fix = "Free tables on the vgraphSeparateFm resize failure, test the Gg results, free the first group in meshInduceSepa; series patches 0005 + 0006."
+notes = "'green' covers the mesh part only (patched scan: no finding in meshInduceSepa). The vgraphSeparateFm resize leak needs a SCOTCH_DEBUG_VGRAPH2 object and was not re-run: source read only."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

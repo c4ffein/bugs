@@ -29,6 +29,30 @@ ref = "pyscotch-7.0.17-new#PS2-G09-5"
 to = "scotch-sep-14"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G09-bgraph-df-ga-fm/common"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G09-bgraph-df-ga-fm/ip/mk2.py"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g09-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "ran"
+verdict = "present"
+evidence = "Forced-schedule interposer of pristine bgraph_bipart_df.c on $INFRA/asan (NaN in thread 0 at first pass, 300 ms sleep in another thread between the barrier at :277 and the test at :280), mapgrid_asan 20 2 8 and 20 4 8 with the SEP-14 strategy: hang, timeout rc=124 (late thread reads abrtval=1 set at :360, frees and returns; others wait at the :388 barrier). Without the sleep: 'AddressSanitizer: stack-use-after-return ... df.c:457 in bgraphBipartDfLoop'."
+where = "src/libscotch/bgraph_bipart_df.c:277-284 and :388-394 (single shared abrtval, written at :211, :245, :360)"
+patched = "green"
+to_fix = "Upstream still uses one shared abort flag for allocation failure, debug error and overflow, read after barriers that do not order it against writers of the next phase; series patch G09/0009 fixes it."
+notes = "Same interposer built from $INFRA/patched source: rc=0, no report, no hang. The kit's untimed case C (INJ_CALL=1, 8 threads) did not hang in 3 tries here (rc=0); the race needs the forced delay to show reliably."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

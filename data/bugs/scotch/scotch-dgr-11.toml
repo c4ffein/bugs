@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DGR-11"
 kind = "kit"
 path = "witnesses/scotch/G19-dgraph-build-induce/DGR-11"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-11"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "ran"
+verdict = "present"
+evidence = "mpirun -np 2/3 kit/DGR-11/bin_asan/chk VARIANT 1 on $INFRA/asan: far -> build rc=0 check rc=0; hole -> 'AddressSanitizer: stack-buffer-overflow ... dgraph_check.c:467 in _SCOTCHdgraphCheck'; zero, neg -> check rc=0; negasym -> only 'arc load data do not match'."
+where = "src/libscotch/dgraph_check.c:467 (vendngbptr read for an arc end in a numbering hole); no range test on edge ends, no sign test on edge loads"
+patched = "green"
+to_fix = "dgraphCheck must reject out-of-range arc ends, ends in numbering holes and edge loads <= 0; series patch 0006 does it (patched: 'invalid edge array' / 'arc end in numbering hole' / 'invalid edge load', rc=1, ok variant still rc=0)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

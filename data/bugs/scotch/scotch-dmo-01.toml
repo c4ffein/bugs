@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DMO-01"
 kind = "kit"
 path = "witnesses/scotch/G24-hdgraph/DMO-01"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-01"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "fixed"
+evidence = "mpirun -np 3 and -np 5 kit/common/bin_asan/orderfi 4elt_w.grf '' check on $INFRA/asan: 'rank 0: ordering check rc=0', no sanitizer report; hdgraph_fold.c:362-364 sends veloloctax + fldvertidxtab[commnum] with fldcommdattab[commnum].vertnbr/procnum."
+where = "src/libscotch/hdgraph_fold.c:361-364 (fixed code)"
+patched = "not-run"
+notes = "Negative control (revert of 4ebcc6f) not rebuilt."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

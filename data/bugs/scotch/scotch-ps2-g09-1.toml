@@ -29,6 +29,26 @@ ref = "pyscotch-7.0.17-new#PS2-G09-1"
 to = "scotch-sep-04"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G09-bgraph-df-ga-fm/SEP-04"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g09-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "ran"
+verdict = "present"
+evidence = "sep04_asan 16 'r{sep=a{pass=5,pop=0}}' on $INFRA/asan: 'AddressSanitizer: heap-buffer-overflow ... #0 memcpy #1 bgraphBipartGaLoop bgraph_bipart_ga.c:170', block allocated at bgraph_bipart_ga.c:151."
+where = "src/libscotch/bgraph_bipart_ga.c:67 (DEMENBR gives 0), :143-151, :170"
+patched = "green"
+to_fix = "Upstream accepts pop<=0 and runs the GA with a zero-sized deme; series patch G09/0003 returns early."
+notes = "On $INFRA/patched: rc=0, no report."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

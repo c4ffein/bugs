@@ -1,6 +1,5 @@
 # bugs — one tracker for every bug we find
 
-TODO clean ?
 Plan, written 2026-11-06, revised the same day after review. **Phases 0
 and 1 are done** (2026-11-06): 27 sources, 942 items, 464 bugs, and
 `bun run conserve` passes with zero unaccounted items. See §5 for the status.

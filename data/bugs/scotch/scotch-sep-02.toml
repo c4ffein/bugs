@@ -38,6 +38,21 @@ ref = "pyscotch-static-analysis-09-meshes#3 velotax/vnlotax conflation: node loa
 kind = "kit"
 path = "witnesses/scotch/G10-mesh-separators/SEP-02"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-02"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "ran"
+verdict = "present"
+evidence = "kit/SEP-02/sep02_asan 30 1 and 30 3 -> 'AddressSanitizer: SEGV ... #0 _SCOTCHmeshInduceSepa mesh_induce_sepa.c:230 #1 _SCOTCHhmeshOrderNd hmesh_order_nd.c:213'; 30 2 and 30 0 -> order=0."
+where = "src/libscotch/mesh_induce_sepa.c:180-232 (velotax read with node indices), hmesh_order_hx.c:130,168"
+patched = "green"
+to_fix = "Upstream still reads node loads from the element load array; series patch 0002 fixes it (sep02_patched 30 1/3/2/0 all order=0)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -25,6 +25,17 @@ ref = "pyscotch-7.0.17-new#PS-DMO-1"
 to = "scotch-dmo-12"
 rel = "related"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G23-vdgraph-dorder"
+method = "source-read"
+verdict = "not-a-bug"
+evidence = "vdgraph_separate_zr.c:78 'if (grafptr->compglbsize[0] != grafptr->s.vertglbnbr) vdgraphZero (grafptr);' unchanged; the store now restores the local loads (vdgraph_store.c:155-157), which is what the record's reasoning relies on."
+where = "src/libscotch/vdgraph_separate_zr.c:78-79"
+patched = "no-patch"
+notes = "Not re-run under DEBUG_ALL (no such tree here)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

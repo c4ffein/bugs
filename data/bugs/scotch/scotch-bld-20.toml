@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-20"
 kind = "kit"
 path = "witnesses/scotch/G17-fortran-wrappers/BLD-20"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-20"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "ran"
+verdict = "present"
+evidence = "pristine test generated from v7.0.18 test_libmetis_dual_f.f90.in (dummysizes + sed) with 'epart(1) = baseval + nparts' inserted after the METIS_PartMeshDual call: exit 0 with libscotchmetisv3 and v5, on asan and asan64; template line 134 is the call, followed directly by 'end block' / deallocate"
+where = "src/check/test_libmetis_dual_f.f90.in:134-138"
+patched = "green"
+to_fix = "upstream test still never looks at objval, epart or npart; our 0002 adds the checks"
+notes = "The negative case the previous round skipped was run now: kit/BLD-20/corrupted.f90 on $INFRA/patched prints 'ERROR: main: invalid partition (1)', exit 1; patched.f90 exits 0. Pristine runs also print the unrelated UBSan line 'bgraph_bipart_ml.c:195:35: applying non-zero offset ... to null pointer' (another group's bug)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

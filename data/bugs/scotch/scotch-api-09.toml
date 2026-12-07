@@ -38,6 +38,20 @@ ref = "pyscotch-static-analysis-02-library-interface-par#F7 (medium-high) — Fo
 kind = "kit"
 path = "witnesses/scotch/G17-fortran-wrappers/API-09"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-09"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "ran"
+verdict = "fixed"
+evidence = "nm -D $INFRA/asan/lib/libptscotch.so: SCOTCHFDGRAPHSTAT, scotchfdgraphstat, _, __; kit/API-09/stat_f.f90 links with mpif90 and 'mpirun -np 2' prints 'dgraphstat: velosum= 16 degrmax= 4' (32- and 64-bit)"
+where = "src/libscotch/library_dgraph_stat_f.c:71"
+patched = "green"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

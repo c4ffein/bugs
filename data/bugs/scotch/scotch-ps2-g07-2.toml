@@ -29,6 +29,18 @@ ref = "pyscotch-7.0.17-new#PS2-G07-2"
 to = "scotch-ps-sep-6"
 rel = "related"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G07-common-misc"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 src/libscotch/bgraph_bipart_ga.c:177-178: 'randval = contextIntRandVal2 (grafptr->contptr);' then 'randnbr = MIN (sizeof (UINT), partnum);' and the loop consumes one bit per slice: 4 (or 8) bits used per draw, bytes taken for bits."
+where = "src/libscotch/bgraph_bipart_ga.c:174-182"
+patched = "no-patch"
+to_fix = "Use sizeof (UINT) << 3 slices (or UINT64 and 64 slices); harmless waste of random draws, no wrong result."
+notes = "Not run: no observable failure."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

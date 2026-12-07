@@ -29,6 +29,26 @@ ref = "pyscotch-7.0.17-new#PS2-G24-3"
 to = "scotch-dmo-06"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G24-hdgraph/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g24-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/onef.sh <lib> orderfi 3 (fishim2.so malloc-failure shim, np 3, m16x16.grf) on $INFRA/plain mode all: FI_RANK=0 FI_FUNC=dorderNew FI_NTH=1 -> OrderCompute rc=1 on all 3 ranks, 'perm rc=0' on all 3, then SCOTCH_dgraphOrderSave never returns (HANG, 124). dorder_io.c:171-180: root broadcasts the missing index and MPI_Recv's from MPI_ANY_SOURCE with no check that someone holds the fragment."
+where = "src/libscotch/dorder_io.c:156-183"
+patched = "still-red"
+to_fix = "dorderSave (and dorderPerm, which silently returns 0) should detect an incomplete ordering instead of waiting for a fragment nobody holds; no patch in our series."
+notes = "Now observable on pristine too (via the agreed dorderNew failure that upstream da4af29e made clean); same hang on the patched tree with hdgraphOrderSi2#0."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -23,6 +23,18 @@ date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-01-library-interface-seq#11 0/1/2 return contract violated on error paths of coarsening/coloring w"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-b"
+method = "source-read"
+verdict = "present"
+evidence = "library_graph_coarsen.c:99-100, :137-138, :171-172: 'cannot initialize context' then return (1), while the header comment (:79-83) and the manual (s_l.tex:3075-3078) say 1 = not coarsened, 2 = error. library_graph_color.c:~96-97: same context failure returns 1 under a header comment (:70-73) promising 2 on error."
+where = "src/libscotch/library_graph_coarsen.c:100,138,172; src/libscotch/library_graph_color.c context-failure return and header comment :68-74"
+patched = "not-run"
+to_fix = "Return 2 on context-initialisation failure in SCOTCH_graphCoarsen/CoarsenMatch/CoarsenBuild; fix SCOTCH_graphColor's return contract (its comment is a copy of the coarsening one)."
+notes = "Bundle, quick look only; the parts are the separate records scotch-api-23 and scotch-graphcolor-return-codes. Not run: a context-initialisation failure cannot be provoked cheaply."
+
 [imported]
 
 [imported.pyscotch-static-analysis-01-library-interface-seq]

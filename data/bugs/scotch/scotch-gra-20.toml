@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#GRA-20"
 kind = "kit"
 path = "witnesses/scotch/G13-kgraph-fm-df-bd/GRA-20"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-20"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G13-kgraph-fm-df-bd"
+method = "ran"
+verdict = "present"
+evidence = "kit gra20 on $INFRA/asan: 'ret=0 changed=228 domnnbr=8 maxpart=6' (2 -> 8 parts accepted); on $INFRA/patched: 'ERROR: kgraphMapBd: change in band graph number of parts not supported' ret=1 domnnbr=2. Source kgraph_map_bd.c:181 `orggrafptr->m.domnnbr = bndgrafdat.m.domnnbr;` then :191 `if (bndgrafdat.m.domnnbr != orggrafptr->m.domnnbr)`."
+where = "src/libscotch/kgraph_map_bd.c:181,191; leak path 269-272"
+patched = "green"
+to_fix = "Compare against the entry-time domnnbr before overwriting orggrafptr->m.domnnbr; also free bndvnumtax and exit bndgrafdat on the 'out of memory (2)' return at :269-272; series patch 0079 (group 0003)."
+notes = "The :269-272 leak was checked by source read only (returns right after errorPrint, no free), not injected."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

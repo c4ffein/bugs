@@ -38,6 +38,21 @@ ref = "pyscotch-static-analysis-02-library-interface-par#F4 (low-medium) — mis
 kind = "kit"
 path = "witnesses/scotch/G21-dgraph-band-coarsen/API-15"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-15"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G21-dgraph-band-coarsen"
+method = "ran"
+verdict = "fixed"
+evidence = "g21fi coarsen on pristine asan and asan64, np=2, no shim: 'ring 0 8 1 2 0.8 1' rc=0, 'path 0 8 1 2 0.51 1 1' (ratio not met) rc=1, 'path 0 8 1 1000 0.8 1' rc=1, folddup rc=0; 0 'runtime error'/AddressSanitizer lines, no crash. library_dgraph_coarsen.c:163 now has `if (multlocptr != NULL) { memCpy ...; memFree ... }`."
+where = "src/libscotch/library_dgraph_coarsen.c:163-166 (guard added)"
+patched = "green"
+notes = "SCOTCH_DEBUG_LIBRARY2 size check (l.156-161) not exercised: no debug build made."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

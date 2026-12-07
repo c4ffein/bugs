@@ -32,6 +32,22 @@ path = "witnesses/scotch/G03-arch-mesh-deco-misc/COR-20"
 [residue]
 "7.0.18" = "dummysizes defaults fixed; line test and debug block still broken"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-20"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G03-arch-mesh-deco-misc"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/COR-20/run18.sh with $INFRA/asan/src/libscotch/dummysizes: no argument rc=0 (NULL deref gone); 2046-char line -> 'dummysizes: ERROR: line too long' rc=1 (wrong); gcc -DSCOTCH_DEBUG_MAIN1 dummysizes.c -> 'dummysizes.c:410:23: error: File has no member named name'."
+where = "src/libscotch/dummysizes.c:367-368 (tests chartab[CHARMAX - 1]), :408-415 (debug block uses .name/.pntr)"
+patched = "green"
+to_fix = "Line-length test must look at the last character actually read (chartab[strlen-1]), and the SCOTCH_DEBUG_MAIN1 block must use nameptr/fileptr; series patch 0004."
+notes = "The kit's run/ directory lacks the input file 'h' the script expects (cp lib.h h) ; without it the patched tree fails the one-char case with 'cannot open file (0)'. Patched: 2046-char line accepted, debug block compiles."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

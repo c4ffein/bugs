@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-09"
 kind = "kit"
 path = "witnesses/scotch/G30-cmake-tests-make-ci/BLD-09"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-09"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "source-read"
+verdict = "present"
+evidence = "src/libscotch/CMakeLists.txt:74-78: scotchf.h command reads ${CMAKE_CURRENT_SOURCE_DIR}/library_f.h but has 'DEPENDS library.h'; :95-99: ptscotchf.h reads library_pt_f.h but has 'DEPENDS library.h'."
+where = "src/libscotch/CMakeLists.txt:77 and :98"
+patched = "not-run"
+to_fix = "Make the two commands depend on library_f.h / library_pt_f.h (patch 0005)."
+notes = "Record method is 'ran' (touch + make in a CMake build tree); no cmake binary on this machine, so only the source was read. Patched tree has 'DEPENDS library_f.h' and 'DEPENDS library_pt_f.h'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

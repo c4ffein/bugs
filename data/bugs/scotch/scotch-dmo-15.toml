@@ -32,6 +32,22 @@ path = "witnesses/scotch/G23-vdgraph-dorder/DMO-15"
 [residue]
 "7.0.18" = "dmapSave count test now a range test; fragments without part array still dereferenced"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-15"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G23-vdgraph-dorder"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/DMO-15/run.sh $INFRA/asan/lib asan $INFRA/asan/bin: dmaptest x -> 'dmapSave: invalid mapping (1)' rc=1 on 3 ranks (fixed part); dmaptest n -> 'dmapping_io.c:196:19: runtime error: load of null pointer of type Anum' + 'AddressSanitizer: SEGV dmapping_io.c:196 in _SCOTCHdmapSave'."
+where = "src/libscotch/dmapping_io.c:196 (fragptr->parttab dereferenced unchecked); :123 is the fixed range test"
+patched = "green"
+to_fix = "dmapSave still dereferences a fragment whose parttab is NULL; series patch 0004 rejects it ('invalid mapping (2)' on all ranks, no hang), and 0006 removes the producer of such fragments."
+notes = "Output in out-dmo15-asan.txt / out-dmo15-patched.txt. dgpart 4 4elt.grf -m'r{sep=q{strat=f}}' does not crash on pristine (rc=0, 15607 lines, parts 0 1 2 3); on patched it gave parts 0 1 2 only (one run)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

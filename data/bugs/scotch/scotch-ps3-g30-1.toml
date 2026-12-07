@@ -25,6 +25,22 @@ ref = "pyscotch-7.0.18-new#PS3-G30-1"
 to = "scotch-ps2-g27-6"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g30-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "ran"
+verdict = "present"
+evidence = "src/check/Makefile:718 'gmap data/bump.grf $(SCOTCHTGTDIR)/h3.tgt $(TMPDIR)/bump_sdm2d.map', :719 'gmap data/bump.grf data/sub_dist_mesh2d.tgt $(TMPDIR)/bump_h3.map'; 'make TMPDIR=... check_prog_gmap' in a copy of $INFRA/asan runs exactly these: h3.tgt run ('M Processors 8/8') writes bump_sdm2d.map, sub_dist_mesh2d run ('M Processors 5/5') writes bump_h3.map. CMakeLists.txt:580,582 have the names the right way round."
+where = "src/check/Makefile:718-719"
+patched = "green"
+to_fix = "Swap the two output map names in the Makefile (patch 0015). Cosmetic: no later check step reads these two files (only these two lines mention them)."
+notes = "Patched src/check/Makefile check_prog_gmap writes bump_h3.map for h3.tgt and bump_sdm2d.map for sub_dist_mesh2d.tgt (source checked; pristine recipe run)."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

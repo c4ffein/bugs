@@ -37,6 +37,22 @@ rel = "related"
 to = "scotch-bld-14"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g30-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "ran"
+verdict = "present"
+evidence = "Copy of $INFRA/asan (libscotch.so: 1355 dynamic symbols): 'touch src/libscotch/graph.c; make -j2 -C src scotch' -> 'gcc -shared -fsanitize=address,undefined -o libscotch.so graph.o', rc=2, 15 'undefined reference' lines, libscotch.so left with 3 symbols."
+where = "src/libscotch/Makefile:3575,3579,3583,3587,3591,3595 and src/esmumps/Makefile:206 ($(AR) $(ARFLAGS) $(@) $(?))"
+patched = "green"
+to_fix = "Library link rules still pass only the newer prerequisites ($(?)), which breaks any incremental build with a shared-library Makefile.inc; patch 0001 links all objects."
+notes = "Copy of $INFRA/patched, same procedure: all objects on the link line, rc=0, 1403 symbols before and after. Undefined-reference count here is 15 (record says 10)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

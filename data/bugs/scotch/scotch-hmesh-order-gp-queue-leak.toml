@@ -7,7 +7,26 @@ where = "src/libscotch/hmesh_order_gp.c:187-191 (7.0.11): hmeshOrderGp()"
 kind = "leak"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "suspected"
 source = []
+
+[presence]
+"7.0.18" = "present"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-hmesh-order-gp-queue-leak"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "source-read"
+verdict = "present"
+evidence = "hmesh_order_gp.c:186-191: under SCOTCH_DEBUG_ORDER2, 'errorPrint (\"hmeshOrderGp: invalid permutation index\"); return (1);' without memFree (queue.qtab) (allocated by memAllocGroup at :97), while the twin check at :232-237 does 'memFree (queue.qtab)' before returning."
+where = "src/libscotch/hmesh_order_gp.c:186-191"
+patched = "no-patch"
+to_fix = "Add memFree (queue.qtab) before the return at :190."
+notes = "Debug-build-only (SCOTCH_DEBUG_ORDER2) and only on an internal-error path; not run. Lines unchanged since 7.0.11."
 
 [imported]

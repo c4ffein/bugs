@@ -38,6 +38,21 @@ ref = "pyscotch-static-analysis-09-meshes#10 Harwell-Boeing loader: unvalidated 
 kind = "kit"
 path = "witnesses/scotch/G11-mesh-struct-io/SEP-08"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-08"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "kit hbload on $INFRA/asan: hb_ok.mtx -> 'ERROR: meshCheck: invalid element vertex load sum' load=0 check=1; hb_badvar.mtx -> ASan heap-buffer-overflow mesh_io_habo.c:242; hb_badptr2.mtx -> ASan SEGV mesh_io_habo.c:282. Range checks at mesh_io_habo.c:203,235,256,272,297 are all under SCOTCH_DEBUG_MESH2; velosum never set."
+where = "src/libscotch/mesh_io_habo.c:200-302"
+patched = "green"
+to_fix = "Validate ELTPTR/VARIND unconditionally and set velosum; series patch G11 0007."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

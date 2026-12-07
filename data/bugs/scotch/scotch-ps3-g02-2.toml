@@ -38,6 +38,26 @@ to = "scotch-ps3-g02-3"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (library_arch.c:581-581), different defects"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G02-arch-tleaf-hcub-build/run18.sh"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g02-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "present"
+evidence = "run18.sh $INFRA/asan: 'tleaf 2 100000 1 50000 1' -> UBSan 'signed integer overflow: 100000 * 50000 cannot be represented in type int' and load ret=0 size=705032704; archbuild 7 (SCOTCH_archTleaf 65536x65536) -> 'library_arch.c:581:18: runtime error: signed integer overflow: 65536 * 65536'."
+where = "src/libscotch/arch_tleaf.c:141; src/libscotch/library_arch.c:581"
+patched = "green"
+to_fix = "Test 'archsiz > ANUMMAX / size' before multiplying (series 0003); the mesh/torus copies of the idiom belong to G03."
+notes = "Patched: both files rejected with 'invalid architecture size', archbuild 7 r=1, no UBSan line. The mesh/torus half (3df345a8) was not re-run here."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

@@ -41,6 +41,22 @@ rel = "related"
 to = "scotch-ps2-g12-3"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g08-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G06-threads-context"
+method = "ran"
+verdict = "present"
+evidence = "SCOTCH_DETERMINISTIC=1 SCOTCH_PTHREAD_NUMBER=1/2/4 $INFRA/asan/bin/gord bump.grf: md5 8c8642db / dd411b18 / 4cec60c2 (3532 and 6186 differing lines vs 1 thread; 2 threads twice: same); gpart 8 bump.grf: 60c6abf5 / 60c6abf5 / e81b3db0."
+where = "src/libscotch/hgraph_order_nd.c:305, hmesh_order_nd.c:261, kgraph_map_rb_part.c:316, wgraph_part_rb.c:377 (contextThreadLaunchSplit regardless of the deterministic option)"
+patched = "green"
+to_fix = "With the deterministic option set, results still depend on the thread number because nested dissection and recursive bipartitioning split the context; the series fixes it (on $INFRA/patched gord 8c8642db and gpart 60c6abf5 for 1, 2 and 4 threads)."
+notes = "Old kit transcript reports gpart 1v2 = 0 as well; same here. mord was not re-run."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

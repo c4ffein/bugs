@@ -33,6 +33,22 @@ rel = "related"
 to = "scotch-gra-10"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g11-mesh-struct-io-8"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G11-mesh-struct-io"
+method = "ran"
+verdict = "present"
+evidence = "On $INFRA/asan: mord bad_edge_hi.msh -> ASan heap-buffer-overflow in hallOrderHdR2Halmd hall_order_hd.c:710; mord bad_edge_neg.msh -> heap-buffer-overflow hall_order_hd.c:672; gmk_msh bad_edge_huge.msh -> 'mesh_io.c:266:45: signed integer overflow: 6 + 2147483647'."
+where = "src/libscotch/mesh_io.c:200-270"
+patched = "green"
+to_fix = "Validate labels, degrees and edge ends in meshLoad; series patch G11 0010."
+notes = "Patched: 'meshLoad: invalid arc end number' / 'bad input (7)' / 'bad input (5)'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

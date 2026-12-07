@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DGR-05"
 kind = "kit"
 path = "witnesses/scotch/G19-dgraph-build-induce/DGR-05"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-05"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/common/scan.sh $INFRA/plain/lib DGR-05/bin_plain/buildfi 4 3 0 0 -- 0 4 -> exit=0, '(3): ERROR: dgraphBuild2: out of memory', r0..r3 build rc=1 (no hang); same for (np4,rank2,base1), (np3,rank2,base1) and on $INFRA/asan."
+where = "src/libscotch/dgraph_build.c:185-216 (dgraphBuild2 error flag)"
+patched = "green"
+notes = "Fault injection (LD_PRELOAD fishim.so) works on the ASan trees too with verify_asan_link_order=0; plain tree used as the non-sanitized pristine."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

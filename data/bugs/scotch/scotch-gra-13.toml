@@ -28,6 +28,22 @@ ref = "pyscotch-7.0.17-review#GRA-13"
 [residue]
 "7.0.18" = "mdeg declared double over a Gnum: fixed in hgraph, still wrong in hdgraph and hmesh"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-13"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G05-strategy-tables-api"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "Sequential fixed: hgraph_order_st.c:231 is STRATPARAMINT and `./order '/(mdeg>3)?s;'` runs clean under UBSan. Twins: hdgraph_order_st.c:131 and hmesh_order_st.c:207 still '{ STRATNODECOND, STRATPARAMDOUBLE, \"mdeg\",' over Gnum fields. Run with distinguishable branches (max degree 8 for bump.grf per gtst, 6 for small2.msh per mtst): pristine `mord -o'/(mdeg>3)?s:g;'` output md5 equals that of 'g' (5e1a4680), not 's' (9ae058d5); pristine `dgord -np 3 -o'/(mdeg>3)?s:q{strat=g};'` equals 'q{strat=g}' (3ace455b), not 's' (a8d7b270); same on asan64. So the condition evaluates false."
+where = "src/libscotch/hdgraph_order_st.c:131-134; src/libscotch/hmesh_order_st.c:207-210"
+patched = "green"
+to_fix = "Declare mdeg STRATPARAMINT in the hdgraph and hmesh ordering tables as upstream did for hgraph; series patch G05 0001."
+notes = "No UBSan 'misaligned double' report appeared in the dgord/mord runs on pristine; the visible symptom is only the wrong branch. On patched, mdeg>3 gives the 's' output and mdeg>100 the else output for both tools. The record's own repro ('/(mdeg>3)?s;' hanging dgord / crashing mord) goes through the GRA-06 twin; the two-branch form isolates GRA-13."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-01"
 kind = "kit"
 path = "witnesses/scotch/G29-cmake-sources-config/BLD-01"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-01"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G29-cmake-sources-config"
+method = "ran"
+verdict = "present"
+evidence = "sh kit/BLD-01/check_sources.sh $INFRA/v7.0.18/src -> rc=1: '< hgraph_dump.c, library_context_mesh.c, library_context_mesh_f.c, library_graph_induce_f.c, library_memory_f.c' (Makefile only), '> common_error.c', '> symbol_fax.c' (CMake only); grep of each of the 5 files in src/libscotch/CMakeLists.txt -> 0 hits, all 5 exist."
+where = "src/libscotch/CMakeLists.txt (SCOTCH_C_SOURCES list, common_error.c at :206); src/esmumps/CMakeLists.txt:79"
+patched = "green"
+to_fix = "Upstream CMake lists still omit the 5 libscotch sources (6 public/Fortran symbols missing from a CMake-built libscotch) and still compile common_error.c and symbol_fax.c; series 0001-0005 fix it."
+notes = "No cmake/ninja binary on this machine (kit used a uv-cached cmake 4.4.4 that is gone; no network), so the CMake configure/build part of the kit was not run. The text check is what ran (same script on $INFRA/patched/src: no output, rc=0); nm of a CMake-built libscotch.so not redone; Makefile-built $INFRA/plain/lib/libscotch.so has all 6 symbols."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

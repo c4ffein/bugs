@@ -37,6 +37,22 @@ rel = "related"
 to = "scotch-gra-23"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g12-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G12-overlap-kgraph-rb"
+method = "ran"
+verdict = "present"
+evidence = "asan: gra21 100 c|h -> 'kgraphMapRbBgraph: invalid fixed part array', 'cannot create bipartition graph', then 'kgraphMapRbVfloMerge: invalid part array' / 'kgraphMapRb: cannot merge fixed vertex domains': Merge still runs after the recursion failed and leaks 136 bytes (kgraph_map_rb.c:417 <- :176). kgraph_map_rb.c:170 stores o and :172-205 run whatever its value."
+where = "src/libscotch/kgraph_map_rb.c:170-205"
+patched = "green"
+to_fix = "Return right after a failed recursive bipartitioning, before merge, frontier and cost computations (series patch G12 0005)."
+notes = "The kit README's UBSan symptom (arch_hcub.c shift, kgraph_cost.c overflow) is the 7.0.17 one; on 7.0.18 this input stops in Merge first, so no UBSan report appears. Patched prints 'kgraphMapRb: cannot compute recursive bipartitioning' and has no Scotch leak."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

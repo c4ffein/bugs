@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-06-bipartitioning#F5 — bgraphZero contradicts 
 kind = "kit"
 path = "witnesses/scotch/G09-bgraph-df-ga-fm/SEP-10"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-10"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "ran"
+verdict = "present"
+evidence = "bgraph_bipart_zr.c rebuilt with -DSCOTCH_DEBUG_BGRAPH2 as an interposer on $INFRA/asan, fixgrid_asan 'r{sep=g{pass=3}z}' 12 2 (also 'h{pass=3}z' and 'm{vert=20,low=z,asc=f{move=80}}'): 'ERROR: bgraphCheck: invalid part load / bgraphBipartZr: inconsistent graph data'. Code: bgraph.c:246 'compload0 = grafptr->s.velosum + grafptr->vfixload[0];' vs bgraph_check.c:182 '(grafptr->s.velosum - cpl1sum) != grafptr->compload0'."
+where = "src/libscotch/bgraph.c:246-249 (bgraphZero)"
+patched = "green"
+to_fix = "Upstream bgraphZero still adds the fixed load of part 0 to compload0; series patch G09/0005 fixes it."
+notes = "Without the debug check the run returns rc=0 (wrong loads silently carried). Extra symptom seen on pristine after the error: 'AddressSanitizer: SEGV ... _SCOTCHkgraphCost kgraph_cost.c:115 <- _SCOTCHkgraphMapRb kgraph_map_rb.c:189' (kgraphMapRb goes on after a failed bipartition); that is a separate error-path defect outside this record, absent on $INFRA/patched, which prints 'kgraphMapRb: cannot compute recursive bipartitioning' in other runs."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

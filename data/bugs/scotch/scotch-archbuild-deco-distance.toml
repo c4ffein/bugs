@@ -8,7 +8,7 @@ kind = "wrong-result"
 confidence = "high"
 reach = "live"
 disclosure = "public"
-state = "suspected"
+state = "confirmed"
 writeup = "data/submissions/scotch-archbuild-pairing-fix/v1/analysis.md"
 
 [[source]]
@@ -24,6 +24,29 @@ ref = "hegel-c-findings#scotch-archbuild-deco-distance"
 to = "scotch-archbuild-deco2-retval"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: same function (arch_deco_build.c:archdecoarchbuild), different defects"
+
+[presence]
+"7.0.18" = "present"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-hegel/deco.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-archbuild-deco-distance"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-hegel"
+method = "ran"
+verdict = "present"
+evidence = "bin-asan/deco tri 0 (triangle a-b load 10, a-c 1, c-b 1; SCOTCH_archBuild0 + SCOTCH_archSave): distance between the terminals labelled 0 and 1 (domains 2 and 6) is saved as 10, shortest path is 2. Code: arch_deco_build.c:336-341 fixes distval at first queueing in a FIFO."
+where = "src/libscotch/arch_deco_build.c:323-345"
+patched = "no-patch"
+to_fix = "Replace the FIFO search with Dijkstra (or a label-correcting relaxation) when the target graph has edge loads; nothing upstream or in our series addresses it ($INFRA/patched gives the same 10)."
+notes = "Record state 'suspected' (read only, on 7.0.17) can be raised: now observed by a run on 7.0.18. Reproducer: deco.c in the group directory."
 
 [imported]
 

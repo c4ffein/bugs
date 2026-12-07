@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DGR-14"
 kind = "kit"
 path = "witnesses/scotch/G18-dgraph-fold-redist/DGR-14"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-14"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G18-dgraph-fold-redist"
+method = "ran"
+verdict = "fixed"
+evidence = "v7.0.18 dgraph_redist.c:455 and :464 use 'ABS ((dstedloloctax + dstedgelocnum) - (drcvdattab + drcvdatidx))' (common.h:197 '#define ABS(x) MAX ((x), -(x))'). Compiled with 64-bit flags, -DSCOTCH_DEBUG_DGRAPH2 -Wall -Wextra -Wabsolute-value: 0 absolute-value warnings for 7.0.18, 2 for kit/DGR-14/dgraph_redist_7016.c compiled the same way."
+where = "src/libscotch/dgraph_redist.c:455,464"
+patched = "no-patch"
+notes = "Compile check only: the debug-only overlap test itself was not executed."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

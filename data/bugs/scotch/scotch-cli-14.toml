@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#CLI-14"
 kind = "kit"
 path = "witnesses/scotch/G27-seq-tools/CLI-14"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-14"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "ran"
+verdict = "present"
+evidence = "kit/run_all.sh $INFRA/asan (also asan64, patched): gcv -is -oZ g44.grf -> rc=0 no error; mcv -is -oZ m33.msh -> rc=0 no error. gcv.c:187 tests C_inpFormatTab[j].code after looping on C_outFormatTab."
+where = "src/scotch/gcv.c:180-187; src/scotch/mcv.c (same copy-paste)"
+patched = "green"
+to_fix = "test the output format table in the -o branch of gcv and mcv (series 0007)"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

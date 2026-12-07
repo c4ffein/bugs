@@ -34,6 +34,21 @@ to = "scotch-api-12"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (library_dgraph_gather.c:83-98), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-04"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G18-dgraph-fold-redist"
+method = "ran"
+verdict = "fixed"
+evidence = "mpirun -np 2 and -np 3 kit/common/bin_asan/gatherfi alias 1 5 on $INFRA/asan/lib (and on plain): all ranks 'gather rc=0', rank 0 'centralized check=0 vertnbr=10 edgenbr=20' (np=3: 15/30), exit 0, no ASan report."
+where = "src/libscotch/library_dgraph_gather.c:87-97 (cgrfptr aliasing dgrfptr or its context object is treated as 'no centralized graph')"
+patched = "not-run"
+notes = "Only the fixed behaviour was re-run; the 7.0.16 wrapper overlay (libgather7016.so) that shows the old crash was not rebuilt."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -29,6 +29,20 @@ ref = "pyscotch-7.0.17-review#API-13"
 kind = "kit"
 path = "witnesses/scotch/G17-fortran-wrappers/API-13"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-13"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/API-01/fort.c mode 2 on $INFRA/asan64: 'sizeof(SCOTCH_Num)=8, after ARCHSIZE buf=0x11170' (sentinel fully overwritten); on 32-bit asan buf=0x5a5a5a5a00011170, the expected 4-byte store"
+where = "src/libscotch/library_arch_f.c:220"
+patched = "green"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

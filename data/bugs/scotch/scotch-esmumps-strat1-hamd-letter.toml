@@ -8,7 +8,7 @@ kind = "wrong-result"
 severity = "medium"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "confirmed"
 notes = "High confidence, verified by source reading (hgraph_order_st.c:135 registers HAMD as 'd'); one-character fix 'h' -> 'd'. Latent inside Scotch, hit by MUMPS requesting HAMD."
 
 [[source]]
@@ -16,12 +16,33 @@ ref = "pyscotch-static-analysis-12-ecosystem-tests#F5 — esmumps_strat1 emits a
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-12-ecosystem-tests#F5 — esmumps_strat1 emits an invalid ordering strategy for HAMD (high con"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-leads-a/t/seq.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-esmumps-strat1-hamd-letter"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-a"
+method = "ran"
+verdict = "present"
+evidence = "t/seq strat 0 ($INFRA/asan, libesmumps): esmumps_strat1 (..., leorval = 0, ...) output passed to SCOTCH_stratGraphOrder -> 'stratParserParse: invalid method name \"h\", line 1, column 243, at \"h{cmin=0,cmax=100000,frat=0.080000},ose=s}...', returns 1; leorval = 1 ('f') parses and returns 0. hgraph_order_st.c:135 registers HAMD as \"d\"."
+where = "src/esmumps/library_esmumps_strats.c:104 (used at :126)"
+patched = "no-patch"
+to_fix = "hamxval = (leorval == 0) ? 'd' : 'f'"
+notes = "Any esmumps_strat1 caller asking for HAMD gets an unparsable strategy string."
 
 [imported]
 

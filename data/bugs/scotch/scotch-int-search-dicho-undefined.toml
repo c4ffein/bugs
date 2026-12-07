@@ -8,7 +8,7 @@ kind = "build"
 severity = "low"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "suspected"
 notes = "Dead declaration; would leak an unprefixed symbol if ever implemented."
 
 [[source]]
@@ -16,12 +16,29 @@ ref = "pyscotch-static-analysis-03-common-infra#6 intSearchDicho is declared but
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-03-common-infra#6 intSearchDicho is declared but defined nowhere — common.h:455"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-int-search-dicho-undefined"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-b"
+method = "source-read"
+verdict = "present"
+evidence = "`grep -rn intSearchDicho src/` in $INFRA/v7.0.18 gives one hit only: libscotch/common.h:457 `INT intSearchDicho (const INT * const, const INT, const INT, const INT);`; no definition, no caller, no module.h entry."
+where = "src/libscotch/common.h:457"
+patched = "not-run"
+to_fix = "Remove the dead prototype (or add the function and its module.h rename)."
+notes = "Line is 457 in 7.0.18, not 455. Harmless: nothing references the symbol, so nothing fails to link."
 
 [imported]
 

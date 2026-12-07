@@ -34,6 +34,16 @@ ref = "pyscotch-static-analysis-10-distributed-core#F8 — dmeshLoadAdm: invalid
 kind = "kit"
 path = "witnesses/scotch/G20-dgraph-io-dmesh/DGR-16"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G20-dgraph-io-dmesh"
+method = "ran"
+verdict = "not-a-bug"
+evidence = "kit dmload on $INFRA/asan: dgr16_badsum.adm np1 and dgr16_r%r.adm np2 -> 'dmeshLoadAdm: inconsistent distributed mesh headers', rc=1 on every rank, no ASan; 'bad input (2)' never reached. Source: the header check at dmesh_io_load.c:250-257 rejects mismatching sums before :327; and eelmloctax is based at :301 and freed as eelmloctax + baseval (:316, :372), so the path is also safe if reached."
+where = "src/libscotch/dmesh_io_load.c:250-257, 296-301, 327-330"
+patched = "green"
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

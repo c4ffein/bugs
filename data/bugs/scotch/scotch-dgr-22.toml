@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#DGR-22"
 kind = "kit"
 path = "witnesses/scotch/G18-dgraph-fold-redist/DGR-22"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-22"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G18-dgraph-fold-redist"
+method = "source-read"
+verdict = "present"
+evidence = "64-bit flags + -Wconversion on pristine sources: dgraph_fold.c 22, hdgraph_fold.c 18, dgraph_redist.c 4 'conversion from Gnum to int' warnings; dgraph_redist.c:295 'dsndcnttab[2 * procngbnum + 1] += (int) (srcvendloctax[...] - srcvertloctax[...])'; unchecked 'MPI_Waitall (commnbr, ...)' at dgraph_fold.c:453 and hdgraph_fold.c:442; no range test in the four files. kit/DGR-22/mpicount (Open MPI 5): count 2147483648 -> MPI_ERR_COUNT, 4294967300 -> int count 4 (silent truncation)."
+where = "src/libscotch/dgraph_fold.c (Isend/Irecv counts, :453), src/libscotch/hdgraph_fold.c (:442), src/libscotch/dgraph_redist.c:295 and int accumulators"
+patched = "not-run"
+to_fix = "Upstream still passes Gnum sizes to int MPI counts without a range check in fold and redist, and ignores the result of two MPI_Waitall calls. Series patches 0007 (range checks) and 0003 (Waitall checked)."
+notes = "The overflow itself cannot be run here (needs > 2^31 elements in one message); only the narrowing sites and the MPI boundary were observed. In $INFRA/patched the checks are present by reading (dgraph_fold_comm.c:166, dgraph_fold.c:391, hdgraph_fold.c:388, dgraph_redist.c:258,323; Waitall checked at dgraph_fold.c:385, hdgraph_fold.c:382); the -Wconversion counts stay 22/18/4 because the patch adds tests, not casts."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

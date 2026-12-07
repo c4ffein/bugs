@@ -33,6 +33,22 @@ rel = "related"
 to = "scotch-api-02"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g15-7"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 s_l.tex:5223 documents scotchfgraphorderload; grep GRAPHORDERLOAD in v7.0.18/src finds nothing and 'nm -D $INFRA/asan/lib/libscotch.so' has no scotchfgraphorderload symbol. But library_graph_order_f.c:110/145/181 do define GRAPHORDERSAVE, GRAPHORDERSAVEMAP, GRAPHORDERSAVETREE and nm shows scotchfgraphordersave*."
+where = "doc/src/scotch/s_l.tex:5223-5226; src/libscotch/library_graph_order_f.c (no GRAPHORDERLOAD)"
+patched = "not-run"
+to_fix = "Add the scotchfgraphorderload wrapper or drop it from the manual. $INFRA/patched has it (library_graph_order_f.c:122, series patch 0111-Add-the-Fortran-wrappers-of-documented-routines-that; symbol present in patched libscotch.so), although the record lists no patch."
+notes = "Record title and evidence are wrong for half of the claim: only scotchfgraphorderload is missing; scotchfgraphordersave, ...savemap and ...savetree exist in 7.0.18. The record should also point at series patch 0111."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

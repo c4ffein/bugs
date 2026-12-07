@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#SEP-13"
 kind = "kit"
 path = "witnesses/scotch/G08-bgraph-gg-gain/SEP-13"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-13"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G08-bgraph-gg-gain"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/tsan gpart 4 m16x16_b100000_v.grf, det=1, 4 threads, 2 runs: each reports the race on global _SCOTCHintranddat between intRandSpawn common_integer.c:288 (worker, from bgraph_bipart_gg.c:177) and intRandVal3 common_integer.c:435 (thread 0). $INFRA/asan det=1 default strategy, 12 fresh runs: thr=1 1 partition (1d497d7d), thr=2 3 distinct (7/4/1), thr=4 1 (9d2f3264)."
+where = "src/libscotch/bgraph_bipart_gg.c:177 (intRandSpawn in the worker, after thread 0 already draws at :196); common_integer.c:288 vs :435"
+patched = "green"
+to_fix = "upstream workers still spawn their random state from the shared generator while thread 0 is using it; series patches 0002 (spawn before the threads start) and 0003 (deterministic option) fix it"
+notes = "Patched = determinism only: $INFRA/patched det=1 gives 1d497d7d for thr=1,2,4 (12/12 each) and 44898414 with r{sep=h{pass=20}}; TSan was not run on a patched tree (none in $INFRA). With 'h' only, pristine thr=2 and thr=4 were stable over 12 runs (184be4b5, 82e36d44) but differ from thr=1."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

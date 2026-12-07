@@ -25,6 +25,25 @@ ref = "pyscotch-7.0.17-review#API-03"
 "7.0.17" = "fixed"
 "7.0.18" = "fixed"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G16-library-seq-api/API-16"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-03"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/API-16/remap_pristine 0 (built on $INFRA/asan): 'CommDilat= got: 1.000000 (7) ok', no part-array-modified complaint, no sanitizer report at base 0; source: library_graph_map_view.c:303-317 renumbers into pidxtax, parttax only read."
+where = "src/libscotch/library_graph_map_view.c:296-317 (fixed code)"
+patched = "no-patch"
+notes = "No kit of its own; checked with the API-16 program. Same program on $INFRA/patched also ok at bases 0 and 1. Base 1 on pristine aborts earlier on PS-API-1, so the base-1 half of this check is only observable on the patched tree."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

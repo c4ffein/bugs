@@ -33,6 +33,22 @@ rel = "related"
 to = "scotch-dgr-05"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g19-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 src/libscotch/dgraph_io_load.c:627-632 and :879-884: `o = dgraphBuild2 (...); grafptr->flagval |= DGRAPHFREETABS | DGRAPHVERTGROUP | DGRAPHEDGEGROUP; return (o);` and dgraph_build.c:185-216 returns 1 before dgraphBuild3 attaches vertloctax/edgeloctax, so the loader's arrays are not freed on that path."
+where = "src/libscotch/dgraph_io_load.c:627-632, 879-884"
+patched = "no-patch"
+to_fix = "On dgraphBuild2 failure with grafptr->vertloctax still NULL, free vertloctax/edgeloctax in the loader; no patch in our series ($INFRA/patched has the same four lines)."
+notes = "Not run: leak on an OOM-only path."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

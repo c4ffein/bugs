@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#COR-24"
 kind = "kit"
 path = "witnesses/scotch/G06-threads-context/COR-24"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-24"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G06-threads-context"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/COR-24/core under 'taskset -c 2-3' on $INFRA/asan: coretab {2 3 2 3} -> thread masks 2,3,2,3; {0 1 0 1} -> 2,3,2,3: explicit core numbers are now logical indices inside the process mask, threads no longer escape it."
+where = "src/libscotch/common_thread.c:915-938 (threadProcessCoreNum, the fix)"
+patched = "green"
+notes = "The fix introduced the -1 regression recorded separately as scotch-ps3-g06-1 ({-1 -1 -1 -1} -> all threads on CPU 0), still present."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

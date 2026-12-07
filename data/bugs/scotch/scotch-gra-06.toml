@@ -32,6 +32,22 @@ path = "witnesses/scotch/G05-strategy-tables-api/GRA-06"
 [residue]
 "7.0.18" = "Else-less false conditional ordering fixed for hgraph only; hdgraph and hmesh twins still unset"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-06"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G05-strategy-tables-api"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "Sequential fixed: kit/GRA-06 `./order '/(vert>1000)?s;'` on $INFRA/asan and asan64 -> 'ret=0 peri[0]=0 perm[0]=0 invalid=0', no ASan report (hgraph_order_st.c:296-297 now has the else -> hgraphOrderSi). Twins still broken: `mpirun -np 3 asan/bin/dgord bump.grf /dev/null -o'/(vert>100000)?s;'` -> timeout rc=124 (32 and 64 bit); `asan/bin/mord small2.msh /dev/null -o'/(vnod>100000)?s;'` -> ASan SEGV in orderPeri order.c:170 via SCOTCH_meshOrderComputeList library_mesh_order.c:283 (32 and 64 bit)."
+where = "src/libscotch/hdgraph_order_st.c:199-202; src/libscotch/hmesh_order_st.c:273-276 (no else-less default)"
+patched = "green"
+to_fix = "hdgraphOrderSt and hmeshOrderSt still leave the ordering unset when the condition is false and there is no else branch; upstream fixed hgraphOrderSt only. Series patch G05 0002 adds the two missing defaults."
+notes = "The dgord hang was observed only as a 60 s timeout; where the ranks are blocked was not looked at. Patched: all three commands rc=0."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

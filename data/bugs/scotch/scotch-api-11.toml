@@ -38,6 +38,21 @@ ref = "pyscotch-static-analysis-02-library-interface-par#F9 (low-medium) — DGR
 kind = "kit"
 path = "witnesses/scotch/G17-fortran-wrappers/API-11"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-11"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G17-fortran-wrappers"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/API-11/dmv2.c, mpirun -np 2 on $INFRA/asan and asan64: 'Fortran DGRAPHMAPSTAT ierr=0 (sentinel -77 = never written)'; library_dgraph_map_stat_f.c ends its argument list with 'int * const revaptr' and stores '*revaptr = SCOTCH_dgraphMapStat (...)'"
+where = "src/libscotch/library_dgraph_map_stat_f.c:85-96"
+patched = "green"
+notes = "Stray TAB still in the continuation line 'mapavgptr, mapdltptr,<TAB><TAB>' (cosmetic). Unrelated to this record: the same run prints 'CommDelta=2.000000' on pristine and 1.000000 on patched."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

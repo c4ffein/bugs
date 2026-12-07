@@ -27,6 +27,24 @@ date = "2026-07"
 date_is = "stated"
 ref = "hegel-c-findings#scotch-archbuild-double-base"
 
+[presence]
+"7.0.18" = "fixed"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-archbuild-double-base"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-hegel"
+method = "ran"
+verdict = "fixed"
+evidence = "bin-asan/deco path 1 4 and path 1 5 (base-1 path graphs, SCOTCH_archBuild0): no ASan report in archDecoArchBuild, terminals 1..4 land on their own domains and saved distances equal |i-j|. Code: arch_deco_build.c:306 'mapDomain (&mappdat, tgtvertnum)' with tgtvertnum based once (:303)."
+where = "src/libscotch/arch_deco_build.c:303-306"
+patched = "green"
+notes = "Record's 'where' says arch_build.c; the file is arch_deco_build.c. Side observation on pristine only, base-1 graphs: UBSan 'bgraph_bipart_ml.c:195:35 applying non-zero offset to null pointer' in bgraphBipartMlUncoarsen (not seen on $INFRA/patched); a different defect, not this record."
+
 [imported]
 
 [imported.hegel-c-findings]

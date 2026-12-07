@@ -26,6 +26,26 @@ ref = "pyscotch-7.0.18-new#PS3-G12-2"
 to = "scotch-ps3-g12-1"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G02-arch-tleaf-hcub-build/new"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g12-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "present"
+evidence = "ASAN_OPTIONS=detect_leaks=1 mapfixed_asan bump.grf 4 6 '' raw -> 'kgraphMapRbVfloMerge: invalid part array' and 'Direct leak of 264 byte(s) ... #1 _SCOTCHkgraphMapRbVfloMerge kgraph_map_rb.c:417 #2 _SCOTCHkgraphMapRb kgraph_map_rb.c:176'."
+where = "src/libscotch/kgraph_map_rb.c:417 (allocation), 461-472 (error returns without memFree (hashtab))"
+patched = "green"
+to_fix = "Free hashtab on the two error returns of kgraphMapRbVfloMerge (G12 patch 0004)."
+notes = "On the patched tree this input is now rejected earlier ('kgraphMapRbVfloBuild: invalid fixed part array'), so the kit no longer reaches the Merge error path there; the patched source has 'goto fail' / 'fail:' at kgraph_map_rb.c:484-502 and no 264-byte leak is reported. The same run also shows bgraphInit leaks (bgraph.c:119-120 via kgraphMapRbBgraph kgraph_map_rb.c:536) on the 'invalid fixed part array' path, which this record does not cover."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

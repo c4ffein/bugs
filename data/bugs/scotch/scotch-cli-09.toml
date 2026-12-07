@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-12-ecosystem-tests#F3 — ParMETIS_V3_NodeND ret
 kind = "kit"
 path = "witnesses/scotch/G26-metis-dual-esmumps/CLI-09"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-09"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G26-metis-dual-esmumps"
+method = "ran"
+verdict = "present"
+evidence = "kit CLI-09/pn_firstpass.c on $INFRA/asan: `mpirun -np 3 ./pn` -> ret=-4 on all ranks with full order range; `-np 2 ./pn null` and `-np 4 ./pn null` -> ret=-4; np 2 and 4 with sizes buffer -> ret=1"
+where = "src/libscotchmetis/parmetis_dgraph_order.c:122 (o = METIS_ERROR), :150-151 (results of SCOTCH_dgraphOrderCompute/Perm ignored), :209 (METIS_OK only set inside the sizes/power-of-two branch)"
+patched = "green"
+to_fix = "upstream still returns METIS_ERROR for valid orderings when np is not a power of two or sizes is NULL, and never tests the ordering calls' status; series 0005"
+notes = "The 'METIS_OK on a failed ordering' half is confirmed by source read only (lines 150-151), not fault-injected. Patched: ret=1 for np=2,3,4 with and without sizes."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

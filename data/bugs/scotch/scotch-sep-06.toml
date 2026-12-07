@@ -34,6 +34,21 @@ to = "scotch-sep-20"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (bgraph_bipart_gg.c:269-276), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-06"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G08-bgraph-gg-gain"
+method = "ran"
+verdict = "fixed"
+evidence = "v7.0.18 bgraph_bipart_gg.c:269-276 compares with thrdptr->cmloval / ABS(thrdptr->cpl0dlt) and records them. $INFRA/asan gpart -vm, det=1, 1 thread, m16x16_b100000_v.grf: 4 parts default CommCutSz (35); 2 parts r{sep=h{pass=20}} (17), the values the kit lists for the fixed code (reverted code: 47 / 24)."
+where = "src/libscotch/bgraph_bipart_gg.c:269-276 (fixed code)"
+patched = "no-patch"
+notes = "The revert build (build_no06) of the kit was not rebuilt; only the pristine side was re-run. The default-strategy run prints two UBSan 'applying non-zero offset to null pointer' lines (kgraph_map_ml.c:239, bgraph_bipart_ml.c:195), unrelated to this bug."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

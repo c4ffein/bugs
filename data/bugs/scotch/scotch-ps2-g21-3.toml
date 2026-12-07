@@ -25,6 +25,26 @@ ref = "pyscotch-7.0.17-new#PS2-G21-3"
 "7.0.17" = "present"
 "7.0.18" = "present"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G21-dgraph-band-coarsen/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g21-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G21-dgraph-band-coarsen"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh $INFRA/plain/lib bin_plain/g21fi (fishim.so fault injection on rank 1) 2 1 0 0 -- band path 0 8 2: nth=0 '(1): ERROR: contextValuesInit: out of memory' yet band rc=0 on both ranks, exit=0; same for grow and coarsen at nth=0. context.h:117 `contextOptionsInit (&c##_contdat),` sits in a comma expression whose value is contextCommit() only."
+where = "src/libscotch/context.h:113-118 (CONTEXTINIT)"
+patched = "still-red"
+to_fix = "Upstream untouched and our series has no patch for it (context.h is identical in $INFRA/patched): CONTEXTINIT must take the result of contextOptionsInit() into account."
+notes = "Record lists no patch (file belongs to G06); patched tree shows the same rc=0. Related, on both trees: a thread-context allocation failure in CONTEXTINIT (nth=1,2) makes one rank return 1 and the others hang."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

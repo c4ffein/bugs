@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-12"
 kind = "kit"
 path = "witnesses/scotch/G29-cmake-sources-config/BLD-12"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-12"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G29-cmake-sources-config"
+method = "source-read"
+verdict = "present"
+evidence = "src/libscotchmetis/CMakeLists.txt:56-59 add_custom_command(OUTPUT metis.h) and :84 lists metis.h as a source of both scotchmetisv3 and scotchmetisv5 (foreach version 3 5, :69) with no shared custom target or add_dependencies; same for esmumps.h in src/esmumps/CMakeLists.txt:58-61 used by esmumps (:93) and ptesmumps (:141)."
+where = "src/libscotchmetis/CMakeLists.txt:56-59,69-85; src/esmumps/CMakeLists.txt:58-61,91-93,141"
+patched = "not-run"
+to_fix = "metis.h (and esmumps.h) still have two owning targets, so parallel 'make' can run the generator twice on the same file; series 0007 adds metis_h/esmumps_h custom targets (seen in $INFRA/patched: libscotchmetis/CMakeLists.txt:68,109; esmumps/CMakeLists.txt:64,99,149)."
+notes = "No cmake/ninja binary on this machine (kit used a uv-cached cmake 4.4.4 that is gone; no network), so the CMake configure/build part of the kit was not run. The 10x 'make -j' race loop was not re-run; only the two-owner structure was confirmed. parmetis.h has a single owner in 7.0.18 (foreach version 3 only)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

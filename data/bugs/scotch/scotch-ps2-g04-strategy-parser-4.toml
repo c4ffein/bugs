@@ -25,6 +25,20 @@ ref = "pyscotch-7.0.17-new#PS2-G04-strategy-parser-4"
 "7.0.17" = "present"
 "7.0.18" = "fixed"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g04-strategy-parser-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G04-strategy-parser"
+method = "ran"
+verdict = "fixed"
+evidence = "bison 3.8.2 -p_SCOTCHyy and flex -P_SCOTCHyy on copies of pristine parser_yy.y/parser_ll.l, diffed against src/libscotch/last_resort/: parser_yy.c 0 lines, parser_ly.h 0 lines, parser_ll.c 24 and parser_lh.h 12 diff lines, all '#line' directives. last_resort/parser_yy.c:142 has '#define YY_NO_UNISTD_H /* Improve portability */'."
+where = "src/libscotch/last_resort/parser_yy.c:142"
+patched = "no-patch"
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

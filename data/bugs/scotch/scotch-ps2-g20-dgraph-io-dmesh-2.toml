@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G20-dgraph-io-dmesh-2"
 to = "scotch-ps-dgr-2"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g20-dgraph-io-dmesh-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G20-dgraph-io-dmesh"
+method = "ran"
+verdict = "present"
+evidence = "kit scan.sh $INFRA/plain/lib bin_plain/halofi np2 FI_RANK=1 lblring.grf: nth=3 -> '(1): ERROR: dgraphSave: out of memory', r1 save rc=1, rank 0 HANGS (exit 124 at 20 s). Source dgraph_io_save.c:96-99: local return before the collective dgraphHaloSync."
+where = "src/libscotch/dgraph_io_save.c:96-99"
+patched = "still-red"
+to_fix = "Agree on the vlblgsttax allocation result across the communicator before dgraphHaloSync (and on the dgraphGhst result just above); no patch in the series."
+notes = "Record location says :95-98; the memAlloc is at :96, message at :97."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

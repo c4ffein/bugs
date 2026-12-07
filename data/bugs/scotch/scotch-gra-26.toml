@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#GRA-26"
 kind = "kit"
 path = "witnesses/scotch/G09-bgraph-df-ga-fm/GRA-26"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-26"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "ran"
+verdict = "present"
+evidence = "Kit loop (gpart k=2,5,8, -Mr, gmap h3.tgt, gord, gpart -o on m16x16_b1.grf and bump_b1.grf) with $INFRA/asan/bin: 8 x 'bgraph_bipart_ml.c:195:35: runtime error: applying non-zero offset 18446744073709551608 to null pointer' and 8 x 'kgraph_map_ml.c:239:44: ...'."
+where = "src/libscotch/bgraph_bipart_ml.c:195; src/libscotch/kgraph_map_ml.c:239"
+patched = "green"
+to_fix = "Upstream still computes coarmulttab - baseval from a NULL coarmulttab in both ML uncoarsening routines; series patch G09/0004 removes it."
+notes = "UBSan-only (pointer arithmetic on NULL, never dereferenced); same loop on $INFRA/patched gives 0 runtime errors."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

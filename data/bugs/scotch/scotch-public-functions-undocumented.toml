@@ -19,6 +19,7 @@ ref = "pyscotch-findings-md#Upstream Scotch — see QUESTIONS_FOR_SCOTCH_TEAM.md
 [presence]
 "7.0.11" = "present"
 "7.0.16" = "present"
+"7.0.18" = "partially-fixed"
 
 [[discovery]]
 by = "pyscotch"
@@ -31,6 +32,25 @@ by = "pyscotch"
 date = "2026-07-12"
 date_is = "stated"
 ref = "pyscotch-findings-md#Upstream Scotch — see QUESTIONS_FOR_SCOTCH_TEAM.md for full write-ups | 4"
+
+[residue]
+"7.0.18" = "SCOTCH_archBuild and SCOTCH_graphPartOvlView are now documented; SCOTCH_archVar, graphGeomLoadMmkt, graphGeomSaveMmkt, graphOrderList, randomSave and randomLoad are still absent from doc/src"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-public-functions-undocumented"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "source-read"
+verdict = "partially-fixed"
+evidence = "grep in doc/src (all subdirectories): SCOTCH_archBuild is documented (s_l.tex:1937 'SCOTCH_archBuild0 / SCOTCH_archBuild', :1952, :2066) and SCOTCH_graphPartOvlView too (s_l.tex:4074-4110); zero hits for archVar, graphGeomLoadMmkt, graphGeomSaveMmkt, graphOrderList, randomSave, randomLoad, all declared in library.h (:194, :268, :271, :309, :353, :354)."
+where = "doc/src/scotch/s_l.tex (6 missing sections)"
+patched = "no-patch"
+to_fix = "Six of the eight are still undocumented: SCOTCH_archVar, SCOTCH_graphGeomLoadMmkt, SCOTCH_graphGeomSaveMmkt, SCOTCH_graphOrderList, SCOTCH_randomSave, SCOTCH_randomLoad."
+notes = "The title's count of eight is out of date for 7.0.18. I did not check whether the SCOTCH_archBuild section already existed in 7.0.11/7.0.16 (the original count may have been wrong for it). SCOTCH_contextAlloc is also undocumented. patched/ s_l.tex has no section for the six either."
 
 [imported]
 

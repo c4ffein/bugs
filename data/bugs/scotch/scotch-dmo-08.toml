@@ -43,6 +43,22 @@ to = "scotch-dgr-10"
 rel = "covered-by"
 reason = "fixed by DGR-10's patch (G18 0004, its hdgraph_gather.c hunk)"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-08"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/onef.sh <lib> orderfi 3 (fishim2.so malloc-failure shim, np 3, m16x16.grf) on $INFRA/plain: strategy 'q', FI_RANK=0 FI_FUNC=hdgraphGather FI_NTH=0 -> '(0): ERROR: hdgraphGather: out of memory (1)' then rank 0 SIGSEGV (exit 139); default strategy, FI_RANK=1 hdgraphGather#1 -> 'out of memory (1)' then SIGABRT (exit 134)."
+where = "src/libscotch/hdgraph_gather.c:139-150 (goto fail after root allocation (1) with velotax/vnumtax/edgetax/baseval of cgrfptr unset)"
+patched = "green"
+to_fix = "initialise the centralized graph fields before the first root allocation / rework the fail path of hdgraphGather (series G18 0004)."
+notes = "shim cannot be preloaded under ASan, so 'patched' was run on patchedplain/ = copy of $INFRA/patched rebuilt without -fsanitize; there rc=1 on all ranks, 0 live blocks. Crash reproduced without -ftrivial-auto-var-init=pattern, i.e. with a plain -O0 build."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

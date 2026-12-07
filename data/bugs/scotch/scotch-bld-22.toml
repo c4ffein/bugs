@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-22"
 kind = "kit"
 path = "witnesses/scotch/G28-tools-docs-tests/BLD-22"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-22"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G28-tools-docs-tests"
+method = "ran"
+verdict = "present"
+evidence = "kit/BLD-22/dump_usage.sh $INFRA/asan + usage_vs_man.py $INFRA/v7.0.18: 27 mismatch lines, identical (diff) to kit report18_before.txt, e.g. gmap.1.txt lacks -C -f -o -ro -rr -rv -s, dgord lacks -C -b, gmk_hy lacks -y, gout.1.txt has -h twice; s_p.tex lacks amk_grf -2, gmap -f/-ro/-rr/-rv/-C, gmtst -o."
+where = "man/man1/{gmap,gord,dgmap,dgord,gmtst,gmk_hy,gout}.1.txt; doc/src/scotch/s_p.tex; doc/src/ptscotch/p_p.tex"
+patched = "green"
+to_fix = "All option omissions remain upstream; series patch 0007 documents them (same script on $INFRA/patched: only the two 'NO MANUAL SECTION' lines for gbase/gdump remain, i.e. PS2-G28-4)."
+notes = "Patched run compared the patched docs with usage texts dumped from the pristine binaries (usage option tables are the same)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -33,6 +33,26 @@ rel = "related"
 to = "scotch-sep-12"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G09-bgraph-df-ga-fm/SEP-04"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g09-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "ran"
+verdict = "present"
+evidence = "sep04_asan 16 'r{sep=a{pass=50,pop=64}}' on $INFRA/asan: 'rc=0 part: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0'; partgrid 20x20 'r{sep=a{pass=20,pop=32}}': sizes 400 0 at 1/2/4/8 threads. Code: bgraph_bipart_ga.c:203 penalizes imbalanced individuals with cmloadj, :257 compares the champion to the unpenalized grafptr->commload."
+where = "src/libscotch/bgraph_bipart_ga.c:203 vs :257-259"
+patched = "green"
+to_fix = "Upstream GA never replaces an all-in-part-0 current solution (cut 0, no penalty); series patch G09/0008 penalizes the current solution alike."
+notes = "On $INFRA/patched: 'part: 0 0 1 1 1 1 1 1 1 1 0 0 0 0 0 0', 20x20 grid gives ~200/200."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

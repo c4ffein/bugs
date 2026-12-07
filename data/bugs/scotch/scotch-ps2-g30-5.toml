@@ -33,6 +33,22 @@ path = "witnesses/scotch/G30-cmake-tests-make-ci/PS2-G30-5"
 to = "scotch-bld-11"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g30-5"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G30-cmake-tests-make-ci"
+method = "ran"
+verdict = "present"
+evidence = "v7.0.18 src/check/test_scotch_arch_build.c built with -fsanitize=address against $INFRA/asan/lib, leak detection on: './t ./arch3.tgt' -> rc=1, 'SUMMARY: AddressSanitizer: 26544 byte(s) leaked in 240 allocation(s)', stacks through SCOTCH_archBuild0 <- C_archBuild test_scotch_arch_build.c:206 <- main :428."
+where = "src/check/test_scotch_arch_build.c:205-211 (no SCOTCH_stratExit) and main loop around :428 (no SCOTCH_archExit)"
+patched = "green"
+to_fix = "The test never frees the strategy nor the built architectures (patch 0013 adds SCOTCH_stratExit and SCOTCH_archExit)."
+notes = "Patched test source against $INFRA/patched/lib: rc=0, no leak report. Test-program leak only; the library is not at fault."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

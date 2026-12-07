@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G27-4"
 to = "scotch-cli-12"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G27-seq-tools/CLI-12"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "ran"
+verdict = "present"
+evidence = "kit CLI-12 -Ot on asan: o0.t '(nodes 0 1 2 ...' '(edge 0 0 1)' vs o1.t '(nodes 1 2 3 ...' '(edge 0 1 2)': ids are the based vertex numbers, both files self-consistent. gout_o.c:944 loop prints vertnum from baseval."
+where = "src/scotch/gout_o.c:944-947 and following edge/property loops"
+patched = "no-patch"
+to_fix = "design question only (info): un-base Tulip ids if base-independent output is wanted; output is valid as is"
+notes = "Patched tree behaves the same (-Ot differs), as intended."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

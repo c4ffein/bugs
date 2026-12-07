@@ -25,6 +25,18 @@ ref = "pyscotch-7.0.17-review#DMO-17"
 kind = "kit"
 path = "witnesses/scotch/G24-hdgraph/DMO-17"
 
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "not-a-bug"
+evidence = "mpirun -np 2 kit/common/bin_asan/mapfi m16x16.grf {h3.tgt,T3D_64.tgt,sub.tgt} on $INFRA/asan: '(0),(1): ERROR: kdgraphMapRbMap: not implemented yet', rc=1 on both ranks, no hang, no sanitizer report; cmplt:5 -> rc=0."
+where = "src/libscotch/kdgraph_map_rb_map.c (stub); doc/src/ptscotch/p_l.tex:2933,2976; man/man1/dgmap.1:149-152"
+patched = "green"
+to_fix = "documentation only: p_l.tex still says 'This restriction will be removed in the next release' and dgmap.1 still says 'version 5.1' / 'wcmplt' (series G24 0006)."
+notes = "Behaviour identical on $INFRA/patched (the patch is text only)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

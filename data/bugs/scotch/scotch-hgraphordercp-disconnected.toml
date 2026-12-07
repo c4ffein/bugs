@@ -38,6 +38,24 @@ to = "scotch-gra-25"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06 (hegel-c's PyScotch handoff): same function (hgraphOrderCp), different defect; GRA-25 is a leak on strategy failure, this one the permutation written at the wrong offset"
 
+[presence]
+"7.0.18" = "fixed"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-hgraphordercp-disconnected"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-hegel"
+method = "ran"
+verdict = "fixed"
+evidence = "bin-asan/order cliques FLAG 65536 6 8 (6 disjoint K8, SCOTCH_stratGraphOrderBuild with SCOTCH_STRATDISCONNECTED) and 4xK5, 5 paths of 6, plus 'o{strat=c{rat=0.9,cpr=g,unc=g}}' on 3xK4: no ASan report, perm is a permutation, graphOrderCheck rc=0. Code: hgraph_order_cp.c:480 starts the expansion at 'finevsizsum = ordenum'."
+where = "src/libscotch/hgraph_order_cp.c:480"
+patched = "green"
+notes = "No pre-fix tree here, so I could not show these inputs were red before 064292127f79; the fix is confirmed by the source line, the runs only show nothing is wrong now."
+
 [imported]
 
 [imported.hegel-c-findings]

@@ -37,6 +37,22 @@ rel = "related"
 to = "scotch-api-14"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g16-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan/bin/gmtst m4x4.grf k2.tgt kit/PS2-G16-1/partial.map: 'M Processors 0/2 (0)', 'M Target min=0 max=0 avg=0', 'M Neighbors min=0 max=0 sum=0', 'M PartDiam min=0 max=0 avg=0.000000' while CommDilat/CommExpan lines are non-zero; full.map gives Processors 2/2."
+where = "src/libscotch/library_graph_map_view.c:306,316,333 (sentinel ARCHDOMNOTTERM == -1 equals the unmapped label, which sorts first, so the 'labl != ARCHDOMNOTTERM' loops stop at index 0)"
+patched = "green"
+to_fix = "Skip the leading unmapped (-1) entries of the sorted domain array before the statistics loops; series patch 0003."
+notes = "Patched: partial.map -> 'Processors 2/2 (1)', 'Target min=7 max=8', 'PartDiam min=6 max=7'; one.map -> 'Processors 1/2 (0.5)' (pristine 0/2)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

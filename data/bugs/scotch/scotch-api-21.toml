@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#API-21"
 kind = "kit"
 path = "witnesses/scotch/G16-library-seq-api/API-21"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-21"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G16-library-seq-api"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/API-21/tabload_pristine on $INFRA/asan: 'parttab = 5 -1 -1 -1 expected: 5 -1 -1 -1 ok'; source library_graph_map_io.c:169-173 now tests 'if (mappfilenum >= mappfilenbr) goto skip;' right after the post-match increment."
+where = "src/libscotch/library_graph_map_io.c:163-176 (fixed code)"
+patched = "no-patch"
+notes = "The split-allocation ASan proof (kit/API-21/split) was not rebuilt; the bound is established by reading. The record's extra instances graph_io_scot.c:189 and mesh_io_scot.c:185 are bounded in 7.0.18 ('(coornum < coornbr) && ...'). On $INFRA/patched the kit program no longer reaches the loader: 'ERROR: graphCheck: duplicate vertex label' (another series patch rejects its duplicate-label graph)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

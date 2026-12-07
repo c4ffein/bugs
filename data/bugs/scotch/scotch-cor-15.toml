@@ -32,6 +32,21 @@ ref = "pyscotch-7.0.17-review#COR-15"
 kind = "kit"
 path = "witnesses/scotch/G07-common-misc/COR-15"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-15"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G07-common-misc"
+method = "ran"
+verdict = "fixed"
+evidence = "$INFRA/asan: archload c_ovf32.tgt / c_ovf32b.tgt -> 'ERROR: intLoad: overflow', archLoad ret=1; c_max32.tgt loads (archSize=2147483647); intload_fuzz 7 300000 -> 0 mismatches. $INFRA/asan64: c_ovf64.tgt rejected, 4294967298 loads exactly, fuzz 300000 -> 0 mismatches. No UBSan report."
+where = "src/libscotch/common_integer.c:115-117 (the overflow check now present)"
+patched = "green"
+notes = "Twins not going through intLoad still wrap (see scotch-ps3-g07-1)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

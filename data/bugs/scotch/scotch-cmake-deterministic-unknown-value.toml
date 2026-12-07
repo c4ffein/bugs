@@ -15,12 +15,29 @@ ref = "pyscotch-questions#CMake: unknown SCOTCH_DETERMINISTIC values silently me
 
 [presence]
 "7.0.16" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch"
 date = "2026-10-02"
 date_is = "upper-bound"
 ref = "pyscotch-questions#CMake: unknown SCOTCH_DETERMINISTIC values silently mean NONE"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cmake-deterministic-unknown-value"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "source-read"
+verdict = "present"
+evidence = "src/libscotch/CMakeLists.txt:540-549: if(SCOTCH_DETERMINISTIC STREQUAL FULL) ... elseif(... STREQUAL FIXED_SEED) ... else() message(STATUS \"Determinism: none\") with no definition; top CMakeLists.txt:111-112 only sets the advisory STRINGS property (NONE FIXED_SEED FULL)."
+where = "src/libscotch/CMakeLists.txt:540-549; CMakeLists.txt:111-112"
+patched = "no-patch"
+to_fix = "Make the else() branch accept only NONE and raise FATAL_ERROR on any other value."
+notes = "cmake is not installed on this machine, so not run. The default is FIXED_SEED, so a misspelt value silently weakens the default. The series touches these lines (BUILD_INTERFACE wrapping) but keeps the catch-all else()."
 
 [imported]
 

@@ -16,12 +16,33 @@ ref = "pyscotch-questions#SCOTCH_graphPartOvl(\"\") leaves the output array unto
 [presence]
 "7.0.12" = "present"
 "7.0.16" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch"
 date = "2026-10-02"
 date_is = "upper-bound"
 ref = "pyscotch-questions#SCOTCH_graphPartOvl(\"\") leaves the output array untouched"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-a/t/ovl.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-graphpartovl-parttab-unwritten"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "ran"
+verdict = "present"
+evidence = "t/ovl.c on asan (10x10 grid, 4 parts, parttab prefilled with 7777, strategy \"\"): 'stratret=0 partovl ret=0 untouched=100/100'. Same on patched/. Code: library_graph_part_ovl.c:110 sets grafdat.parttax to the caller array, so wgraphAlloc (wgraph.c:123,133) allocates no part array and nothing initialises it."
+where = "src/libscotch/library_graph_part_ovl.c:109-119; src/libscotch/wgraph.c:123-134"
+patched = "still-red"
+to_fix = "Either initialise parttab in SCOTCH_graphPartOvl before wgraphPartSt (wgraphZero sets everything to part 0, wgraph.c:156) or document that an empty strategy leaves parttab untouched."
+notes = "Behaviour unchanged in 7.0.18; whether it is a bug or a contract to document is still open. No ASan report: the array is simply never written."
 
 [imported]
 

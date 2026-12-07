@@ -38,6 +38,21 @@ ref = "pyscotch-static-analysis-06-bipartitioning#F1 — df: anchor re-injection
 kind = "kit"
 path = "witnesses/scotch/G09-bgraph-df-ga-fm/SEP-05"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-05"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "ran"
+verdict = "fixed"
+evidence = "v7.0.18 bgraph_bipart_df.c:380 'vancval = loopptr->vanctab[vertnum - vancnnd] + loopptr->thrdtab[thrdnum].vanctab[vertnum - vancnnd];'. mapgrid_asan 20 {1,4,8} 8 'r{sep=g{pass=2}b{bnd=d{pass=40},org=d{pass=40},width=3}}' on $INFRA/asan: hash=2650381151034940689 for all three thread counts; with the 7.0.16 file interposed (df_7016.so): hash=4165651756179349444."
+where = "src/libscotch/bgraph_bipart_df.c:380 (fixed code)"
+patched = "no-patch"
+notes = "diff of the kit's df_7016.c against 7.0.18 shows only the header dates and the :379-380 fix."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

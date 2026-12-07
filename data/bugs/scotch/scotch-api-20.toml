@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-02-library-interface-par#F5 (high) — SCOTCH_dg
 kind = "kit"
 path = "witnesses/scotch/G21-dgraph-band-coarsen/API-20"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-20"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G21-dgraph-band-coarsen"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh $INFRA/plain/lib bin_plain/g21fi (fishim.so fault injection on rank 1) 2 1 1 2 -- grow ring 0 8 2: '(1): ERROR: SCOTCH_dgraphBand: cannot initialize context' printed by SCOTCH_dgraphGrow. library_dgraph_grow.c:124-127 `if (dgraphGhst (&grafdat) != 0) { ...; return (1); }` still bypasses dgraphExit/CONTEXTEXIT (source read)."
+where = "src/libscotch/library_dgraph_grow.c:117 (message), 124-127 (return (1))"
+patched = "green"
+to_fix = "Upstream still has the wrong routine name and the early return; our 0004 fixes both."
+notes = "Tried to reach the ghost-failure return (api20/g21noghst.c, driver without SCOTCH_dgraphGhst, np=1, nth=3,4): on pristine dgraphGhst2 itself segfaults right after 'dgraphGhst: out of memory (1|2)' (dgraph_ghst.c, another group's defect), so the leak at l.126 was not observed, only read. On patched the same runs print 'SCOTCH_dgraphGrow: cannot compute ghost edge array' and return 1. The CONTEXTINIT thread-allocation failures (nth=1,2) hang on both trees."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

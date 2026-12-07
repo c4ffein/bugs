@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#DGR-09"
 kind = "kit"
 path = "witnesses/scotch/G21-dgraph-band-coarsen/DGR-09"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dgr-09"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G21-dgraph-band-coarsen"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/scan.sh $INFRA/plain/lib bin_plain/g21fi (fishim.so fault injection on rank 1) 2 1 0 6 -- bandint path 0 8 2: nth=0,1 HANG, nth=2 signal 11 (asan: 'dgraph_band.c:224:32: runtime error: store to null pointer'), nth=3 signal 11 on rank 1; base 1 ('bandint path 1 8 2') nth=3..6 abort/SEGV on both ranks (asan: bad-free 'not malloc()-ed' x2)."
+where = "src/libscotch/dgraph_band.c:156 (sizing), 211-214 (bandfronloctab/bandpartgsttax uninitialised), 224 (NULL store), 230-233 and 251-256 (free with bandgrafptr->baseval after dgraphFree)"
+patched = "green"
+to_fix = "Upstream untouched; our 0005 fixes the NULL store, uninitialised frees, base-reset frees and leaks."
+notes = "The nth=3/4 base-0 outcome depends on stack garbage (asan tree returned rc=1 there, plain crashed at nth=3). The 64-bit int-vs-Gnum scratch sizing is by source read only."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-12-ecosystem-tests#F7 — unchecked returns in t
 kind = "kit"
 path = "witnesses/scotch/G26-metis-dual-esmumps/CLI-10"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-10"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G26-metis-dual-esmumps"
+method = "ran"
+verdict = "present"
+evidence = "kit CLI-10/es_fail.c on $INFRA/plain with tools/failmalloc.so: FAILMALLOC_AT=8,9,10 -> `ERROR: orderGraphListStrat: out of memory` then `esmumps returned 0; nv written 0/64, pe in output form 0/64`; AT=11,16,20,30,40 -> stratParserParse errors, still returned 0"
+where = "src/esmumps/esmumps.c:140 (graphBuildGraph2), :143 (orderGraph), :171 (symbolFaxGraph): return values discarded, :235 return (0)"
+patched = "green"
+to_fix = "upstream esmumps2() still returns 0 with nv/pe unwritten when ordering or symbolic factorisation fails; series 0006"
+notes = "Patched checked on a non-sanitized rebuild of $INFRA/patched (built in this directory and removed afterwards, because the LD_PRELOAD injector does not bite on the ASan tree): AT=8..11,16,30 -> `esmumps2: cannot compute ordering`, returned 1."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -29,6 +29,26 @@ ref = "pyscotch-7.0.17-new#PS2-G27-3"
 to = "scotch-cli-11"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G27-seq-tools/CLI-11"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g27-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "ran"
+verdict = "present"
+evidence = "out_asan/api_list i (kit CLI-11, list {0,99} on 4 vertices): ASan heap-buffer-overflow #0 graphInduceList graph_induce.c:137 #1 SCOTCH_graphInduceList library_graph_induce.c:90; same on asan64."
+where = "src/libscotch/library_graph_induce.c:90; src/libscotch/graph_induce.c:137"
+patched = "green"
+to_fix = "validate vertex list contents (range, duplicates) in graphInduceList (series 0001)"
+notes = "Patched: 'ERROR: graphInduceList: invalid vertex list', returns 1."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

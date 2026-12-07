@@ -38,6 +38,26 @@ ref = "pyscotch-static-analysis-08-separators-ordering#1 hgraphOrderBl — unbou
 to = "scotch-gra-22"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G15-order-io-seq-misc/runall.sh"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g15-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit/runall.sh pristine: timeout 10 bl 'b{cmin=100,strat=n{sep=m{...},ole=s,ose=s}}' 100 0 -> rc=124; mesh twin mord dbl.msh /dev/null '-ob{cmin=2,strat=n{sep=h,ole=s,ose=s}}' -> rc=124. hgraph_order_bl.c:190-193 recurses into hgraphOrderBl() on each sub-block, which reruns the strategy."
+where = "src/libscotch/hgraph_order_bl.c:187-194; src/libscotch/hmesh_order_bl.c (same recursion)"
+patched = "green"
+to_fix = "Traverse the already-built tree without re-running the strategy on each sub-block; series patch 0007 (graph: 199 blocks, check=0; mord rc=0)."
+notes = "Patched run gives 199 blocks on this 32-bit tree (record quotes 209/207)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

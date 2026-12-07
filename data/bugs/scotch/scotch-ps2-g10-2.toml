@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G10-2"
 to = "scotch-sep-22"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g10-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 hmesh_induce.c:362-363 `indmeshptr->m.edgetax = memRealloc (indedgetax + indmeshptr->m.baseval, ...); indmeshptr->m.edgetax -= indmeshptr->m.baseval;` with no NULL test."
+where = "src/libscotch/hmesh_induce.c:362-363"
+patched = "not-run"
+to_fix = "Upstream must test the memRealloc result; series patch 0010 does ($INFRA/patched hmesh_induce.c:362-367 has the test, 'out of memory (3)')."
+notes = "Tried to hit this realloc with the kit's fault injector on sep02_errp 30 2 0 but did not isolate its allocation index in the time allowed; verdict rests on the source read."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

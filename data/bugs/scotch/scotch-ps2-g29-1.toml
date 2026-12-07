@@ -33,6 +33,22 @@ path = "witnesses/scotch/G29-cmake-sources-config/PS2-G29-1"
 to = "scotch-bld-01"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g29-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G29-cmake-sources-config"
+method = "ran"
+verdict = "present"
+evidence = "src/libscotch/CMakeLists.txt:206 lists common_error.c (no hit in src/libscotch/Makefile); gcc -c common_error.c with the CMake defines (-Drestrict=__restrict -DSCOTCH_RENAME) + nm -> 'T errorPrint', 'T errorPrintW', 'T errorProg' (un-prefixed); Makefile-built $INFRA/plain/lib/libscotch.so has only 'U SCOTCH_errorPrint', 'U SCOTCH_errorPrintW'."
+where = "src/libscotch/CMakeLists.txt:206"
+patched = "not-run"
+to_fix = "common_error.c is still compiled into the CMake libscotch, exporting un-prefixed errorPrint/errorPrintW/errorProg; series 0002 drops it (no common_error in $INFRA/patched/src/libscotch/CMakeLists.txt)."
+notes = "No cmake/ninja binary on this machine (kit used a uv-cached cmake 4.4.4 that is gone; no network), so the CMake configure/build part of the kit was not run. Ran the equivalent by hand: compiled the file with the CMake definitions and looked at its symbols; nm of a CMake-built libscotch.so not redone."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

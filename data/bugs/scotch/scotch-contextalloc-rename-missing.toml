@@ -20,6 +20,7 @@ ref = "pyscotch-findings-md#Upstream Scotch — see QUESTIONS_FOR_SCOTCH_TEAM.md
 "7.0.11" = "present"
 "7.0.12" = "present"
 "7.0.16" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch"
@@ -32,6 +33,22 @@ by = "pyscotch"
 date = "2026-07-12"
 date_is = "stated"
 ref = "pyscotch-findings-md#Upstream Scotch — see QUESTIONS_FOR_SCOTCH_TEAM.md for full write-ups | 5"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-contextalloc-rename-missing"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "ran"
+verdict = "present"
+evidence = "gcc -E -DSCOTCH_RENAME -DSCOTCH_RENAME_ALL -DSCOTCH_NAME_SUFFIX=_64 library_context.c: 'SCOTCH_contextAlloc (void)' stays unsuffixed while its 12 siblings become SCOTCH_context*_64; module.h:1206-1220 has no SCOTCH_contextAlloc line (grep finds it only in library_context.c:75 and library.h:221)."
+where = "src/libscotch/module.h:1206-1220 (missing entry); src/libscotch/library_context.c:75"
+patched = "no-patch"
+to_fix = "Add '#define SCOTCH_contextAlloc SCOTCH_NAME_PUBLIC (SCOTCH_contextAlloc)' to module.h."
+notes = "Checked by preprocessing, not by a full suffixed build. patched/ module.h is identical to pristine: our series has no fix. SCOTCH_errorPrint/errorPrintW/errorProg are also absent from the PUBLIC table (only the unprefixed errorPrint* are renamed, module.h:305-307, under SCOTCH_RENAME_ALL). SCOTCH_contextAlloc is also absent from both manuals."
 
 [imported]
 

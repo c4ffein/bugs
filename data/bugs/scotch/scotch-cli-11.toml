@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#CLI-11"
 kind = "kit"
 path = "witnesses/scotch/G27-seq-tools/CLI-11"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-11"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "ran"
+verdict = "present"
+evidence = "kit/run_all.sh $INFRA/asan (also asan64, patched): amk_grf -llab.lst lab_b1.grf -> ASan heap-buffer-overflow graph_induce.c:138 <- arch_deco_build.c:196; unl_b1+bad.lst -> heap-buffer-overflow graph_induce.c:137; m4x4 base-1 p1.tgt differs from base-0 p0.tgt (garbage rows); api_list b/i -> same overflow via SCOTCH_archBuild0 / SCOTCH_graphInduceList. Same on asan64."
+where = "src/libscotch/graph_induce.c:137-138; src/scotch/amk_grf.c:218,226-228"
+patched = "green"
+to_fix = "upstream needs both: range/duplicate check of the list in graphInduceList (series 0001) and amk_grf passing based vertex numbers for labelled graphs (0002)"
+notes = "Pristine runs also print an unrelated UBSan null-offset at bgraph_bipart_ml.c:195 (other group's bug) during the valid m4x4/unl runs."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

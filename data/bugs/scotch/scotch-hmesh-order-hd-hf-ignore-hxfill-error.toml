@@ -8,7 +8,7 @@ kind = "ub"
 severity = "medium"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "suspected"
 notes = "OOM only; the header comment of hmeshOrderHxFill still says it returns void."
 
 [[source]]
@@ -16,12 +16,29 @@ ref = "pyscotch-static-analysis-09-meshes#11 hmeshOrderHd/Hf ignore the error re
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-09-meshes#11 hmeshOrderHd/Hf ignore the error return of hmeshOrderHxFill — MEDIUM ("
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-hmesh-order-hd-hf-ignore-hxfill-error"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-b"
+method = "source-read"
+verdict = "present"
+evidence = "hmesh_order_hd.c:139 and hmesh_order_hf.c:143 call `hmeshOrderHxFill (meshptr, petab, lentab, iwtab, ...);` as a statement and go on to hallOrderHdR2Halmd / hallOrderHfR3Hamdf4; hmesh_order_hx.c:116-119 returns 1 when the hash table memAlloc fails, before filling any array; its header comment (:73) still says 'void : in all cases'."
+where = "src/libscotch/hmesh_order_hd.c:139; src/libscotch/hmesh_order_hf.c:143; src/libscotch/hmesh_order_hx.c:73,116-119"
+patched = "not-run"
+to_fix = "Test the return value in both callers, free the work arrays and return 1; fix the header comment."
+notes = "Not run: out-of-memory only."
 
 [imported]
 

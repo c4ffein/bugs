@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G25-2"
 to = "scotch-cli-03"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g25-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G25-metis-graph-part"
+method = "ran"
+verdict = "present"
+evidence = "mpicc -fsyntax-only -DSCOTCH_METIS_VERSION=5 -DSCOTCH_PTSCOTCH src/check/test_libparmetis.c: \"297:9: error: 'tpwgtab' undeclared\" and \"241:31: error: 'METIS_NOPTIONS' undeclared\"; with =3 no error. Line 229 declares tpwgtab inside '#if (SCOTCH_METIS_VERSION == 3)', line 240 'const double kbaltab[1] = { 0.05 };'"
+where = "src/check/test_libparmetis.c:229, 237-242, 297, 304, 342"
+patched = "no-patch"
+to_fix = "dead code only (Makefile builds test_libparmetis_v3 only): remove the v5 block or declare tpwgtab unconditionally and use a ratio (1.05) for kbaltab."
+notes = "Upgraded from source-read to a compile check. Additional compile error not in the record: METIS_NOPTIONS undeclared at :241 (the test includes only parmetis.h, METIS_NOPTIONS is in metis.h)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

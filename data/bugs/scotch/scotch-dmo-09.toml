@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DMO-09"
 kind = "kit"
 path = "witnesses/scotch/G22-bdgraph/DMO-09"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-09"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "ran"
+verdict = "fixed"
+evidence = "kit/DMO-09/probes.sh $INFRA/asan/lib bin_asan/bipartfi + check.py: 'rank lines 54 bal!=balcalc 0 diverging probes 0'; 'q{strat=f}q{strat=/(bal<0)?z;}' does not run z (load0=7842), '(bal>0)?z' does (load0=15606)."
+where = "src/libscotch/bdgraph.c:193; bdgraph_bipart_sq.c:243; bdgraph_bipart_ml.c:753; bdgraph_gather_all.c:255"
+patched = "green"
+notes = "Same probes on $INFRA/patched: 54 lines, 0 mismatches. The pristine run prints 38 'left shift of 1 by 31' UBSan lines from bdgraph_bipart_ex.c (that is PS-DMO-3, not this bug)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

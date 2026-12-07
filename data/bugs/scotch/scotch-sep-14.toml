@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-06-bipartitioning#F8 — df: OOM abort path publ
 kind = "kit"
 path = "witnesses/scotch/G09-bgraph-df-ga-fm/SEP-14"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-14"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "ran"
+verdict = "present"
+evidence = "mapgrid_asan 20 4 8 'r{sep=g{pass=2}b{bnd=d{pass=40}f{move=10},org=f{move=10},width=3}}' with failnth on $INFRA/asan: FAIL_MALLOC_NTH=120-123 -> 'bgraphBipartDfLoop: out of memory' then 'bgraph_bipart_df.c:523:93: runtime error: signed integer overflow: -1094795586 + -1094795586' and ASan allocation-size-too-big; N=139, 140 -> hang (timeout rc=124). NaN injection (kit mkinject.sh, INJ_CALL=2 INJ_THRD=0 INJ_PASS=40 INJ_VERT=-1, 2 threads): 'AddressSanitizer: stack-use-after-return ... in bgraphBipartDfLoop', 3 runs of 3."
+where = "src/libscotch/bgraph_bipart_df.c:207-213 (goto skip over the reduction at :260), :275-284, :356-364, :387-394, :519-525"
+patched = "green"
+to_fix = "Upstream still desynchronizes threads on allocation failure and overflow and never tests abrtval in bgraphBipartDf(); series patch G09/0009 (with 0010) fixes it."
+notes = "Symptom per index differs a little from the old transcript (N=139/140 hang here instead of stack-use-after-return / size-too-big): timing-dependent. On $INFRA/patched N=119-141 all end with rc=1 and clean error messages, NaN cases rc=0, no sanitizer report, no hang."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

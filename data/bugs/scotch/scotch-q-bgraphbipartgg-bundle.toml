@@ -31,6 +31,22 @@ date = "2026-10-09"
 date_is = "upper-bound"
 ref = "pyscotch-questions#7.0.16: multi-threaded bgraphBipartGg() is not deterministic and ignores SCOTCH_DETERMINISTIC, so the default strategy lost reproducibility under threads (regression in 7.0.16; 7.0.13-7.0.15 fine)"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-a/t/det1.c"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "ran"
+verdict = "present"
+evidence = "t/det1 on tsan (SCOTCH_DETERMINISTIC=1, 4 threads, 60x60 grid): 'data race common_integer.c:288 in _SCOTCHintRandSpawn' called from bgraphBipartGg2 bgraph_bipart_gg.c:177, against intRandVal in thread 0; 107 TSan warnings in all, 101 with gain.c:311 gainTablAddLog on top (shared gainLinkDummy). Results: SCOTCH_DETERMINISTIC=1, 6 threads, 25 processes -> 3 distinct partitions on plain."
+where = "src/libscotch/bgraph_bipart_gg.c:171-179 (spawn inside the worker), no read of CONTEXTOPTIONNUMDETERMINISTIC in the file; src/libscotch/gain.c:76,311"
+patched = "green"
+to_fix = "Main defect (threaded bgraphBipartGg not deterministic and not honouring the deterministic option) is still in 7.0.18; series patches 0046 and 0047 fix it (25/25 identical results at 6 and 8 threads on patched/)."
+notes = "Bundle: the parts are separate records (scotch-sep-13, scotch-ps2-g08-1, scotch-sep-06, scotch-ps-sep-3) and were not re-checked one by one here; this verdict is for the main defect only. The record has no presence table, hence agrees_with_record null."
+
 [imported]
 
 [imported.pyscotch-questions]

@@ -17,12 +17,33 @@ ref = "pyscotch-questions#A failed strategy-string parse silently restores the d
 [presence]
 "7.0.11" = "present"
 "7.0.16" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch"
 date = "2026-10-02"
 date_is = "upper-bound"
 ref = "pyscotch-questions#A failed strategy-string parse silently restores the default"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-b/t.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-strat-failed-parse-resets-default"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-b"
+method = "ran"
+verdict = "present"
+evidence = "./t failparse on $INFRA/asan/lib: SCOTCH_stratGraphMap(\"r{sep=h{pass=1}}\")=0, then SCOTCH_stratGraphMap(\"zzz{{\") prints 'invalid method name \"z\"' and returns 1 with the inner pointer (nil); the next SCOTCH_graphPart(4) returns 0 with parts 16/16/16/16 and SCOTCH_stratSave then shows the default 'm{asc=b{...},low=r{...}}' string."
+where = "src/libscotch/library_graph_map.c SCOTCH_stratGraphMap(): stratExit of the old tree before stratInit, NULL stored on failure; same pattern in the other SCOTCH_strat* string setters"
+patched = "not-run"
+to_fix = "Upstream decision still open: parse first and keep the previous tree on failure, or poison the strategy so the next compute fails."
+notes = "Behaviour exactly as recorded; only bites callers that ignore the return code."
 
 [imported]
 

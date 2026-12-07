@@ -21,6 +21,22 @@ ref = "pyscotch-7.0.18-new#PS3-G20-1"
 [presence]
 "7.0.18" = "present"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g20-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G20-dgraph-io-dmesh"
+method = "ran"
+verdict = "present"
+evidence = "kit scan.sh $INFRA/plain/lib bin_plain/dmual2 np3 FI_RANK=1: nth=0-13 all HANG (exit 124 at 10 s) with only rank 1 printing 'dmeshDgraphDual: out of memory (1)' (nth 0-2), '(2)' (3-7), '(3)' (8-11), '(4)' (12), '(5)' (13) and returning rc=1."
+where = "src/libscotch/dmesh_dgraph.c:272-273 (1), 323-324 (2), 438-439 (3), 511-512 (4), 539-540 (5)"
+patched = "still-red"
+to_fix = "Make allocation failures (1)-(5) collective (agreement before the MPI_Alltoall/Alltoallv at :301, :352, :419, :490, or the velmlocnbr = -1 trick for (4)/(5)) and free the arrays allocated so far; no patch in the series."
+notes = "Record's line numbers (~266, ~313, ~449, ~482, ~497) are off: 7.0.18 has them at 272, 323, 438, 511, 539. Patched tree sampled at nth=0,3,6,9,12,13: all still HANG."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

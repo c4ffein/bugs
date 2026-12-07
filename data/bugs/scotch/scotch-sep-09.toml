@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-06-bipartitioning#F2 — FM: missing return afte
 kind = "kit"
 path = "witnesses/scotch/G09-bgraph-df-ga-fm/SEP-09"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-09"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G09-bgraph-df-ga-fm"
+method = "ran"
+verdict = "present"
+evidence = "bgraph_bipart_fm.c rebuilt with -DSCOTCH_DEBUG_BGRAPH2 as an LD_PRELOAD interposer on $INFRA/asan, partgrid_asan 30 1 2 'r{sep=h{pass=1}f{move=200,pass=-1,bal=0.1}}', failnth FAIL_REALLOC_NTH=16 and 17: 'bgraphBipartFmResize: out of memory', 'bgraphBipartFm: out of memory (2)', 'AddressSanitizer: heap-use-after-free #0 _SCOTCHbgraphBipartFm bgraph_bipart_fm.c:604', freed at :601."
+where = "src/libscotch/bgraph_bipart_fm.c:598-604 (no return after memFree (hashtab) at :601)"
+patched = "green"
+to_fix = "Upstream keeps running after the failed resize; series patch G09/0001 returns."
+notes = "Realloc index depends on the build: 16-17 with only the FM file in debug mode (the record's full debug tree had 8-10). Same interposer built from $INFRA/patched: N=15-18 give the two errors then 'kgraphMapRbPart2: cannot bipartition graph', rc=1, no sanitizer report."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

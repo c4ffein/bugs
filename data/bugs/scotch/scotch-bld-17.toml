@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-17"
 kind = "kit"
 path = "witnesses/scotch/G26-metis-dual-esmumps/BLD-17"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-17"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G26-metis-dual-esmumps"
+method = "ran"
+verdict = "present"
+evidence = "copy of $INFRA/plain (removed afterwards), 3x `make clean in esmumps; make -j4 esmumps ptesmumps`: esmumps dir entered 8 times and libesmumps.so linked twice in runs 1-2; run 3 rc=2: `test_esmumps.c:137: undefined reference to ESMUMPSF`, `make: *** [Makefile:123: esmumps] Error 2` (dof.c compiled twice)"
+where = "src/Makefile:122-129 (esmumps and ptesmumps both run `cd esmumps; $(MAKE) scotch`); src/esmumps/Makefile:54-60,66-70"
+patched = "green"
+to_fix = "upstream still builds libesmumps and its tests twice concurrently in src/esmumps when both targets are requested under -j; series patch 0008 serialises them"
+notes = "Stronger than the record: the previous round saw no hard failure, this round one of three -j4 runs failed outright (test linked against a half-written libesmumps.so). Patched check done on a non-sanitized rebuild of $INFRA/patched (non-sanitized rebuild of $INFRA/patched, removed afterwards): 3/3 runs rc=0, entered 6, one link, both libs installed. Logs race_run*.log, fixed_run*.log."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#BLD-16"
 kind = "kit"
 path = "witnesses/scotch/G28-tools-docs-tests/BLD-16"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bld-16"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G28-tools-docs-tests"
+method = "ran"
+verdict = "present"
+evidence = "mutate.sh $INFRA/asan test_scotch_graph_map.c on data/m16x16.grf: (a) all parttab = -1 -> rc=0; (b) fixed vertex moved -> rc=0; (c) terminal 0 on variable-sized arch (archnum 3) -> rc=0; only the fixed-arch bound (archnum 0, part 5 of cmplt 5) is caught: 'checkMap: invalid mapping (2)' rc=1."
+where = "src/check/test_scotch_graph_map.c:83-108 (checkMap: 'if (partval == -1) continue;', bound only when flagval == 0, no fixed-vertex comparison)"
+patched = "green"
+to_fix = "checkMap still accepts unmapped vertices, any terminal on variable-sized architectures, and displaced fixed vertices; series patch 0008 adds the three checks."
+notes = "Did not rerun the 7.0.17 'before' variant of (d) (parttab[5]=1000000 on archnum 3); (c) covers the same variable-arch gap."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -37,6 +37,26 @@ rel = "related"
 to = "scotch-ps-dgr-4"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G24-hdgraph/common"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g24-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G24-hdgraph"
+method = "ran"
+verdict = "present"
+evidence = "kit/common/onef.sh <lib> orderfi 3 (fishim2.so malloc-failure shim, np 3, m16x16.grf) on $INFRA/plain: FI_RANK=0 FI_FUNC=contextThreadInit2 FI_NTH=0 -> '(0): ERROR: SCOTCH_dgraphOrderComputeList: cannot initialize context', rank 0 rc=1, others HANG (124); FI_FUNC=yy (yyalloc of the default strategy parse) -> 'SCOTCH_stratDgraphOrder: error in ordering strategy', rank 0 rc=1, others HANG."
+where = "src/libscotch/library_dgraph_order.c:190-193, 210-213 (and :294-297 vnumloctab, source read)"
+patched = "still-red"
+to_fix = "agree on the status of the local preliminaries (context init, default strategy build, vnumloctab) before the first collective of SCOTCH_dgraphOrderComputeList; no patch in our series."
+notes = "Both injections hang identically on the patched (non-ASan rebuild) tree. The vnumloctab site was not injected (needs the list variant)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

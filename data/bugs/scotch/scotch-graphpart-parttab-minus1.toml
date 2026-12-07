@@ -19,6 +19,20 @@ date = "2026-04-30"
 date_is = "stated"
 ref = "hegel-c-findings#scotch-graphpart-parttab-minus1"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-hegel/part.c"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-hegel"
+method = "ran"
+verdict = "not-a-bug"
+evidence = "bin-asan/part '' 6 2 (default strategy, path of 6, 2 parts): graphPart rc=0, parts '1 1 1 0 0 0'; 1 vertex / 1 part -> '0'. No -1 seen; the mapping strategy 'k' is rejected by the parser ('invalid method name \"k\"')."
+patched = "not-run"
+notes = "Withdrawn record, quick look only (two tiny cases); nothing contradicts the withdrawal."
+
 [imported]
 
 [imported.hegel-c-findings]

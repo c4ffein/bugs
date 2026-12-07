@@ -51,6 +51,21 @@ to = "scotch-ps3-g02-3"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: overlapping lines (library_arch.c:581-585), different defects"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-07"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "run18.sh $INFRA/asan: 'tleaf 0' and 'tleaf -1 2 1' -> 'bad input (1)', ret=1 (fixed); 'tleaf 2 65536 1 65536 1' -> UBSan 'signed integer overflow: 65536 * 65536', rejected, then double-free arch_tleaf.c:172; 'tleaf 2 100000 1 50000 1' -> UBSan overflow and load ret=0 size=705032704. asan64: 'tleaf 2 3037000500 1 3037000500 1' -> UBSan overflow in 'long int', rejected, double free."
+where = "src/libscotch/arch_tleaf.c:141 ('(archsiz * sizetab[levlnum]) < archsiz'), 143 (free before archLoad's free)"
+patched = "green"
+to_fix = "Replace the wrapped-product test by 'archsiz > ANUMMAX / sizetab[levlnum]' and drop the memFree on the error paths (series 0003 + 0002)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

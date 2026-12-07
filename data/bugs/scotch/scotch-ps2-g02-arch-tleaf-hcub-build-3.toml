@@ -37,6 +37,22 @@ rel = "related"
 to = "scotch-dmo-10"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g02-arch-tleaf-hcub-build-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 bdgraph_bipart_ex.c:139-141: 'sbbtnbr = (int) paraptr->sbbtnbr; sbbtmsk = (1 << sbbtnbr) - 1; gainsiz = ((sizeof (Gnum) << 3) - sbbtnbr) << (sbbtnbr + 1);'; bdgraph_bipart_st.c:144-147 reads 'sbbt' as an unbounded STRATPARAMINT."
+where = "src/libscotch/bdgraph_bipart_ex.c:139-141"
+patched = "no-patch"
+to_fix = "Bound sbbtnbr (0 .. bits(Gnum)-2) and shift a Gnum; nothing in our series touches it ($INFRA/patched has the same three lines)."
+notes = "Tried to reach it: mpirun -np 2 dgpart 8 bump.grf -m'r{sep=q{strat=m}x{sbbt=40,bal=0}}' on asan gave no UBSan line (bdgraphBipartEx returns early at :130-132 when the partition is balanced or there is no frontier), so this stays a source read."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

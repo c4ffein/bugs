@@ -33,6 +33,25 @@ rel = "related"
 to = "scotch-cor-16"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G03-arch-mesh-deco-misc/COR-16"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g03-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G03-arch-mesh-deco-misc"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan/bin/atst kit/COR-16/wbig.tgt -> 'arch_deco.c:161:41: runtime error: signed integer overflow: 2000000000 + 2000000000 cannot be represented in type int', rc=0, 'Terminals nbr=2'; gmap m4x4.grf wbig.tgt adds bgraph.c:159 overflow."
+where = "src/libscotch/arch_deco.c:161 (accumulation); weights read at :283-301 with only a '< 0' test"
+patched = "green"
+to_fix = "Bound the running sum of terminal weights by ANUMMAX when loading a type-0 deco; series patch 0002 ('bad input (3)')."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

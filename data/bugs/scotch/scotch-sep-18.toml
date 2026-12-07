@@ -32,14 +32,31 @@ ref = "pyscotch-static-analysis-09-meshes#8 Leftover debug output in weighted co
 
 [presence]
 "7.0.17" = "partially-fixed"
-"7.0.18" = "present"
+"7.0.18" = "partially-fixed"
 
 [residue]
+"7.0.18" = "Stray stderr 'OUCH' print remains in overlap FM (wgraph_part_fm.c:857-858); the mesh coarsening print was removed"
 "7.0.17" = "Dead 'OUCH' print in wgraphPartFm; its save-slot claim undercounts by one and relies on the degree slack"
 
 [[witness]]
 kind = "kit"
 path = "witnesses/scotch/G10-mesh-separators/SEP-18"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-18"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "source-read"
+verdict = "partially-fixed"
+evidence = "v7.0.18 wgraph_part_fm.c:857-858 `if (savedat.savenbr >= savedat.savesiz) fprintf (stderr, \"OUCH\\n\");` and :548 `savenbr = 2;` still there; `grep fprintf mesh_coarsen.c` -> nothing (that print is gone). gpart -o {2,5,16} on the check data graphs present (9 runs, asan): no OUCH, no ERROR."
+where = "src/libscotch/wgraph_part_fm.c:548, :682, :857-858"
+patched = "not-run"
+to_fix = "Remove the OUCH print and claim 3 slots; series patch 0007 ($INFRA/patched has `savenbr = 3` and no OUCH)."
+notes = "Worklist presence18 says 'present' while the record status says 'partially-fixed'; I agree with the record status (mesh_coarsen print removed upstream, wgraph one remains). The undercount was never triggered, here or before."
 
 [imported]
 

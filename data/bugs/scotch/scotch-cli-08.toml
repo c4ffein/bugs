@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#CLI-08"
 kind = "kit"
 path = "witnesses/scotch/G25-metis-graph-part/CLI-08"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cli-08"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G25-metis-graph-part"
+method = "ran"
+verdict = "present"
+evidence = "kit-asan/CLI-08/cli08 6 1 on $INFRA/asan: '0.185404 -> -2147483648' (x6), 'ERROR: archCmpltwArchBuild2: invalid parameters (2)', 'AddressSanitizer: attempting double-free ... _SCOTCH_METIS_PartGraph2 metis_graph_part.c:313', first free archCmpltwArchBuild2 arch_cmpltw.c:184; 'cli08 3 2' fine (19049/20266/12193)"
+where = "src/libscotchmetis/metis_graph_part.c:216-229 (intGcd cast at 225); twin at src/libscotchmetis/parmetis_dgraph_part.c:91-105"
+patched = "green"
+to_fix = "bound the renormalization factor in _SCOTCH_METIS_doubleToInt and _SCOTCH_ParMETIS_floatToInt (series patch 0002); the double free itself is PS2-G25-1 (arch_cmpltw.c:184)."
+notes = "Patched: 0.185404 -> 185404, PartGraphKway ret=1, loads within 0.1% of targets."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -26,6 +26,26 @@ ref = "pyscotch-7.0.18-new#PS3-G12-1"
 to = "scotch-cor-19"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G02-arch-tleaf-hcub-build/run18.sh"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g12-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "present"
+evidence = "run18.sh $INFRA/asan: mapfixed_asan bump.grf 64 2 and 200 2 (2 fixed vertices, SCOTCH_graphMapFixed onto cmplt 64 / 200) -> rc=124 after 60 s; 'cmplt 8 2' returns ret=0. Same on asan64. Source: kgraph_map_rb.c:413 'for (hashmsk = 1; hashmsk < dfixmax; ...)' then 423 inserts all mappptr->domnnbr domains."
+where = "src/libscotch/kgraph_map_rb.c:413-415 (sizing), 423-434 (insertion loop without a full-table exit)"
+patched = "green"
+to_fix = "Size the Merge table by domnnbr + dfixmax (G12 patch 0002)."
+notes = "Patched: all three return ret=0. gdb was not attached this time; the hang location rests on the source read and the earlier backtrace."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

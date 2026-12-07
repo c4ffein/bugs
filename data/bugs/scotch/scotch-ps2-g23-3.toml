@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G23-3"
 to = "scotch-dmo-12"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g23-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G23-vdgraph-dorder"
+method = "source-read"
+verdict = "present"
+evidence = "vdgraph_check.c:191-192 'errorPrint (\"vdgraphCheck: inconsistent global graph data\"); return (1);' with no memFree (partgsttax) (allocated :158, freed on the neighbouring path :181-183); :239, :246, :274 print 'vgraphCheck: ...'."
+where = "src/libscotch/vdgraph_check.c:191-192, 239, 246, 274; bdgraph_check.c:193-194"
+patched = "not-run"
+to_fix = "Free partgsttax on the :191 error path (and the bdgraph twin) and rename the three 'vgraphCheck' messages; series patch 0007."
+notes = "Debug-only code (vdgraphCheck is called under SCOTCH_DEBUG_VDGRAPH*); not run, no DEBUG_ALL tree here. The record's method was 'ran'."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

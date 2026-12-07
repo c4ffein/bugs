@@ -38,6 +38,22 @@ ref = "pyscotch-static-analysis-11-distributed-algos#8 bdgraph_bipart_ml.c:103-1
 "7.0.17" = "bdgraphBipartMlCoarsen's invalid-fold case guarded by the sequential module's debug macro"
 "7.0.18" = "Fold switch default case now under the right macro, but still debug-only (release -O2 warning)"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-18"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G22-bdgraph"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "mpicc -O2 -Wall (release flags, no debug macro) -c v7.0.18/src/libscotch/bdgraph_bipart_ml.c -> 'module.h:241:37: warning: 'foldval' may be used uninitialized [-Wmaybe-uninitialized]'; source :103-107 '#ifdef SCOTCH_DEBUG_BDGRAPH2 / default : / errorPrint (\"bdgraphBipartMlCoarsen: invalid parameter\") / #endif'."
+where = "src/libscotch/bdgraph_bipart_ml.c:103-107"
+patched = "green"
+to_fix = "Default case of the fold switch is still compiled only under SCOTCH_DEBUG_BDGRAPH2 (right macro now), so release -O2 warns; series patch G22 0004 makes it unconditional. Sibling vdgraph_separate_ml.c:450-452 still uses SCOTCH_DEBUG_BDGRAPH2 in a Vdgraph routine (G23 0001)."
+notes = "Same compile of $INFRA/patched/src/libscotch/bdgraph_bipart_ml.c: no warning (default case unconditional at :332)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

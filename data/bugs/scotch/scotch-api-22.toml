@@ -38,6 +38,21 @@ ref = "pyscotch-static-analysis-01-library-interface-seq#1 SCOTCH_graphPartOvlVi
 kind = "kit"
 path = "witnesses/scotch/G12-overlap-kgraph-rb/API-22"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-22"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G12-overlap-kgraph-rb"
+method = "ran"
+verdict = "fixed"
+evidence = "asan64: po.64 68719476736 with allocator_may_return_null=1 -> 'ERROR: SCOTCH_graphPartOvlView: out of memory', r=1, no ASan report; plain tree + failmalloc FAIL_NTH=3 po.plain 2 -> same error, r=1, exit 0 (no SEGV). Source: library_graph_map_view.c:717 has 'return (1);' after the errorPrint."
+where = "src/libscotch/library_graph_map_view.c:713-718 (fixed)"
+patched = "not-run"
+notes = "FAIL_NTH=1 and 2 exit 139, but those are the first two mallocs of the run (sizes 20/36, before the routine's memAllocGroup, call #3), not the recorded defect."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

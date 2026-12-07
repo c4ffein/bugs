@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G19-3"
 to = "scotch-dgr-08"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g19-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G19-dgraph-build-induce"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 src/libscotch/dgraph_ghst.c:284 `grafptr->procsidtab = memRealloc (procsidtab, procsidnbr * sizeof (int));` then :294-295 `if (reduglbtab[0] != 0) return (1);` while DGRAPHFREEPSID is only set at :298, so healthy ranks return with an unowned procsidtab."
+where = "src/libscotch/dgraph_ghst.c:284-298"
+patched = "not-run"
+to_fix = "Free procsidtab (or set DGRAPHFREEPSID) before the error return at :294-295; series patch 0005 restructures the routine."
+notes = "Tried LSan with the DGR-08 kit (ghstfi np3, fail rank 2, nth=0): on pristine the failing rank's SIGSEGV (scotch-dgr-08) makes mpirun kill the healthy ranks before LSan reports, so the leak itself was not observed; on $INFRA/patched the same run exits with no Scotch frame in the LSan output (only Open MPI leaks)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

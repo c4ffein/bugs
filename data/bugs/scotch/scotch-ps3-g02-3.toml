@@ -29,6 +29,26 @@ rel = "related"
 to = "scotch-ps-api-4"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/G02-arch-tleaf-hcub-build/run18.sh"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g02-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G02-arch-tleaf-hcub-build"
+method = "ran"
+verdict = "present"
+evidence = "run18.sh $INFRA/asan: archbuild 0 (SCOTCH_archLtleaf perm {5,0}) r=1 then ASan double-free arch_tleaf.c:174 <- arch.c:175 <- arch.c:157 (SCOTCH_archExit); archbuild 1 (duplicate perm) same; archbuild 4 (SCOTCH_archTleaf sizes {0,-3}) r=1 then double-free arch_tleaf.c:172. Same on asan64."
+where = "src/libscotch/library_arch.c:578, 583 (sizetab freed, class already 'tleaf'), 630, 637 (permtab freed, class 'ltleaf')"
+patched = "green"
+to_fix = "After a rejected build the Arch must be safe to pass to SCOTCH_archExit: do not free, or reset the pointers and the class (series 0004)."
+notes = "Patched: r=1 then 'exit ok' for modes 0, 1, 4, 7."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

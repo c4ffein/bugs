@@ -25,6 +25,26 @@ ref = "pyscotch-7.0.17-new#PS2-G10-8"
 "7.0.17" = "present"
 "7.0.18" = "present"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G10-mesh-separators/SEP-02"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g10-8"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "ran"
+verdict = "present"
+evidence = "v7.0.18 hmesh_mesh.c:114,126 `errorPrint (\"hmeshHgraph: out of memory (1|2)\")` inside hmeshMesh (:82). Seen live: FAIL_NTH=184 LD_PRELOAD=failmalloc.so sep02_errp 30 2 0 -> 'ERROR: hmeshHgraph: out of memory (1)' then 'hmeshOrderNd: cannot create node separation mesh'; patched prints 'hmeshMesh: out of memory (1)' at the same index."
+where = "src/libscotch/hmesh_mesh.c:114,126"
+patched = "green"
+to_fix = "Rename the two messages to hmeshMesh; record lists no patch file but the patched tree already has the corrected text."
+notes = "Record lists no patch_files although $INFRA/patched hmesh_mesh.c:114,138 is fixed."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

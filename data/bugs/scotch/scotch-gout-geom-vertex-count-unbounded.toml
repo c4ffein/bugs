@@ -8,11 +8,24 @@ kind = "oob"
 severity = "low"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "confirmed"
 source = []
 notes = "Bundles two items: the size wrap (main defect, new) and unchecked load returns; the graphLoad part (gout_c.c:206) is scotch-ps2-g27-8, judged by design since libscotcherrexit exits on error."
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-a"
+method = "ran"
+verdict = "present"
+evidence = "gout_c.c:349-365 unchanged: geomvertnbr only checked '< 1', then memAllocGroup (geomvertnbr * sizeof (C_GeoVert), ...). On this LP64 build a count of 2000000000 gives 'C_geoLoad: out of memory (2)' rc=1 (plain) / ASan 'out of memory: allocator is trying to allocate 0xee6b28088 bytes' at gout_c.c:359; no wrap, since size_t is 64-bit."
+where = "src/scotch/gout_c.c:349-365 (count); :206, :216, :219 (unchecked returns)"
+patched = "no-patch"
+to_fix = "Bound geomvertnbr (e.g. reject counts whose byte size overflows size_t) before the allocation; only matters where size_t is 32-bit."
+notes = "The heap overflow needs an ILP32 build and a geometry file with >178M entries: not reproducible here, source-read only for that part. The unchecked-return half has no effect in the shipped tool: gout links libscotcherrexit, and bad count (0) and a garbage map file both ended with 'bad input (1)' and rc=1 with an empty output file. patched/ gout_c.c is identical to pristine."
 
 [imported]

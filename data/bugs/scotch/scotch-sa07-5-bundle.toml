@@ -23,6 +23,26 @@ date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-07-kway-mapping#5 Library boundary: fixed/old part arrays tolerate only exactly -1 as \"f"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-b/t.c"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-b/u.c"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-b"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "On $INFRA/asan/lib: ./u old 99 (SCOTCH_graphRemap, parotab value 99 on cmplt 4) -> 'ERROR: mapBuild3: invalid part array', ret=1, so mapping.c:389 now tests archDomTerm's result. ./u old -2 -> ret=0, silently accepted. ./t fixed 99 0 -> 'kgraphMapRbBgraph: invalid fixed part array', ret=1 but the caller's part array is overwritten with zeros. ./t fixed -2 0 -> ASan heap-buffer-overflow graph_induce.c:184."
+where = "src/libscotch/mapping.c:371-392 (fixed: result checked; only ~0 skipped); src/libscotch/library_graph_map.c:229-245 (range check only under SCOTCH_DEBUG_LIBRARY1), :383-387"
+patched = "still-red"
+to_fix = "Negative values other than -1 are still unchecked at the library boundary in both the old-part and the fixed-part arrays (-2 in parotab is accepted, -2 in the fixed array overflows the heap); out-of-range positive fixed values are caught late, after the user's part array has been clobbered."
+notes = "Bundle; the parts are the separate records scotch-gra-23 and scotch-remapfixed-vfixnbr-inconsistent. Disagreement: the record's text says mapBuild3 ignores archDomTerm's result at mapping.c:389; in 7.0.18 that line is 'if (archDomTerm (...) != 0) { errorPrint (\"mapBuild3: invalid part array\"); goto fail; }'. 'patched' refers to the fixed -2 run only."
+
 [imported]
 
 [imported.pyscotch-static-analysis-07-kway-mapping]

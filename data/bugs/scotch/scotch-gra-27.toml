@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#GRA-27"
 kind = "kit"
 path = "witnesses/scotch/G15-order-io-seq-misc/GRA-27"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-27"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit dump built against $INFRA/asan, generated code compiled with -fsyntax-only: \"dumped_full.c:29:22: error: 'mydelotab_x' undeclared\"; v7.0.18 graph_dump.c:131 prints '%sedlotax = %sdelotab%s' while :213 declares the array as \"edlotab\"."
+where = "src/libscotch/graph_dump.c:131"
+patched = "green"
+to_fix = "Rename 'delotab' to 'edlotab' in the format string of graphDump2(); series patch 0005."
+notes = "Error is at line 29 of the generated file here (README says line 26)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G18-2"
 to = "scotch-dgr-01"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g18-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G18-dgraph-fold-redist"
+method = "source-read"
+verdict = "present"
+evidence = "v7.0.18 dgraph_fold_comm.c:541 '*commdattabptr = commdattab;' is executed before the SCOTCH_DEBUG_DGRAPH2 block whose 'goto fail' (:561, :568, and the internal error (5) branch) reach ':585 fail: memFree (commdattab); return (1);'. The callers then free the same pointer: dgraph_fold.c:303-304 and hdgraph_fold.c:291-292 'if (fldcommdattab != NULL) memFree (fldcommdattab);'."
+where = "src/libscotch/dgraph_fold_comm.c:541-543, 585-587; callers dgraph_fold.c:303-304, hdgraph_fold.c:291-292"
+patched = "not-run"
+to_fix = "Set the output pointers after the debug checks, or clear *commdattabptr at fail (series patch 0005). Debug builds only (SCOTCH_DEBUG_DGRAPH2)."
+notes = "Not run: the path needs a failed internal consistency check or a failed MPI_Allgather in a debug build; the double free applies to receiver processes (the caller frees only when DGRAPHFOLDCOMMRECV is set)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

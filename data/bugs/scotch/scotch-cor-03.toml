@@ -32,6 +32,22 @@ path = "witnesses/scotch/G01-arch-sub-dist/COR-03"
 [residue]
 "7.0.18" = "Sub-architecture terminal checks now unconditional, but empty lists still accepted"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-cor-03"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G01-arch-sub-dist"
+method = "ran"
+verdict = "partially-fixed"
+evidence = "kit/COR-03/run.sh $INFRA/asan/lib: sub_toomany/sub_neg rejected cleanly (ret=1); sub_zero ('sub 0 cmplt 4') -> ASan allocation-size-too-big 0xffffffffffffffec from memAllocGroup at arch_sub.c:403; sub_range/sub_dup print the right message then double-free (arch_sub.c:451 then :202, that is PS3-G01-1)."
+where = "src/libscotch/arch_sub.c:92 (termnbr < 0) and :396 (vnumnbr < 0) accept 0; :401-403 computes domnnbr = -1"
+patched = "green"
+to_fix = "Upstream must reject an empty terminal list (vnumnbr < 1) in archSubArchLoad and archSubArchBuild (series patch 0002); the double free on the newly unconditional range/duplicate checks needs 0001 (tracked as PS3-G01-1)."
+notes = "Range, duplicate, too-many and negative checks are unconditional in 7.0.18 as recorded; only the residue remains."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

@@ -34,6 +34,25 @@ ref = "pyscotch-static-analysis-08-separators-ordering#2 hgraphOrderCc DICO node
 [presence]
 "7.0.11" = "present"
 "7.0.12" = "fixed"
+"7.0.18" = "fixed"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-hegel/order.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ordercompute-check-o"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-hegel"
+method = "ran"
+verdict = "fixed"
+evidence = "bin-asan/order with strategy 'o' on 3 paths of 4, 5 paths of 3, 5 isolated vertices, 4 triangles: graphOrderCompute rc=0, cblknbr=3/5/5/4, graphOrderCheck rc=0. Code: order_check.c:98-99 only rejects a DICO node with cblknbr <= 1."
+where = "src/libscotch/order_check.c:94-99"
+patched = "green"
 
 [imported]
 

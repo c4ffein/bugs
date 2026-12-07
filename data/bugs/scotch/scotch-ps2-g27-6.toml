@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-new#PS2-G27-6"
 to = "scotch-cli-18"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g27-6"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "source-read"
+verdict = "present"
+evidence = "src/check/Makefile:669,671,672 run 'gmk_m2 -b1 -e 5 4 -g/dev/null', '-b1 -e -t 5 2', '-b1 -e -t 5 1'; src/check/CMakeLists.txt:518,522 run '-b1 5 4 -g' and '-b1 -t 5 1' only (no -e, no '-e -t 5 2' test)."
+where = "src/check/CMakeLists.txt:516-522; src/check/Makefile:668-672"
+patched = "no-patch"
+to_fix = "align the CMake gmk_m2 tests with the Makefile ones (add -e and the 5 2 case)"
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-review#DMO-13"
 kind = "kit"
 path = "witnesses/scotch/G23-vdgraph-dorder/DMO-13"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-dmo-13"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G23-vdgraph-dorder"
+method = "ran"
+verdict = "fixed"
+evidence = "detect_leaks=1 mpirun -np 2 ./dtest_asan 4elt.grf -1 order \"\" 0 b blk.out -> 0 lines mentioning dorder_io_block.c; same with /dev/full -> '(0): ERROR: dorderSaveBlock2: bad output (2)', 'rank 0: OrderSave(b) rc=1'."
+where = "src/libscotch/dorder_io_block.c:88-131"
+patched = "green"
+notes = "Residue seen again, as recorded: lbl.grf (12 vertices) to /dev/full -> 'rank 0: OrderSave(b) rc=0' on pristine and patched (output fits the stdio buffer, no fflush/ferror; putc separators unchecked). blk.out md5 differed between my pristine and patched runs (d0583935 vs 52a6a784) and from the recorded aca951a7; not investigated (one run each)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

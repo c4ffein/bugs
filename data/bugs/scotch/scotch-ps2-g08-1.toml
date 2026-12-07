@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G08-1"
 to = "scotch-sep-13"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g08-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G08-bgraph-gg-gain"
+method = "ran"
+verdict = "present"
+evidence = "v7.0.18 bgraph_bipart_gg.c:308 thrdnbr = contextThreadNbr(), :328 passnbr = (paraptr->passnbr + (thrdnbr - 1)) / thrdnbr, :359 contextThreadLaunch; grep for determ/contextValuesGetInt in the file: no hit. Run, $INFRA/asan gpart 4 m16x16_b100000_v.grf -M'r{sep=h{pass=20}}' SCOTCH_DETERMINISTIC=1, 12 runs each: thr=1 44898414, thr=2 184be4b5, thr=4 82e36d44 (three different partitions)."
+where = "src/libscotch/bgraph_bipart_gg.c:308, :328, :359"
+patched = "green"
+to_fix = "upstream GG never consults the deterministic option; series patch 0003 restricts the work to thread 0 when it is set"
+notes = "The run alone does not isolate this defect: on pristine the thread-count dependence is also fed by the SEP-13 seeding race and by the context split of PS2-G08-2; the source read is what pins it. On $INFRA/patched (whole series) thr=1,2,4 all give 44898414 (h) and 1d497d7d (default), 12/12 each, so the 1-thread vs >=2-thread residual noted in the old SUMMARY is gone with the whole series."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

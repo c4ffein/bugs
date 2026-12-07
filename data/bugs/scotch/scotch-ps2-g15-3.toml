@@ -29,6 +29,25 @@ ref = "pyscotch-7.0.17-new#PS2-G15-3"
 to = "scotch-gra-22"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G15-order-io-seq-misc/runall.sh"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g15-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit/runall.sh pristine: bl 'b{cmin=1,strat=s}' 1 2 -> 'orderCheck2: invalid number of vertex nodes (2)', check=1, covered=6/8, 'BLOCKS DO NOT COVER ALL VERTICES'; loop ends at hgraph_order_bl.c:172 'while (vnlosum < grafptr->vnlosum)'."
+where = "src/libscotch/hgraph_order_bl.c:161-172"
+patched = "green"
+to_fix = "The splitting loop must run until all columns are consumed, not until the load sum is reached; series patch 0007 (covered=8/8 check=0)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

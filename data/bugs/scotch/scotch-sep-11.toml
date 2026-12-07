@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#SEP-11"
 kind = "kit"
 path = "witnesses/scotch/G08-bgraph-gg-gain/SEP-11"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-sep-11"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G08-bgraph-gg-gain"
+method = "ran"
+verdict = "present"
+evidence = "v7.0.18 bgraph_bipart_gg.c:375-377: (thrdtab[thrdnum].cmloval == cmloval) && (thrdtab[thrdnum].cpl0dlt < cpl0dlt), signed comparison, no ABS. kit/SEP-11/sep11 8 threads, 40 seeds: $INFRA/asan n=60 mean |l0-l1| 15.35 max 20, n=200 mean 22.55 max 32; $INFRA/patched n=60 mean 3.15 max 14, n=200 mean 21.10 max 28 (cut 899 for n=60 in all runs). run/sep11_*.txt"
+where = "src/libscotch/bgraph_bipart_gg.c:375-377"
+patched = "green"
+to_fix = "upstream cross-thread reduction still compares the signed imbalance on ties; series patch 0001 (ABS on both sides) fixes it"
+notes = "Pristine runs are racy (SEP-13), and $INFRA/patched carries the whole series, not 0001 alone, so the pristine-vs-patched gap is not attributable to the one-line change by this run alone; the kit's isolating build (build_no11) was not rebuilt. Quality defect (worse balance), no crash."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

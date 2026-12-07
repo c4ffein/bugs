@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-review#GRA-03"
 kind = "kit"
 path = "witnesses/scotch/G15-order-io-seq-misc/GRA-03"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-gra-03"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit/runall.sh pristine: gotst p4.grf bad_count.ord -> ASan heap-buffer-overflow WRITE in intLoad (common_integer.c:121) from orderLoad order_io.c:107; bad_range/bad_neg -> heap-buffer-overflow WRITE in orderPeri order.c:170 from order_io.c:120; bad_dup -> SEGV in orderPeri from SCOTCH_graphOrderLoad library_graph_order.c:151; bad_short accepted by orderLoad."
+where = "src/libscotch/order_io.c:90-120; src/libscotch/order.c:170; src/libscotch/library_graph_order.c:151"
+patched = "green"
+to_fix = "orderLoad() must check the vertex count against the graph and the range/uniqueness of permutation values before orderPeri(); series patch 0001."
+notes = "The overflow frame for bad_count is now reported at common_integer.c:121 (intLoad) called from order_io.c:107."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]

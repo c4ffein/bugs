@@ -33,6 +33,22 @@ path = "witnesses/scotch/G12-overlap-kgraph-rb/PS2-G12-3"
 to = "scotch-sep-13"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g12-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G12-overlap-kgraph-rb"
+method = "ran"
+verdict = "present"
+evidence = "PS2-G12-3/run.sh on asan (SCOTCH_DETERMINISTIC=1, bump.grf, 9 parts): 'ovl: t1-vs-t2=16606 t2-vs-t4=7132', 'rb: t1-vs-t2=15194 t2-vs-t4=4552'; two runs with 2 threads are identical (0 differing lines for both). kgraph_map_rb_part.c:316 and wgraph_part_rb.c:377 call contextThreadLaunchSplit with no test of the deterministic option."
+where = "src/libscotch/kgraph_map_rb_part.c:316; src/libscotch/wgraph_part_rb.c:377"
+patched = "green"
+to_fix = "Do not split the context in kgraphMapRbPart2()/wgraphPartRb2() when deterministic behaviour is requested (series patch G12 0008); the rb case also needs the bgraphBipartGg fixes of group G08."
+notes = "On the full-series tree both cases give 0 / 0. The rb t2-vs-t4 count differs from the recorded one (4552 here, 13028 recorded), so that figure is not stable across machines or runs."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -7,7 +7,30 @@ where = "src/libscotch/library_arch_build.c:95 (7.0.11): SCOTCH_stratGraphBipart
 kind = "other"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "confirmed"
 source = []
+
+[presence]
+"7.0.18" = "present"
+
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/recheck-2026-12-06/Z-other-b/t.c"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-stratbipart-error-name"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-other-b"
+method = "ran"
+verdict = "present"
+evidence = "./t bipart on $INFRA/asan/lib: SCOTCH_stratGraphBipart(&s, \"zzz{{\") prints 'ERROR: SCOTCH_stratBipart: error in bipartitioning strategy' and returns 1. Source: library_arch_build.c:95 errorPrint (STRINGIFY (SCOTCH_stratBipart) \": error in bipartitioning strategy\")."
+where = "src/libscotch/library_arch_build.c:95"
+patched = "still-red"
+to_fix = "Use STRINGIFY (SCOTCH_stratGraphBipart)."
+notes = "Lead confirmed; line 95 is still exact in 7.0.18. Cosmetic. No previous presence recorded, hence agrees_with_record null. With a renaming build (SCOTCH_NAME_SUFFIX) the message would also escape the rename table; not built here."
 
 [imported]

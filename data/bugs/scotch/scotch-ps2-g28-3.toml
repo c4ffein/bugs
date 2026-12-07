@@ -29,6 +29,22 @@ ref = "pyscotch-7.0.17-new#PS2-G28-3"
 to = "scotch-bld-22"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g28-3"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G28-tools-docs-tests"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan/bin/amk_grf m4x4.grf | head -2 -> 'deco' '1' (and '2' with -2), while v7.0.18 s_p.tex:305-306 says -2 creates deco 2 'rather than a ``deco~0'' one' and :335 'to build the ``deco~0'' decomposition'; the gmap/gpart section has \\iteme[\\texttt{-V}] at both :589 and :605."
+where = "doc/src/scotch/s_p.tex:306, 335, 589 and 605"
+patched = "green"
+to_fix = "Say deco~1 at s_p.tex:306 and :335, drop one of the two -V items of the gmap section (part of patch 0007; patched tree reads deco~1 and has one -V)."
+notes = "Recorded line 606 for the duplicate -V is :605 in 7.0.18."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -25,6 +25,21 @@ ref = "pyscotch-7.0.17-new#PS2-G27-8"
 to = "scotch-ps2-g15-6"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G27-seq-tools/PS2-G15-6"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G27-seq-tools"
+method = "ran"
+verdict = "not-a-bug"
+evidence = "src/scotch/amk_grf.c:172 'SCOTCH_graphLoad (&grafdat, C_filepntrgrfinp, -1, 0);' status still unchecked; kit PS2-G15-6 on asan: gotst p.grf bad.ord /dev/null -> 'gotst: ERROR: orderLoad: bad input (3)', rc=1 (libscotcherrexit exits on first error)."
+where = "src/scotch/amk_grf.c:172 (and the other tools listed in the record)"
+patched = "no-patch"
+notes = "Code still as described; by design."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -33,6 +33,21 @@ path = "witnesses/scotch/G10-mesh-separators/PS-SEP-4"
 to = "scotch-sep-03"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps-sep-4"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G10-mesh-separators"
+method = "ran"
+verdict = "present"
+evidence = "$INFRA/asan/bin/gord kit/PS-SEP-4/{iso_w2,iso_w2_edge,iso_w3_w2_edge,isolated_v}.grf /dev/null -od -> 'gord: ERROR: hallOrderHdR2Halmd: internal error (2)' rc=1 (same on plain); iso_w1 -od and iso_w2 -of rc=0; sep03_asan 30 -> same error via mesh default strategy."
+where = "src/libscotch/hall_order_hd.c (hallOrderHdR2Halmd, internal error (2))"
+patched = "green"
+to_fix = "Upstream HD ordering still miscounts zero-degree variables of weight > 1; series patch 0003 fixes it (all five graphs and sep03 30 rc=0 on patched)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

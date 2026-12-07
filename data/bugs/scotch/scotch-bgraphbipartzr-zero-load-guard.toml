@@ -7,7 +7,7 @@ where = "src/libscotch/bgraph_bipart_zr.c: bgraphBipartZr() (:83)"
 kind = "wrong-result"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "suspected"
 notes = "Low impact: state stays self-consistent."
 
 [[source]]
@@ -15,12 +15,29 @@ ref = "pyscotch-static-analysis-06-bipartitioning#F10 — zr: wrong guard with z
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
 date = "2026-07-13"
 date_is = "stated"
 ref = "pyscotch-static-analysis-06-bipartitioning#F10 — zr: wrong guard with zero-weight vertices (diverges from gp's correc"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bgraphbipartzr-zero-load-guard"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-a"
+method = "source-read"
+verdict = "present"
+evidence = "bgraph_bipart_zr.c:83: 'if (grafptr->compload0 != grafptr->s.velosum) bgraphZero (grafptr);' while bgraph_bipart_gp.c:106 tests 'grafptr->compsize0 != grafptr->s.vertnbr'."
+where = "src/libscotch/bgraph_bipart_zr.c:83"
+patched = "no-patch"
+to_fix = "test compsize0 != s.vertnbr as gp does"
+notes = "Only matters for graphs with zero-load vertices all sitting in part 1 when 'z' is applied; result stays self-consistent. Not run."
 
 [imported]
 

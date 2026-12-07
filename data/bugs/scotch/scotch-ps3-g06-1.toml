@@ -29,6 +29,25 @@ rel = "related"
 to = "scotch-ps2-g06-3"
 rel = "related"
 
+[[witness]]
+kind = "kit"
+path = "witnesses/scotch/G06-threads-context/COR-24"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps3-g06-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G06-threads-context"
+method = "ran"
+verdict = "present"
+evidence = "kit/COR-24/core under 'taskset -c 2-3' on $INFRA/asan: coretab {-1 -1 -1 -1} -> all four threads Cpus_allowed_list 0; {-1 3 -1 2} -> 0,3,0,2 (CPU 0 is outside the 2-3 mask)."
+where = "src/libscotch/common_thread.c:927-935 (threadProcessCoreNum: 'thrdnum %= corenbr' keeps -1, loop 'for (corenum = 0; thrdnum >= 0; ...)' not entered, returns 0); call sites :141, :153"
+patched = "green"
+to_fix = "A core number of -1, documented at s_l.tex:8224-8226 as 'not bound', binds the thread to CPU 0 even outside the process mask; series patch 0003 returns -1 for negative numbers ({-1 -1 -1 -1} -> 2-3 x4, {-1 3 -1 2} -> 2-3,3,2-3,2 on $INFRA/patched)."
+
 [imported]
 
 [imported."pyscotch-7.0.18-new"]

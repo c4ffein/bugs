@@ -7,7 +7,7 @@ where = "src/libscotch/bgraph_bipart_fm.c: bgraphBipartFm() (:479-484)"
 kind = "wrong-result"
 disclosure = "public"
 first_seen = "7.0.11"
-state = "lead"
+state = "suspected"
 notes = "Copied from vgraph_separate_fm.c, where part 2 is the separator. This only costs refinement quality, and graph state stays consistent. Present since 6.0.5."
 
 [[source]]
@@ -15,6 +15,7 @@ ref = "pyscotch-static-analysis-06-bipartitioning#F3 — FM: partval == 2 in bac
 
 [presence]
 "7.0.11" = "present"
+"7.0.18" = "present"
 
 [[discovery]]
 by = "pyscotch-static-analysis"
@@ -31,6 +32,22 @@ reason = "reviewed 2026-11-06: same function (bgraph_bipart_fm.c:bgraphbipartfm)
 to = "scotch-bgraphbipartfm-swap-lower-bound"
 rel = "distinct-from"
 reason = "reviewed 2026-11-06: same function (bgraph_bipart_fm.c:bgraphbipartfm), different defects"
+
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-bgraphbipartfm-backtrack-relink-dead"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group Z-leads-a"
+method = "source-read"
+verdict = "present"
+evidence = "bgraph_bipart_fm.c:479-484: backtrack unlinks a restored vertex from the gain table, sets it free, then re-links only 'if (bgraphBipartFmIsFree (...) && (partval == 2))'; partval is 0/1 in bgraph FM (same test is at vgraph_separate_fm.c:329 where 2 is the separator). The following loop (:501-511) re-adds only locked (moved) vertices."
+where = "src/libscotch/bgraph_bipart_fm.c:479-484"
+patched = "no-patch"
+to_fix = "re-link on the bgraph criterion (commcut > 0, or typeval == ALL) instead of partval == 2"
+notes = "Effect is quality only: frontier vertices that were touched (gain updated) but not moved in a rolled-back pass are absent from the table in the next pass until a neighbour move re-adds them. Not demonstrated by a run."
 
 [imported]
 

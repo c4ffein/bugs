@@ -33,6 +33,21 @@ path = "witnesses/scotch/G06-threads-context/PS2-G06-2"
 to = "scotch-api-02"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g06-2"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G06-threads-context"
+method = "ran"
+verdict = "present"
+evidence = "gfortran kit/PS2-G06-2/opt_f.f90 against $INFRA/asan: 'undefined reference to `scotchfcontextoptionparse_''; v7.0.18 library_context_f.c has only CONTEXTOPTIONGETNUM (:185) and CONTEXTOPTIONSETNUM (:200); no 'contextOptionParse' anywhere under v7.0.18/doc."
+where = "src/libscotch/library_context_f.c (missing wrapper); doc/src/scotch/s_l.tex (missing entry)"
+patched = "green"
+to_fix = "SCOTCH_contextOptionParse() has no Fortran interface and no user-manual entry; series patch 0005 adds both (on $INFRA/patched: 'parse d: ierr = 0', 'deterministic = 1 fixedseed = 1', 'parse x: ierr = 1')."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

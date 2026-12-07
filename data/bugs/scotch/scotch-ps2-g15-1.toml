@@ -29,6 +29,21 @@ ref = "pyscotch-7.0.17-new#PS2-G15-1"
 to = "scotch-gra-25"
 rel = "related"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-ps2-g15-1"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G15-order-io-seq-misc"
+method = "ran"
+verdict = "present"
+evidence = "kit leak g dbl2.grf 'o{strat=b{cmin=0,strat=s}}' on $INFRA/asan: 'hgraphOrderCc: cannot compute ordering on induced graph' then 'AddressSanitizer: BUS on unknown address (... bp 0xbebebebebebebeae ...)'; code at hgraph_order_cc.c:173 sets cblknbr = rootnbr, cells are initialized one per loop turn (:180-183) and :197-200 breaks on error."
+where = "src/libscotch/hgraph_order_cc.c:173-201"
+patched = "green"
+to_fix = "Initialize every cblktab cell before ordering the components (or reduce cblknbr on failure); series patch 0004."
+
 [imported]
 
 [imported."pyscotch-7.0.17-new"]

@@ -47,6 +47,22 @@ ref = "pyscotch-static-analysis-02-library-interface-par#F12 (low) — SCOTCH_dg
 kind = "kit"
 path = "witnesses/scotch/G05-strategy-tables-api/API-23"
 
+[[witness]]
+kind = "test"
+path = "witnesses/scotch/tests/scotch-api-23"
+
+[[recheck]]
+version = "7.0.18"
+date = "2026-12-06"
+by = "re-check on pristine v7.0.18 (275a92121f8a), automated, group G05-strategy-tables-api"
+method = "ran"
+verdict = "present"
+evidence = "kit/API-23 against $INFRA/plain: `SCOTCH_FAIL_AT=3 LD_PRELOAD=./failmalloc.so ./map` -> '[failmalloc] NULL at call 3 size=264', 'ERROR: SCOTCH_graphMapInit: out of memory', then core dump rc=139. Source: library_graph_map.c:411 'SCOTCH_graphMapInit (grafptr, &mappdat, archptr, parttab);' result dropped; library_graph_coarsen.c:100 and :138 'return (1);' after 'cannot initialize context' (dgraph twin returns 2)."
+where = "src/libscotch/library_graph_map.c:411, :438, :468-469, :501-502; library_dgraph_map.c:225; library_graph_order.c:447; library_mesh_order.c:319, :351; library_arch_build.c:132 (stratInit result unchecked); library_graph_coarsen.c:100, :138"
+patched = "not-run"
+to_fix = "Nothing changed upstream: all listed wrappers still drop their *Init result and graphCoarsen/graphCoarsenMatch still return 1 on context failure. Series patches G05 0005 + 0006 cover it."
+notes = "Patched not run: $INFRA/patched is an ASan build and the malloc interposer does not take effect under ASan (tried with verify_asan_link_order=0: the failure is never injected into libscotch). Read only: patched library_graph_map.c:419 checks the Init result, library_graph_coarsen.c:100/:138 return 2. Only the SCOTCH_graphMap wrapper was run; the other wrappers and the return-code half are source-read. Side observation, same kit: FAIL_AT=4 prints 'ERROR: contextValuesInit: out of memory' yet SCOTCH_graphMap returns 0 (not part of this record)."
+
 [imported]
 
 [imported."pyscotch-7.0.17-review"]
