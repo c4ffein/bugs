@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "79daea23-94e6-4bd3-98ab-cac37745d6d8"
+title    = "the mesh and torus building routines reject a dimension smaller than one and a size that does not fit in a SCOTCH_Num"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_arch_mesh_build_reject.c"]
+
+# The size test that 7.0.18 added, "(size * dimension) < size", only catches
+# a product that wraps below the size it had: @5 times @4, and @2 times @2
+# times 5, wrap to a quarter of the range of SCOTCH_Num and are accepted
+# (81920 x 65536 gives a mesh of 1073741824 vertices when SCOTCH_Num is 32
+# bits). On a build with -fsanitize=undefined each of these multiplications
+# is reported as a signed integer overflow, in library_arch.c.
+[[case]]
+name = "mesh2-size-wraps"
+cmd  = ["{test}", "mesh2", "@5", "@4"]
+
+[[case]]
+name = "mesh3-size-wraps"
+cmd  = ["{test}", "mesh3", "@2", "@2", "5"]
+
+[[case]]
+name = "meshX-size-wraps"
+cmd  = ["{test}", "meshX", "@5", "@4"]
+
+[[case]]
+name = "torus2-size-wraps"
+cmd  = ["{test}", "torus2", "@5", "@4"]
+
+[[case]]
+name = "torus3-size-wraps"
+cmd  = ["{test}", "torus3", "@2", "@2", "5"]
+
+[[case]]
+name = "torusX-size-wraps"
+cmd  = ["{test}", "torusX", "@5", "@4"]
+
+# SCOTCH_archMeshX() checks every dimension but the first.
+[[case]]
+name = "meshX-first-dimension-zero"
+cmd  = ["{test}", "meshX", "0", "4"]
+
+# The torus routines got the size test but not the "< 1" tests of the mesh
+# routines: a null first dimension makes a torus of size zero.
+[[case]]
+name = "torus2-first-dimension-zero"
+cmd  = ["{test}", "torus2", "0", "5"]
+
+[[case]]
+name = "torus3-first-dimension-zero"
+cmd  = ["{test}", "torus3", "0", "2", "3"]
+
+[[case]]
+name = "torusX-first-dimension-zero"
+cmd  = ["{test}", "torusX", "0", "4"]
+
+[[case]]
+name = "torusX-no-dimension"
+cmd  = ["{test}", "torusX"]

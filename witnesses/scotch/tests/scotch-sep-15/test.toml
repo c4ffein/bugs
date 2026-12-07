@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "e177903f-edeb-4927-8a5c-ad4b4284a0a5"
+title    = "a nested dissection ordering of a mesh fails without a memory error or a leak when an allocation fails"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+leaks    = true
+sources  = ["../_common/test_scotch_mesh_order_built.c"]
+preload  = ["../_common/fishim.c"]
+
+# A mesh of 4 x 4 quadrangles with node loads, ordered by nested dissection
+# with the greedy graph growing separation method, leaves and separators
+# ordered as they come: every allocation of the ordering fails in turn.
+# hmeshOrderNd() allocates the part array and the separator array as one
+# group; when meshInduceSepa() fails, it frees the separator array, which
+# is not the start of the group. The second half of the record (the mesh
+# built by hmeshMesh() not freed on "hmeshOrderNd: out of memory (1)") is
+# further in the same run, for LeakSanitizer to report.
+[[case]]
+name = "nested-dissection-allocations"
+cmd  = ["{test}", "quad", "4", "0", "node", "alloc", "n{sep=h{pass=10},ole=s,ose=s}"]

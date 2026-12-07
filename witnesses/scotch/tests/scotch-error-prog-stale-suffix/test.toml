@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1cf190a5-e544-466f-ab99-8f7eeff4befc"
+title    = "the program name set by SCOTCH_errorProg() replaces the one that was set before, whatever their lengths"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_error_prog.c"]
+
+# A second name that is not shorter than the first one covers it.
+[[case]]
+name = "longer-name-second"
+cmd  = ["{test}", "ab", "longprogname"]
+
+# errorProg() (library_error.c) copies the characters of the name with
+# strncpy(), up to its length: no end of string is written, and what a
+# longer name left after them is kept. "ab" after "longprogname" prints as
+# "abngprogname".
+[[case]]
+name = "shorter-name-second"
+cmd  = ["{test}", "longprogname", "ab"]
+
+# An empty name copies nothing at all: the first name stays.
+[[case]]
+name = "empty-name-second"
+cmd  = ["{test}", "longprogname", ""]

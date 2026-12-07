@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ab07276c-7755-4a81-9c05-88bcbd7c19e7"
+title    = "when a thread cannot be created, the threads already launched are released before their lock and their context are destroyed"
+tree     = "tsan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_scotch_context_thread_create_fail.c"]
+timeout  = 10
+
+# The program asks for four threads and makes the second or the third thread
+# creation fail, so that one or two threads are already running when
+# SCOTCH_contextThreadSpawn() gives up. In 7.0.18 the calling thread then
+# lowers the thread number without the lock while these threads read it in
+# their start-up barrier (the first report of ThreadSanitizer, in
+# threadContextInit()), and destroys the condition variable and the mutex
+# they wait on.
+#
+# Same program and inputs as scotch-cor-09, which is the hang these inputs
+# give on a build without ThreadSanitizer.
+
+[[case]]
+name = "second-creation-fails"
+cmd  = ["{test}", "4", "2"]
+
+[[case]]
+name = "third-creation-fails"
+cmd  = ["{test}", "4", "3"]

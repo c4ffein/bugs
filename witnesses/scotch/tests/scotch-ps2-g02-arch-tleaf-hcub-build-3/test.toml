@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b8edfc22-642f-4c92-b4b2-eabd437f3216"
+title    = "the parallel exchange method computes nothing undefined from an out-of-range \"sbbt\" strategy parameter"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+mpi      = 2
+sources  = ["test_scotch_dgraph_part_sbbt.c"]
+timeout  = 60
+
+# The strategy goes through SCOTCH_stratDgraphMap(): dgpart drops its "-m"
+# option.  "bal=0" makes the method run whatever the balance.
+[[case]]
+name = "sbbt-above-int-bits"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "40"]
+
+[[case]]
+name = "sbbt-negative"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "-1"]
+
+# No case for a valid value: with the default, "sbbt=5", this run stops on
+# another undefined shift, of the flag macros (bdgraph_bipart_ex.c:411),
+# which is another bug's.

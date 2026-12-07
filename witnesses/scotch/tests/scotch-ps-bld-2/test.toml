@@ -1,0 +1,18 @@
+bug      = "59fb9cbd-6d79-4754-9f0f-91dc3edab67c"
+title    = "the MPI vendor test of src/CMakeLists.txt does not stop the configuration when the MPI library version string is empty"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+# The text of the CMake file: string(REGEX ...) must not take the version
+# string as an unquoted variable reference, which is no argument at all when
+# the string is empty.
+[[case]]
+name = "regex-input-quoted"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "text"]
+
+# The same lines run by CMake with an empty version string. Needs cmake.
+[[case]]
+name = "empty-version-string"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "cmake"]

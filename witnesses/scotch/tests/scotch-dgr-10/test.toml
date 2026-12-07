@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5a9e9e1e-e962-409a-a992-08fba4ef82fd"
+title    = "SCOTCH_dgraphGather() fails on every process, without a memory error, when one of them cannot allocate its arrays"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_gather_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 2
+timeout  = 10
+
+# All the blocks of dgraphGatherAll2() are allocated by memAllocGroup(),
+# which FI_FROM counts from the call of SCOTCH_dgraphGather(): for the root,
+# the vertex arrays, the edge arrays, then the count arrays; for the other
+# process, the count arrays only.
+
+# The second process provides no centralized graph.  When its allocation
+# fails, the error path reads the vertex array of the centralized graph
+# through the null pointer.
+[[case]]
+name = "non-root-count-arrays"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "0", FI_RANK = "1" }
+
+# When the root cannot allocate the arrays of the centralized graph, the
+# same error path tests and frees the pointer to the count arrays, which
+# was never given a value.  What it holds is what the previous calls left
+# on the stack, zero in these builds: check.sh loads the routine compiled
+# with -ftrivial-auto-var-init=pattern over the library, so that the read
+# of the variable shows whatever the stack holds.
+[[case]]
+name    = "root-vertex-arrays"
+cmd     = ["sh", "{dir}/check.sh", "{tree}", "{test}", "{tree}/src/check/data/m4x4.grf"]
+env     = { FI_FROM = "memAllocGroup", FI_NTH = "0", FI_RANK = "0" }
+mpi     = 0
+timeout = 60
+
+[[case]]
+name    = "root-edge-arrays"
+cmd     = ["sh", "{dir}/check.sh", "{tree}", "{test}", "{tree}/src/check/data/m4x4.grf"]
+env     = { FI_FROM = "memAllocGroup", FI_NTH = "1", FI_RANK = "0" }
+mpi     = 0
+timeout = 60

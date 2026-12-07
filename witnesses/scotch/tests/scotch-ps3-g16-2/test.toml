@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b926ac02-72af-4049-b7c6-6a7fed891c76"
+title    = "the manual section of SCOTCH_graphPartOvlView refers to the section of SCOTCH_graphPartOvl without defining its label again, and its C synopsis has the types of library.h"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The label of the section of SCOTCH_graphPartOvl is defined once in
+# doc/src/scotch/*.tex.
+[[case]]
+name = "label-defined-once"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "label"]
+
+# The C synopsis against the prototype of src/libscotch/library.h.
+[[case]]
+name = "c-synopsis-types"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "synopsis"]

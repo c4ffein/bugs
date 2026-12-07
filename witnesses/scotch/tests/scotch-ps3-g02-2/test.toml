@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c3d8d627-5539-4f19-b007-79c5e5314757"
+title    = "the size checks of tree-leaf architectures reject a number of terminals that overflows without computing it"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_arch_tleaf_size.c"]
+
+# The check of archTleafArchLoad() (arch_tleaf.c:141).
+[[case]]
+name = "load-product-truncates-to-zero"
+cmd  = ["{test}", "load", "zero"]
+
+# The check of SCOTCH_archTleaf() (library_arch.c:581).
+[[case]]
+name = "build-product-truncates-to-zero"
+cmd  = ["{test}", "build", "zero"]
+
+# The same check, on a product that it misses: without the sanitizer the
+# architecture is accepted, with 131072 terminals for 131072 * 32769.
+[[case]]
+name = "build-product-not-smaller"
+cmd  = ["{test}", "build", "above"]
+
+# "load above", the product that archTleafArchLoad() misses, is the
+# "terminals-overflow" case of scotch-cor-07, on a tree without sanitizer.

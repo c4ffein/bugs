@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c43db063-4c3e-4a92-a61b-64a67981338b"
+title    = "a hypercube architecture of a dimension that the library accepts has 2^dimension terminals"
+tree     = "asan64"
+shows    = "sanitizer"
+upstream = "fits"
+sources  = ["test_arch_hcub_size.c"]
+
+# With a 32-bit SCOTCH_Num, dimensions above 30 are rejected, and every
+# case is green: that half was fixed before 7.0.17. With a 64-bit one,
+# dimensions up to 62 are accepted, and sized by shifting an int.
+
+[[case]]
+name = "load-dimension-30"
+cmd  = ["{test}", "load", "30"]
+
+[[case]]
+name = "load-dimension-31"
+cmd  = ["{test}", "load", "31"]
+
+[[case]]
+name = "load-dimension-62"
+cmd  = ["{test}", "load", "62"]
+
+[[case]]
+name = "build-dimension-31"
+cmd  = ["{test}", "build", "31"]
+
+[[case]]
+name = "load-dimension-63"
+cmd  = ["{test}", "load", "63"]

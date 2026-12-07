@@ -1,0 +1,15 @@
+bug      = "e3dd0687-17e4-4525-8ae6-b34d336a08d3"
+title    = "the CMake rule that generates a Fortran header depends on the template that it reads"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# scotchf.h is made from library_f.h.
+[[case]]
+name = "scotchf.h"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "scotchf.h"]
+
+# ptscotchf.h is made from library_pt_f.h.
+[[case]]
+name = "ptscotchf.h"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "ptscotchf.h"]

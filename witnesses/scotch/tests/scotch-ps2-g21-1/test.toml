@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "01b2cad5-e087-40a1-a4d6-09e60c1795b3"
+title    = "SCOTCH_dgraphBand() and SCOTCH_dgraphGrow() return an error on every process when one of them cannot allocate its communication buffers"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_alloc_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 2
+timeout  = 8
+
+# The second process cannot allocate memory in dgraphBand2Coll(),
+# dgraphGrow2Coll() or dgraphGrow2Ptop() (dgraph_band_grow.c, compiled once
+# for the band and once for the growth) and returns an error.  The others
+# are told of it only in a library compiled with SCOTCH_DEBUG_DGRAPH1:
+# without it they start the exchange and wait for the second process
+# forever.  The last line printed is then the message of the allocation that
+# failed.
+
+# The index array that SCOTCH_dgraphBand() allocates for dgraphBand2Coll(),
+# which is given a NULL pointer.
+[[case]]
+name = "band-coll-index-array"
+cmd  = ["{test}", "band", "path", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "SCOTCH_dgraphBand", FI_NTH = "0" }
+
+# The buffers of dgraphBand2Coll() itself, its only group allocation and the
+# first one of SCOTCH_dgraphBand().
+[[case]]
+name = "band-coll-buffers"
+cmd  = ["{test}", "band", "path", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "memAllocGroup", FI_NTH = "0" }
+
+[[case]]
+name = "grow-coll-buffers"
+cmd  = ["{test}", "grow", "ring", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "memAllocGroup", FI_NTH = "0" }
+
+# Four processes of which only the first two are neighbors: point-to-point
+# communication.  dgraphGrow2Ptop() also frees the part array of the caller
+# there (scotch-dgr-07): this case needs both fixes to pass.
+[[case]]
+name = "grow-ptop-buffers"
+mpi  = 4
+cmd  = ["{test}", "grow", "sparse", "0", "4"]
+env  = { FI_RANK = "1", FI_FROM = "memAllocGroup", FI_NTH = "0" }

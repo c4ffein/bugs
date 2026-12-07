@@ -1,0 +1,12 @@
+bug      = "8adc6dbb-f455-4054-89b2-662c2e52faaa"
+title    = "the gmap tests of src/check/Makefile name each mapping file after the target architecture that it is computed for"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The commands of the goal check_prog_gmap are listed by make -n (nothing
+# is run or written): bump_h3.map must be the mapping onto h3.tgt, not the
+# one onto sub_dist_mesh2d.tgt.
+[[case]]
+name = "check_prog_gmap"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "check_prog_gmap"]

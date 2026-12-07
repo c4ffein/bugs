@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4c102b85-15df-4197-8c09-00c40c9918b2"
+title    = "the point-to-point band and growth routines report an allocation failure and leave the index array to their caller"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_alloc_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 1
+
+# On one process the library communicates point-to-point: dgraphBand2Ptop()
+# and dgraphGrow2Ptop() (dgraph_band_grow.c) are called, and nobody waits
+# for the process that fails, so that the absence of agreement between
+# processes (scotch-ps2-g21-1) is not in the way.  The graph is based at 1.
+
+# The index array that SCOTCH_dgraphBand() allocates for dgraphBand2Ptop()
+# cannot be allocated: the routine is given a NULL pointer, and writes
+# through it.
+[[case]]
+name = "band-index-array"
+cmd  = ["{test}", "band", "path", "1", "8"]
+env  = { FI_FROM = "SCOTCH_dgraphBand", FI_NTH = "0" }
+
+# The buffers of dgraphBand2Ptop() cannot be allocated: it frees the index
+# array of SCOTCH_dgraphBand(), from its based address, and
+# SCOTCH_dgraphBand() frees it again.
+[[case]]
+name = "band-buffers"
+cmd  = ["{test}", "band", "path", "1", "8"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "0" }
+
+# The buffers of dgraphGrow2Ptop() cannot be allocated: it frees the part
+# array of the user, from its based address.
+[[case]]
+name = "grow-buffers"
+cmd  = ["{test}", "grow", "path", "1", "8"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "0" }

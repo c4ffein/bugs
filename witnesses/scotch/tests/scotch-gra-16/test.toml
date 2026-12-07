@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b230b772-af97-4816-b2ed-aa58141efbc3"
+title    = "the parallel bipartitioning methods flag their vertices without shifting a signed integer into its sign bit"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_dgraph_part_grid.c"]
+mpi      = 4
+timeout  = 60
+
+# The bit-set macros of common.h (:319-321) work on arrays of int and shift
+# a signed 1: setting bit 31 of a word is undefined. 7.0.17 made the other
+# bit sets of the library unsigned (6a00c51); these macros, and the three
+# arrays of the parallel bipartitioning methods that use them
+# (bdgraph_bipart_bd.c, bdgraph_bipart_ex.c), were left out.
+
+# A 300x300 grid on 4 processes, in two parts: the band method flags the
+# vertices of the band graph in the original graph (bdgraph_bipart_bd.c:343,
+# :382, :388), and one of them has a number that is 31 modulo 32.
+[[case]]
+name = "band"
+cmd  = ["{test}", "300", "2"]

@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ac0a024f-6007-4653-b29e-58c2a94d1d01"
+title    = "the edge load sum of the graph statistics counts each edge once, whether the graph has edge loads or not"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 2                                      # For the second case; the first runs one process, without mpirun
+
+[program]
+seq = ["test_scotch_graph_stat_edlo.c"]
+par = ["test_scotch_dgraph_stat_edlo.c"]
+
+# What 7.0.18 fixed, in both routines: with an edge load array the loads of
+# the arcs were summed, so that a graph given with loads all equal to one
+# had twice the edge load sum of the same graph given without loads.
+[[case]]
+name = "graph-stat"
+mpi  = 0
+cmd  = ["{seq}"]
+
+[[case]]
+name = "dgraph-stat"
+cmd  = ["{par}"]

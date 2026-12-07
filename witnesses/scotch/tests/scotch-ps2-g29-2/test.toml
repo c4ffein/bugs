@@ -1,0 +1,14 @@
+bug      = "a7743798-e7a1-445a-8cbe-fb19f591dc42"
+title    = "the CMake build of libesmumps compiles no file that defines symbols outside of its name space"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Reads esmumps_src in src/esmumps/CMakeLists.txt and LIBESMUMPSDEPS in
+# src/esmumps/Makefile, compiles each C file that only CMake builds with
+# the definitions of src/CMakeLists.txt (-Drestrict=__restrict
+# -DSCOTCH_RENAME) and reads its global symbols with nm: no CMake is
+# needed. symbol_fax.c is a body that symbol_fax_graph.c includes.
+[[case]]
+name = "libesmumps"
+cmd  = ["sh", "{dir}/../_common/check_cmake_source_list.sh", "{tree}", "libesmumps", "foreign"]

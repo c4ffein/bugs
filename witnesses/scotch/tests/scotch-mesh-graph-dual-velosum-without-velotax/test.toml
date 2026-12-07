@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5c8293a3-595f-4631-9b1e-7ca8aacbb85b"
+title    = "the dual graph that SCOTCH_meshGraphDual() builds is consistent, whether the elements of the mesh have loads or not"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_mesh_graph_dual_load.c"]
+
+[[case]]
+name = "elements-without-loads"
+cmd  = ["{test}", "noload"]
+
+# The dual graph gets no vertex loads, and the load sum of the elements.
+[[case]]
+name = "elements-with-loads"
+cmd  = ["{test}", "load"]

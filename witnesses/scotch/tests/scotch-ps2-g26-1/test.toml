@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "357af1d5-8932-41d7-8176-d13733b16c9f"
+title    = "a graph that could not be built for lack of memory can be freed: the builders leave no freed array in it"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+sources  = ["test_graph_build_alloc.c"]
+preload  = ["../_common/fishim.c"]
+timeout  = 20
+
+# In each of the four routines, when the allocation that follows the one of
+# the vertex array fails, the vertex array is freed and its address stays in
+# the graph, which is flagged as the owner of its arrays.
+# graphLoad() frees it a second time itself, through graphFree()
+# (graph_io.c:166-171).
+[[case]]
+name = "graph-load"
+cmd  = ["{test}", "load", "{tree}/src/check/data/m4x4.grf"]
+
+# For the three others the second free is the SCOTCH_graphExit() of the
+# caller (graph_io_chac.c:146-147, mesh_graph.c:120 and :265).
+[[case]]
+name = "graph-geom-load-chaco"
+cmd  = ["{test}", "chaco", "{dir}/ring4.chac"]
+
+[[case]]
+name = "mesh-graph-dual"
+cmd  = ["{test}", "dual", "{tree}/src/check/data/small2.msh"]
+
+[[case]]
+name = "mesh-graph-nodal"
+cmd  = ["{test}", "nodal", "{tree}/src/check/data/small2.msh"]

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d967c2a8-d768-47bc-be87-b8a9c71528f7"
+title    = "SCOTCH_dgraphBuildGrid3D() returns an error for a dimension or an increment that is not strictly positive"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["test_scotch_dgraph_build_grid3d_reject.c"]
+mpi      = 2
+timeout  = 10
+
+# The checks exist in the routine, but only under SCOTCH_DEBUG_DGRAPH1. Without
+# them a null increment and a null dimension end in an integer division by
+# zero, and a negative increment yields a graph that is returned as valid.
+# (A negative dimension is refused already, by the allocation of a negative
+# size failing: no case for it.)
+
+[[case]]
+name = "increment-zero"
+cmd  = ["{test}", "2", "2", "2", "0"]
+
+[[case]]
+name = "increment-negative"
+cmd  = ["{test}", "2", "2", "2", "-1"]
+
+[[case]]
+name = "dimension-zero"
+cmd  = ["{test}", "2", "0", "2", "1"]

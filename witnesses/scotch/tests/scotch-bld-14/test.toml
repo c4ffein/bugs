@@ -1,0 +1,19 @@
+bug      = "b0ade707-de1b-41ae-b5a2-bc5fae303cf2"
+title    = "a job of the CI pipeline builds Scotch with 64-bit integers on the 64-bit runners, with the Makefiles and with CMake"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The scripts of ci/ are run as the jobs of .gitlab-ci.yml run them, with
+# nothing compiled.
+
+# JOB_INT=64, the only value of the matrix of the 64-bit runners, adds
+# nothing to the compilation flags: they are those of JOB_INT=32.
+[[case]]
+name = "makefile-jobs-of-64-bit-runners"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "makefile"]
+
+# ci/build_cmake.sh gives cmake the same two options for every job.
+[[case]]
+name = "cmake-jobs"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "cmake"]

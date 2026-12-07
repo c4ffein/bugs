@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "89e36f32-3273-4ef7-94b2-77fdc87596bf"
+title    = "a strategy builder takes SCOTCH_STRATSPEED and SCOTCH_STRATQUALITY into account, or the manual says which of them is its default"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+sources  = ["test_strat_build_flag.c"]
+
+# Each builder chooses between two strategies on one flag only:
+# SCOTCH_stratGraphMapBuild() on SCOTCH_STRATQUALITY, and
+# SCOTCH_stratGraphOrderBuild() on SCOTCH_STRATSPEED. The other flag gives
+# the strategy of no flag at all, and the manual, which lists both flags
+# for all the builders, says nowhere that one of them is what a builder
+# does anyway. The test program alone is the check of the flag; the script
+# adds the check of the manual, for which no C test can be written.
+
+[[case]]
+name = "map-speed"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}", "map"]
+
+[[case]]
+name = "order-quality"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}", "order"]

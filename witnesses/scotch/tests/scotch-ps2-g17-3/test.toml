@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "e22cf89e-a3d1-4ead-9ef0-7916a7d546a6"
+title    = "the Fortran synopsis of a wrapper that returns a status has the trailing integer argument that receives it"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# One case per synopsis. Each reads the wrapper's parameter list in
+# src/libscotch/library_*_f.c and the synopsis in doc/src/ptscotch/p_l.tex
+# (the first) or doc/src/scotch/s_l.tex (the others), and looks in the
+# synopsis for the argument that the wrapper calls "revaptr".
+
+[[case]]
+name = "scotchfdgraphredist"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgraphredist"]
+
+[[case]]
+name = "scotchfgraphgeomloadchac"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "graphgeomloadchac"]
+
+[[case]]
+name = "scotchfgraphgeomloadhabo"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "graphgeomloadhabo"]
+
+[[case]]
+name = "scotchfgraphgeomloadscot"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "graphgeomloadscot"]
+
+[[case]]
+name = "scotchfgraphgeomsavechac"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "graphgeomsavechac"]
+
+[[case]]
+name = "scotchfgraphgeomsavescot"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "graphgeomsavescot"]
+
+[[case]]
+name = "scotchfmeshgeomloadhabo"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "meshgeomloadhabo"]
+
+[[case]]
+name = "scotchfmeshgeomloadscot"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "meshgeomloadscot"]
+
+[[case]]
+name = "scotchfmeshgeomsavescot"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "meshgeomsavescot"]

@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "406c2a37-a3cf-416d-97b5-8239862c9b3e"
+title    = "SCOTCH_dgraphGrow() reports under its own name that it cannot initialize its context"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_scotch_dgraph_grow_context_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 1
+
+# The thread context of the routine cannot be allocated.  One process: with
+# several, the others wait forever for the one that failed, which is another
+# defect (context.h).
+#
+# Not tested, the other half of the record: when the ghost edge array cannot
+# be computed, SCOTCH_dgraphGrow() returns without releasing its context and
+# its copy of the graph (library_dgraph_grow.c:124-127).  In 7.0.18 an
+# allocation failure in dgraphGhst() never comes back to its caller: the
+# process that fails goes on with arrays that were not allocated and crashes
+# (dgraph_ghst.c, another bug).
+[[case]]
+name = "thread-context"
+cmd  = ["{test}"]
+env  = { FI_FROM = "contextThreadInit2", FI_NTH = "0" }

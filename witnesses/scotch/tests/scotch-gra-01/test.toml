@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "61d94ef9-0336-4c8b-83df-5e689c7e57a4"
+title    = "a mapping with fixed vertices is computed, whatever the number and the loads of the fixed vertices"
+tree     = "plain"
+shows    = "timeout"
+upstream = "fits"
+sources  = ["test_scotch_graph_map_fixed_grid.c"]
+timeout  = 5
+
+# After the recursive bipartitioning of the vertices that are not fixed,
+# kgraphMapRbVfloMerge() puts the domains of the mapping, then the terminals
+# of the fixed vertices, in a hash table that it probes without ever
+# checking that a free slot is left. When the table is too small the probe
+# loop does not end. A case that passes takes a fraction of a second.
+
+# The cases 7.0.18 fixed: the table was sized from the number of domains and
+# of load slots, and fixed vertices of load 0 have no load slot. Here, 64
+# (then 300) fixed vertices of load 0 on as many terminals of a complete
+# graph of 1024 vertices, at one end of a path, and 6 (then 1) other
+# vertices: 7.0.17 never returns (kgraph_map_rb.c:457 of 7.0.17).
+[[case]]
+name = "64-fixed-load-0"
+cmd  = ["{test}", "70", "1", "1024", "64", "0"]
+
+[[case]]
+name = "300-fixed-load-0"
+cmd  = ["{test}", "301", "1", "1024", "300", "0"]
+
+# The same 64 fixed vertices with load 1: this one has always worked.
+[[case]]
+name = "64-fixed-load-1"
+cmd  = ["{test}", "70", "1", "1024", "64", "1"]
+
+# What 7.0.18 leaves, and 7.0.17 did not have: the table is now sized from
+# the number of fixed vertices alone, while every domain of the mapping goes
+# in first (kgraph_map_rb.c:413-415, loop at :423-436). With one fixed
+# vertex it has 8 slots: a 16x16 grid mapped onto 9 parts never returns.
+[[case]]
+name = "1-fixed-9-parts"
+cmd  = ["{test}", "16", "16", "9", "1", "1"]
+
+[[case]]
+name = "4-fixed-64-parts"
+cmd  = ["{test}", "32", "32", "64", "4", "1"]
+
+# With 8 parts the 8 slots are just enough.
+[[case]]
+name = "1-fixed-8-parts"
+cmd  = ["{test}", "16", "16", "8", "1", "1"]

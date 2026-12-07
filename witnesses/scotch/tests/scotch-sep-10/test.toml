@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "187ef3ff-8eab-46d6-80fd-2f97b9263120"
+title    = "bgraphZero leaves a consistent bipartition graph when part 0 carries a fixed load"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+internal = true
+sources  = ["test_bgraph_zero.c"]
+
+# The record was shown through bgraphBipartZr () in a library built with
+# SCOTCH_DEBUG_BGRAPH2, where bgraphCheck () runs after the method. The test
+# calls bgraphZero () and bgraphCheck () itself, so it needs no debug build.
+
+# bgraphZero () adds the fixed load of part 0 to the load of part 0.
+[[case]]
+name = "fixed-loads-3-5"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "3", "5"]
+
+# No fixed load in part 0: the routine was right in these cases.
+[[case]]
+name = "fixed-loads-0-7"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "0", "7"]
+
+[[case]]
+name = "no-fixed-load"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "0", "0"]

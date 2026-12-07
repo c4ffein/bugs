@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "6d9c77c5-afd7-47cd-835d-c2df939fb7b6"
+title    = "SCOTCH_meshCheck() reports a mesh whose vertex array or number of arcs does not agree with its edge array, without reading past that array"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_mesh_check_edge.c"]
+
+[[case]]
+name = "valid-mesh"
+cmd  = ["{test}", "valid"]
+
+# The last node ends two cells past the twelve of the edge array: meshCheck ()
+# reads them (mesh_check.c:137, the search for a duplicate arc). Only a
+# memory checker sees it: what is read there is not an arc of the mesh, and
+# the check may fail or not on it.
+[[case]]
+name = "vertex-array-past-edge-array"
+cmd  = ["{test}", "vend"]
+
+# The number of arcs is never compared with the sum of the degrees: a wrong
+# one goes through, whatever the build. These two need no sanitizer.
+[[case]]
+name = "arc-number-too-large"
+cmd  = ["{test}", "more"]
+
+[[case]]
+name = "arc-number-too-small"
+cmd  = ["{test}", "less"]

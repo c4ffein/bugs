@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "9ebfa3c0-6b76-41ae-9918-d661297f2070"
+title    = "SCOTCH_graphCheck() rejects a graph in which two vertices have the same label"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_graph_check_labels.c"]
+
+[[case]]
+name = "labels-distinct"
+cmd  = ["{test}", "unique"]
+
+# graphCheck() does not look at the label array at all.  Whether it should is
+# for upstream to say: the test states that it should.
+[[case]]
+name = "label-duplicate"
+cmd  = ["{test}", "duplicate"]

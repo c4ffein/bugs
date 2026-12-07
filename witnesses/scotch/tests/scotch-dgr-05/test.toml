@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "6a8fc98b-72f4-4532-b668-73187f662727"
+title    = "SCOTCH_dgraphBuild() returns an error on every process when one of them cannot allocate the private arrays of the graph"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_build_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 4
+timeout  = 10
+
+# dgraph_build.c, dgraphBuild2(): a process that cannot allocate its private
+# arrays sends the pair (-1, -1) in place of its two vertex counts.  Up to
+# 7.0.17 the other processes read the gathered array of pairs one integer per
+# process, so that they saw the pairs of the first half of the processes
+# only: when a process of the second half failed, they went on to
+# dgraphBuild3() and waited there for the process that had returned.
+# The last of four processes fails.
+[[case]]
+name = "last-process-fails"
+cmd  = ["{test}", "3"]

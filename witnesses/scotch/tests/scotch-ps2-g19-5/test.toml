@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "73e55952-9028-4364-ab73-c097ed86dcb9"
+title    = "dgraphBuildHcub() frees its arrays when the processes do not give the same parameters"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_dgraph_build_hcub.c"]
+preload  = ["allocshim.c"]
+mpi      = 2
+internal = true
+
+# dgraphBuildHcub() has no caller in the library nor in the tools: the test
+# calls it as an internal routine.  The shim counts the blocks that the
+# Scotch libraries allocated and did not free (LeakSanitizer is of no use
+# under Open MPI, which leaks by itself).
+[[case]]
+name = "dimension-differs"
+cmd  = ["{test}"]

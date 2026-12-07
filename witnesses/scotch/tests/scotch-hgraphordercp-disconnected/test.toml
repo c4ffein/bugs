@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "504ebef2-f8b7-47e1-bc98-bfb9582ed5ec"
+title    = "the compression method of graph ordering yields a permutation when it orders the connected components of a graph one by one"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_graph_order_strat.c"]
+
+# The graphs are disjoint cliques: the vertices of a clique all have the
+# same neighbors, so that the compression method "c" merges them and orders
+# the compressed graph, then expands the ordering into the inverse
+# permutation.
+
+# The whole graph compressed at once, three cliques of 4 vertices: has
+# always worked.
+[[case]]
+name = "whole-graph"
+cmd  = ["{test}", "{dir}/cliques_3x4.grf", "c{rat=0.7,cpr=g,unc=g}"]
+
+# Each component compressed on its own, as the strategies that
+# SCOTCH_stratGraphOrderBuild() builds with SCOTCH_STRATDISCONNECTED do
+# ("o{strat=c{...}}"): the second component does not start at the beginning
+# of the inverse permutation.
+[[case]]
+name = "components-3-cliques-of-4"
+cmd  = ["{test}", "{dir}/cliques_3x4.grf", "o{strat=c{rat=0.7,cpr=g,unc=g}}"]
+
+[[case]]
+name = "components-6-cliques-of-8"
+cmd  = ["{test}", "{dir}/cliques_6x8.grf", "o{strat=c{rat=0.7,cpr=g,unc=g}}"]

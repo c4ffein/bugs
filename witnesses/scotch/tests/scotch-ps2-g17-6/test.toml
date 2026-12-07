@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "68296683-034c-46c5-8074-1f46fc2559c7"
+title    = "the manual has a Fortran synopsis for the MeTiS v3 and for the MeTiS v5 argument list of metis_partgraphkway and metis_partgraphrecursive"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Each case reads every definition of the wrapper in
+# src/libscotchmetis/metis_graph_part_f.c (one under SCOTCH_METIS_VERSION == 3,
+# one under == 5) and every synopsis of the routine in doc/src/scotch/s_l.tex,
+# and wants a synopsis for each definition.
+[[case]]
+name = "metis_partgraphkway"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "metis_partgraphkway"]
+
+[[case]]
+name = "metis_partgraphrecursive"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "metis_partgraphrecursive"]

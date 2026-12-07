@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "bce2da9f-344a-4967-b24a-94b4b16222bc"
+title    = "a parallel mapping strategy that does not give its sequential mapping strategy (seq) maps every vertex onto the target"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["../_common/test_scotch_dgraph_map_save.c"]
+mpi      = 3
+
+# The "r" method has two strategy parameters: "sep", which bipartitions the
+# distributed graph, and "seq", which maps the subgraphs once they are on
+# one process.  The default value of "seq" is the empty strategy, which
+# computes no mapping: kdgraphMapRbPartSequ() then makes a mapping fragment
+# out of a part array that was never allocated, and dmapTerm() reads it.
+[[case]]
+name = "rb-without-seq"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "{tmp}/m16x16.map", "r{sep=q{strat=f}}"]
+
+# The same strategy with the parameter: it has always worked.
+[[case]]
+name = "rb-with-seq"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "{tmp}/m16x16.map", "r{sep=q{strat=f},seq=r}"]

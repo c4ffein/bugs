@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ae761fd9-40b3-4d74-ac32-c428038b3c0c"
+title    = "SCOTCH_dgraphOrderSave() returns an error on every process when the ordering could not be computed"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_order_strat_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+timeout  = 10
+
+# The shim makes the allocation of the column block of the first separator
+# fail on the first process (the second block that dorderNew() allocates,
+# after the root): since 7.0.18 the computation then fails on every process,
+# and leaves an ordering without any fragment of the inverse permutation.
+# The program saves it all the same. dorderSave() (dorder_io.c) collects
+# the fragments on the root process in increasing order: for the one it does
+# not hold, the root asks all the processes and waits for an answer, without
+# anybody checking first that the fragments make up the whole permutation.
+# Nobody holds the fragment: the root waits forever.
+# Up to 7.0.17 this case stops before: the computation itself crashes
+# (scotch-dmo-07).
+[[case]]
+name = "save-after-failed-computation"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "n{sep=d{pass=3},ole=s,ose=s,osq=s}", "save"]
+env  = { FI_FROM = "dorderNew", FI_NTH = "1", FI_RANK = "0" }

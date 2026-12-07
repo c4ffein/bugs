@@ -1,0 +1,11 @@
+bug      = "79ebfff6-6bbb-4933-8cc6-5b387588ad85"
+title    = "the CMake tests run every command of the Makefile's check_prog_gmk"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The commands of the target check_prog_gmk of src/check/Makefile, each
+# looked for among the add_test() of src/check/CMakeLists.txt.
+[[case]]
+name = "check_prog_gmk"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

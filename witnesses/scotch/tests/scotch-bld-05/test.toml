@@ -1,0 +1,11 @@
+bug      = "c611893c-d9e1-435e-b9ab-4c0793bd7fa2"
+title    = "the CMake tests that compute a partition with overlap give it to gmtst with -o"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Reads the add_test() commands of src/check/CMakeLists.txt: no CMake is
+# needed. gpart_overlap_1, _2 and _4 run "gpart -o" then gmtst on the file.
+[[case]]
+name = "gpart_overlap-tests"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

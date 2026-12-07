@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "3f10c13d-4975-49b2-9a7d-4e4550875061"
+title    = "the Fortran routine scotchfarchltleaf, which the manual documents, exists and builds a labeled tree-leaf architecture"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# A script, because a test program that does not link is an error of the
+# test for the runner, not a red. It reads the synopsis in
+# doc/src/scotch/s_l.tex, then links and runs a C program that calls the
+# routine by its Fortran name.
+[[case]]
+name = "documented-routine-links"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

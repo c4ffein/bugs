@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "74bc0f72-7a5e-466f-a553-013909325312"
+title    = "when the diffusion values of a thread overflow, the threads that are late do not take it for a failure of the setup, and all end together"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+internal = true
+timeout  = 30
+sources  = ["../_common/test_bgraph_bipart_df_overflow.c"]
+
+# A forced overflow and a forced schedule, not an input: no graph is known
+# that makes the diffusion values overflow, and the defect is a race. So
+# the script compiles the bgraph_bipart_df.c of the tree with its overflow
+# test made true in thread 0 at the first vertex of the first pass
+# (bgraph_bipart_df_overflow.h), and loads it with a thread barrier that
+# some threads leave late (thread_barrier_late.c). The test program and the
+# graph (an 8 x 8 grid and two anchors) are ordinary.
+#
+# bgraphBipartDfLoop () has one flag, abrtval, for "an allocation of the
+# setup failed" and for "overflow, stop at the end of this pass". A thread
+# that leaves the barrier of the setup after thread 0 has raised the flag
+# for its overflow reads it as a failed setup: it frees its array and
+# returns, while thread 0 waits for it at the barrier that ends the pass.
+
+# Three threads leave each barrier 100 ms after thread 0.
+[[case]]
+name = "overflow-other-threads-late"
+cmd  = ["sh", "{dir}/../_common/bgraph_bipart_df_overflow.sh", "{tree}", "{test}", "{dir}/band8x8.grf", "4", "0", "others", "100"]
+
+# Thread 0 leaves each barrier 100 ms after the three others: they have
+# all read the flag of the setup before it raises it.
+[[case]]
+name = "overflow-thread-0-late"
+cmd  = ["sh", "{dir}/../_common/bgraph_bipart_df_overflow.sh", "{tree}", "{test}", "{dir}/band8x8.grf", "4", "0", "main", "100"]
+
+# One thread: the overflow alone, with nobody to be late.
+[[case]]
+name = "overflow-one-thread"
+cmd  = ["sh", "{dir}/../_common/bgraph_bipart_df_overflow.sh", "{tree}", "{test}", "{dir}/band8x8.grf", "1", "0", "others", "0"]

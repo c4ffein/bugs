@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4eedf99a-eb75-4ef4-a3ba-d0d30de6ab12"
+title    = "the C and Fortran synopses of SCOTCH_dmeshBuildAdm have the arguments of the routine and of its wrapper"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Each case reads doc/src/ptscotch/p_l.tex and one source file of the tree
+# and compares the two argument lists.
+
+# Against the definition in src/libscotch/library_dmesh_build_adm.c.
+[[case]]
+name = "c-synopsis"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "c"]
+
+# Against the wrapper in src/libscotch/library_dmesh_build_adm_f.c.
+[[case]]
+name = "fortran-synopsis"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "fortran"]

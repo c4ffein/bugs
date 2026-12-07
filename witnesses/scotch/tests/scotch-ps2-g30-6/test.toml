@@ -1,0 +1,12 @@
+bug      = "54153827-d5a2-4122-8dce-c552dd2daddf"
+title    = "the test program test_scotch_arch_build.c compiles in a build with SCOTCH_NAME_SUFFIX"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# No CMake is needed: scotch.h is generated as a suffixed build does
+# (dummysizes -s_sfx) and the program of the tree is given to the compiler
+# with the definitions of that build, without linking.
+[[case]]
+name = "suffix-_sfx"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "test_scotch_arch_build", "_sfx"]

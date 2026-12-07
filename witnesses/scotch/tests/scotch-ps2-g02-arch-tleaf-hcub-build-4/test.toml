@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b4a47c60-d8a4-4dde-bd03-33db53a129d8"
+title    = "SCOTCH_archSub() on an architecture of SCOTCH_NUMMAX terminals builds the sub-architecture or fails, without overflowing the size of its arrays"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_arch_sub_nummax.c"]
+timeout  = 10
+
+# With a 32-bit SCOTCH_Num and no sanitizer, the overflowed size is one
+# that malloc() refuses, and the call fails as it should. With a 64-bit
+# one it is 0, and the array is then written past its end.
+[[case]]
+name = "tleaf-of-nummax-terminals"
+cmd  = ["{test}"]

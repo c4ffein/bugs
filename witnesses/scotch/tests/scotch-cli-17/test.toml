@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5f6e7322-0a28-454e-9308-d96d86a451ba"
+title    = "gout refuses an output option the braces of which are not closed"
+tree     = "plain"
+shows    = "signal"
+upstream = "no"
+
+# C_parse() looks for the end of every argument with strpbrk (argbptr,
+# ",}\0") and reads the character it found (src/scotch/gout_c.c:708 and
+# :709). When neither a comma nor a brace follows, strpbrk() returns
+# NULL, not the end of the string. check.sh ends with the status of gout
+# when a signal killed it.
+
+[[case]]
+name = "first-argument"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "-Oi{c"]
+
+[[case]]
+name = "after-a-comma"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "-Oi{c,"]
+
+[[case]]
+name = "no-argument"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "-Op{"]

@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "8f156fba-4995-4a6e-be47-44584527394b"
+title    = "SCOTCH_archBuild0() builds the architecture of a target graph whose base value is not 0: one terminal per vertex, at the distances of the graph"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "fits"
+sources  = ["test_arch_build0_base.c"]
+
+# A path of four vertices, without loads.
+
+# Base 0: has always worked.
+[[case]]
+name = "base-0"
+cmd  = ["{test}", "4", "0"]
+
+# Base 1: the domain of a vertex is looked for at its number minus twice
+# the base value, one cell before the mapping array for the first vertex.
+[[case]]
+name = "base-1"
+cmd  = ["{test}", "4", "1"]

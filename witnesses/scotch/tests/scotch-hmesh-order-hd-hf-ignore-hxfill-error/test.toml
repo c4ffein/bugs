@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d9b00389-6ab7-4a51-b006-d396dcb7821f"
+title    = "SCOTCH_meshOrder returns an error when the halo minimum degree or minimum fill method cannot allocate its hash table"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["test_scotch_mesh_order_alloc.c"]
+preload  = ["failmalloc.c"]
+timeout  = 5
+
+# The shim is loaded but idle: the minimum fill method orders the mesh.
+# There is no such case for the minimum degree method: on 7.0.18 its ordering
+# of a whole mesh ("d" alone, as "mord -od" asks) writes out of its arrays
+# without any failed allocation, on this mesh as on the others of
+# src/check/data.  That is another defect, and not one for this test.
+[[case]]
+name = "hf-nominal"
+cmd  = ["{test}", "{tree}/src/check/data/small2.msh", "f"]
+
+# The one allocation of hmeshOrderHxFill (its neighbor hash table) fails.
+# hmeshOrderHf (hmesh_order_hf.c:143) and hmeshOrderHd (hmesh_order_hd.c:139)
+# must each report it, instead of going on with arrays that were never filled
+# (on 7.0.18: an endless loop for the former, a crash for the latter).
+[[case]]
+name = "hf-hash-allocation-fails"
+cmd  = ["{test}", "{tree}/src/check/data/small2.msh", "f", "fail"]
+env  = { FAIL_IN = "_SCOTCHhmeshOrderHxFill" }
+
+[[case]]
+name = "hd-hash-allocation-fails"
+cmd  = ["{test}", "{tree}/src/check/data/small2.msh", "d", "fail"]
+env  = { FAIL_IN = "_SCOTCHhmeshOrderHxFill" }

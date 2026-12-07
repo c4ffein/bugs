@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "9ae973e4-8f4e-4f9b-af84-2eea6d885905"
+title    = "the mapping view counts the parts, loads, neighbors and diameters of the mapped vertices when some vertices are not mapped"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_map_view_unmapped.c"]
+
+# A 4x4 grid cut in two halves of two columns: two parts of eight
+# vertices, each one neighbor of the other. This has always worked. (Their
+# diameter, four, is not asked for here: 7.0.17 printed five, which is the
+# test of scotch-api-14.)
+[[case]]
+name = "all-mapped"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "{dir}/halves.map",
+        "Processors 2/2", "Target min=8 max=8", "Neighbors min=1 max=1 sum=2"]
+
+# The same mapping file without the line of vertex 0, a corner of the grid,
+# which SCOTCH_graphTabLoad() then leaves unmapped, with part -1: its half
+# has seven vertices and is still connected, of diameter four. In the view,
+# -1 is also the value that ends the sorted array of parts, and it sorts
+# first: no part, no load, no neighbor and no diameter are counted.
+[[case]]
+name = "one-unmapped"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "{dir}/halves_but_one.map",
+        "Processors 2/2", "Target min=7 max=8", "Neighbors min=1 max=1 sum=2", "PartDiam min=4 max=4"]

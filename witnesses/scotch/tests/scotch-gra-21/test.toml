@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ec5f159a-919c-48f9-b066-edb68c1ca656"
+title    = "kgraphMapRbBgraph() leaves nothing allocated when it fails"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+internal = true
+sources  = ["test_kgraph_map_rb_bgraph.c"]
+preload  = ["../_common/fishim.c"]
+leaks    = true
+timeout  = 10
+
+# kgraphMapRbBgraph() initializes the bipartition graph (bgraphInit(),
+# kgraph_map_rb.c:536), then computes its external gains. Its callers,
+# kgraphMapRbPart2() and kgraphMapRbMap(), free the graph only when the
+# routine succeeded: on each of its error returns the two arrays of the
+# graph (bgraph.c:119-120) stay allocated.
+#
+# The routine is called directly: through SCOTCH_graphMapFixed() the same
+# failures also run into kgraphMapRb() going on after a failed recursion
+# and into the leak of kgraphMapRbVfloMerge(), which are other bugs.
+
+# The fixed vertex is on a terminal of the target: the graph is built.
+[[case]]
+name = "fixed-terminal-valid"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "1"]
+
+# The fixed vertex is on terminal 100 of a target of 4: "invalid fixed part
+# array", through the "fail:" label (kgraph_map_rb.c:673-678).
+[[case]]
+name = "fixed-terminal-invalid"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "100"]
+
+# Each allocation fails in turn: the two of bgraphInit(), which frees what
+# it got, then the external gain array (kgraph_map_rb.c:554-557), "out of
+# memory".
+[[case]]
+name = "allocation-fails"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "1", "alloc"]

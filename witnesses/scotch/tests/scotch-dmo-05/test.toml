@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1a99b8b6-a264-4623-b20b-344c958e6bc9"
+title    = "a multilevel separation whose coarsest separator is not one leaves nothing allocated"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_dgraph_order_strat.c"]
+mpi      = 3
+leaks    = true
+
+# The "z" method puts every vertex in part 0: it separates nothing.  As the
+# method of the coarsest graph of the multilevel method "m", it makes
+# vdgraphSeparateMlUncoarsen() find "all possible partitions invalid" and
+# give up, for the method to be applied to the finer graph instead: the
+# group of exchange buffers that it has just allocated is not freed.  The
+# ordering that comes out is a valid one all the same.  What Open MPI leaves
+# allocated is suppressed, so that the report is the one of Scotch.
+[[case]]
+name = "coarsest-separator-empty"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "{tmp}/m16x16.ord", "n{sep=m{vert=100,low=z,asc=z},ole=s,ose=s,osq=s}"]
+env  = { LSAN_OPTIONS = "suppressions={dir}/../_common/lsan_openmpi.supp:print_suppressions=0:fast_unwind_on_malloc=0" }

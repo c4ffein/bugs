@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "10defc7f-d4f2-46fa-a174-e64e431bd3fa"
+title    = "an ordering by connected components that fails on one component can be freed"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_graph_order_fail.c"]
+
+# One component: the strategy is run on the graph itself, no tree of
+# column blocks is built. It has always worked.
+[[case]]
+name = "one-component"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "o{strat=b{cmin=0,strat=s}}"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# Two components (two grids of 8 by 8 vertices, every vertex doubled), the
+# ordering of the first one fails: hgraphOrderCc() has said that its node has
+# two column blocks (hgraph_order_cc.c:173) and has set the first one only
+# (:181-184 are in the loop that it leaves at :199). SCOTCH_graphOrder() then
+# frees the ordering, the second cell of which is what malloc() returned.
+[[case]]
+name = "two-components"
+cmd  = ["{test}", "{dir}/grid8x8_doubled_twice.grf", "o{strat=b{cmin=0,strat=s}}"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }

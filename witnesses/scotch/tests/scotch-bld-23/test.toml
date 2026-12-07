@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b4890570-7a5d-4d53-8289-ffa12bb9d912"
+title    = "gscat takes its -i option as its usage text writes it"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The line of "gscat -h" for -i, turned into an argument (2 for a "<…>"
+# parameter) of a run that scatters m4x4.grf in 3 parts. In 7.0.17 the usage
+# text shows a bare "-i", which the parser refuses ("invalid number of
+# vertices in graph parts ''"); 7.0.18 shows "-i<nbr>".
+[[case]]
+name = "option-i"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

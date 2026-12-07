@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "de149aff-47c7-49a8-93ef-ebfe011d7d27"
+title    = "a part array with a negative value other than -1 is either refused or mapped by the fixed-vertex mapping routines, without a memory error"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_graph_map_fixed_negative.c"]
+
+# Two fixed vertices, two vertices at -2, on a 16x16 grid and 4 parts.
+# SCOTCH_graphRemapFixedCompute() counts the four of them as fixed
+# (!= ~0), kgraphMapRbVfloBuild() keeps the two at -2 as movable (not >= 0)
+# and asks graphInducePart() for a graph of two vertices less than it
+# marked: the induced vertex arrays are written past their end. Every
+# fixed-vertex mapping routine comes through the same count.
+# The sanitizer shows the write itself; a build without it has been seen to
+# crash further on (signal 11), on both cases.
+[[case]]
+name = "map-fixed"
+cmd  = ["{test}", "map", "{tree}/src/check/data/m16x16.grf", "4", "-2"]
+
+[[case]]
+name = "remap-fixed"
+cmd  = ["{test}", "remap", "{tree}/src/check/data/m16x16.grf", "4", "-2"]

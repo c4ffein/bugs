@@ -1,0 +1,21 @@
+bug      = "80d4927f-4ff1-41cd-be3f-f96df362d709"
+title    = "the CMake rules that make a Fortran test source from its template depend on the files that they read"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The two custom commands of suffix_fortran_file(), in
+# src/check/CMakeLists.txt, read as text for the call
+# suffix_fortran_file(test_scotch_mesh_build_f.f90.in).
+
+# First command, <name>.f90.in to <name>.f90.tmp: it depends on the template.
+[[case]]
+name = "template-is-a-dependency"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "template"]
+
+# Second command, <name>.f90.tmp to <name>.f90: it depends on the
+# intermediate file, not only on a custom target, which never makes a
+# custom command run again.
+[[case]]
+name = "tmp-file-is-a-dependency"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "intermediate"]

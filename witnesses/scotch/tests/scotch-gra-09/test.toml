@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f90ec993-1d08-47ac-a7df-60803c139256"
+title    = "a geometry loaded by SCOTCH_graphGeomLoadScot() has the dimension of its file, and is saved with its coordinates"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_graph_geom_load_scot.c"]
+
+# The loader fills the coordinates but leaves the dimension of the geometry
+# at 0: SCOTCH_geomData() says 0, and SCOTCH_graphGeomSaveScot() writes a
+# header and no coordinate.
+[[case]]
+name = "dimension-2"
+cmd  = ["{test}", "{dir}/path4.grf", "{dir}/path4.xyz", "{tmp}/saved.xyz"]

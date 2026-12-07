@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "57d1c83f-b945-4a77-a67e-50e8f29efd5d"
+title    = "src/CMakeLists.txt tests the host name itself for FreeBSD, and refuses an invalid IDXSIZE with a message about the index size"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The text of src/CMakeLists.txt, read as CMake reads it: no cmake needed.
+
+# The left operand of the if() that sets OS_IS_FREEBSD is
+# ${CMAKE_HOST_SYSTEM_NAME}, without a second closing brace.
+[[case]]
+name = "freebsd-host-test"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "freebsd"]
+
+# The FATAL_ERROR of the IDXSIZE block is not the one of the INTSIZE block.
+[[case]]
+name = "idxsize-message"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "idxsize"]

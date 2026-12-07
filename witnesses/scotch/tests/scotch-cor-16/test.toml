@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "7891beab-ff4e-463e-a09c-775d4a5a4b09"
+title    = "an invalid decomposition-defined target file is rejected, and so is one whose decomposition cannot be built"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+preload  = ["../_common/fishim.c"]
+
+[program]
+reject = ["../_common/test_arch_load_reject.c"]
+alloc  = ["test_arch_deco_load_alloc.c"]
+
+# What 7.0.18 fixed. The loader now returns what archDecoArchBuild2()
+# returns, which in a build without SCOTCH_DEBUG_ARCH1 is only an error
+# when memory runs out: this is the one case that needs the shim.
+[[case]]
+name = "type0-build-failure-reported"
+cmd  = ["{alloc}", "{dir}/deco0_valid.tgt"]
+
+# It also got sign tests: 7.0.17 accepted these three.
+[[case]]
+name = "type0-weight-negative"
+cmd  = ["{reject}", "{dir}/deco0_weight_negative.tgt"]
+
+[[case]]
+name = "type1-size-negative"
+cmd  = ["{reject}", "{dir}/deco1_size_negative.tgt"]
+
+[[case]]
+name = "type1-distance-negative"
+cmd  = ["{reject}", "{dir}/deco1_distance_negative.tgt"]
+
+# What 7.0.18 leaves. Two terminals with the same domain number: the
+# terminal count test of archDecoArchBuild2() is still only compiled with
+# SCOTCH_DEBUG_ARCH1.
+[[case]]
+name = "type0-terminal-twice"
+cmd  = ["{reject}", "{dir}/deco0_terminal_twice.tgt"]
+
+# A compiled decomposition whose first two domains claim nine terminals
+# and have no sons: the domain array of a type-1 file is loaded without
+# being checked to be a tree. Used, it makes archDecoDomSize() and
+# archDecoDomDist() read past the arrays (atst, gmap).
+[[case]]
+name = "type1-size-without-sons"
+cmd  = ["{reject}", "{dir}/deco1_size_no_sons.tgt"]

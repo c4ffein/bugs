@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "bc99f345-ca08-4a29-a3f8-e169c8ad2c14"
+title    = "a distributed separator saved with vdgraphStoreSave() comes back from vdgraphStoreUpdt() with its local part loads"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 2
+internal = true
+sources  = ["test_vdgraph_store.c"]
+
+# A grid of 16 by 16 vertices on 2 processes: the initial state (all in part
+# 0) and a separator are saved, then restored one after the other, as the
+# strategy operator "|" does. Each restored state is compared with a copy.
+[[case]]
+name = "save-restore"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf"]

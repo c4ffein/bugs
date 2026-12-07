@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "e8d4d589-573b-4032-b4fb-bf20a6b7af7f"
+title    = "METIS_MeshToDual() leaves a null xadj when it fails, whichever of its two arrays could not be allocated"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_libmetis_dual_alloc.c"]
+libs     = ["scotchmetisv5"]
+preload  = ["../_common/fishim.c"]
+timeout  = 10
+
+# The allocation of xadj, then the one of adjncy: on the second, xadj is
+# freed and its address stays in the variable of the caller
+# (metis_graph_dual.c:112-118).
+# The other half of the record, in ParMETIS_V3_Mesh2Dual(), does not show in
+# a tree built this way: memFree() of an array got from malloc() is free()
+# unless the library is built with COMMON_MEMORY_TRACE, and the return that
+# frees nothing is compiled under SCOTCH_DEBUG_ALL and taken when
+# MPI_Allreduce() fails.
+[[case]]
+name = "xadj-then-adjncy"
+cmd  = ["{test}"]
+env  = { FI_FROM = "METIS_MeshToDual" }

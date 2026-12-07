@@ -1,0 +1,22 @@
+bug      = "b2b2a066-1b8f-4dbc-a3ee-9c923dec99b7"
+title    = "the CMake tests test_dgscat* fail when dgscat or dggath fails"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+# No CMake is needed: the command that each add_test() gives to bash is
+# taken from src/check/CMakeLists.txt and run as ctest would, first with
+# dgscat and dggath of the tree (3 processes), then, in the same
+# directory, with programs that fail in their place.
+[[case]]
+name = "test_dgscat"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "test_dgscat"]
+
+[[case]]
+name = "test_dgscat_b100000"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "test_dgscat_b100000"]
+
+[[case]]
+name = "test_dgscat_b1"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "test_dgscat_b1"]

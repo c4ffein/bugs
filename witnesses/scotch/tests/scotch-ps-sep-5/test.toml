@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0dfc0b2f-bcd7-4528-8502-d343b9f32322"
+title    = "bgraphSwal leaves a consistent bipartition graph when the two parts carry fixed loads"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+internal = true
+sources  = ["test_bgraph_swal.c"]
+
+# bgraphSwal() has no caller in the library: the test calls it directly,
+# as test_arch_deco.c does for the routines it checks.
+[[case]]
+name = "fixed-loads-3-5"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "3", "5"]
+
+[[case]]
+name = "fixed-loads-0-7"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "0", "7"]
+
+# No fixed load: the routine was right in that case, and must stay so.
+[[case]]
+name = "no-fixed-load"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "0", "0"]

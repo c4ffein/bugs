@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4c4d0501-97b5-42c4-9c33-da267ab9582b"
+title    = "SCOTCH_dgraphStat reduces across the processes only values that it has set"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_dgraph_stat.c"]
+mpi      = 2
+
+# DgraphStatData.edlosum is never assigned and dgraphStatReduceAll() sums it
+# (library_dgraph_stat.c:105).  The test calls the routine on a stack filled
+# with a byte pattern, so that the sum of the two unset values overflows.
+[[case]]
+name = "stack-filled"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf"]

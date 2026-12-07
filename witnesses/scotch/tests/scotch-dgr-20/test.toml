@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "37815f17-1515-4612-b45d-a76baf0759af"
+title    = "SCOTCH_dmeshDgraphDual() returns an error on every process when one of them cannot resize its edge hash table or extend its edge array"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dmesh_dgraph_dual_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+timeout  = 10
+
+# What upstream fixed in 7.0.18: the result of the resizing of the edge
+# hash table was ignored.  100 elements per process around one node: each
+# has 299 neighbors, for a table of 64.  In 7.0.17 the resizing that failed
+# is tried again, and again for as long as memory lacks; the shim makes one
+# allocation fail, so the second try succeeds and the test reports a failure
+# that the routine did not report.
+[[case]]
+name = "hash-table-resize-fails"
+cmd  = ["{test}", "100", "dmeshDgraphDualHashEdgeResize: out of memory"]
+
+# What 7.0.18 leaves: when the edge array cannot be extended, the process
+# returns alone, and the others wait for it in dgraphBuild2().
+[[case]]
+name = "edge-array-extension-fails"
+cmd  = ["{test}", "5", "dmeshDgraphDual: out of memory (6)"]

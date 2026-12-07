@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "9f07ecf4-f51a-42a5-b357-7ed6cdc8a844"
+title    = "every routine declared in mesh_io.h is defined by the library"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# mesh_io.h:53 declares meshLoad2(), which no source file defines:
+# meshLoad() calls graphLoad2().  The check compares the prototypes of the
+# header with the symbols of the built library.
+[[case]]
+name = "declared-routines-exist"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "823fe84e-f51e-469b-acbc-684dbfd083d9"
+title    = "the blocking method splits a column block of a vertex-weighted graph into blocks of bounded weight along the ordering that was computed"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_graph_order_block.c"]
+
+# Without vertex loads the blocks are cut evenly, whatever the ordering.
+# It has always worked.
+[[case]]
+name = "no-vertex-loads"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "b{cmin=20,strat=g}", "20"]
+
+# A grid of 20 by 20 vertices, vertex i of load 1 + i (80200 in all), ordered
+# by the Gibbs-Poole-Stockmeyer method and cut into blocks of weight 1200 at
+# least. hgraphOrderBl() sums the loads in the order of the vertices
+# (hgraph_order_bl.c:162) and applies the cuts to the ordering (:167): the
+# blocks do not hold the vertices that were counted for them.
+[[case]]
+name = "vertex-loads-rising"
+cmd  = ["{test}", "{dir}/grid20x20_load_rising.grf", "b{cmin=1200,strat=g}", "1200"]
+
+# The two other defects of the record have their own tests: the blocks that
+# do not cover the vertices of load 0 (scotch-ps2-g15-3) and the strategy
+# run again on every sub-block (scotch-ps2-g15-2).

@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "863470c2-d264-451b-82e4-081b703b1ccb"
+title    = "the compression method leaves nothing allocated when the ordering of the compressed graph or mesh fails"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+leaks    = true
+
+[program]
+graph = ["../_common/test_graph_order_fail.c"]
+mesh  = ["test_mesh_order_fail.c"]
+
+# grid8x8_doubled_twice.grf is two copies of a grid of 8 by 8 vertices, every
+# vertex of which is doubled, and node_doubled.msh a mesh of 6 elements,
+# every node of which is doubled: the compression method compresses both.
+# One thread, so that no other thread keeps an address that hides a leak.
+
+# The ordering of the compressed graph fails before it builds anything.
+# It has always worked.
+[[case]]
+name = "graph-nothing-built"
+cmd  = ["{graph}", "{dir}/grid8x8_doubled_twice.grf", "c{rat=0.9,cpr=b{cmin=0,strat=s},unc=s}"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# Nested dissection of the compressed graph builds a tree of column blocks,
+# then the ordering of a leaf fails: hgraphOrderCp() frees the compressed
+# graph and returns (hgraph_order_cp.c:449-454), the tree stays.
+[[case]]
+name = "graph-nested-dissection"
+cmd  = ["{graph}", "{dir}/grid8x8_doubled_twice.grf", "c{rat=0.9,cpr=n{sep=g,ole=b{cmin=0,strat=s},ose=s},unc=s}"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# The same in hmeshOrderCp() (hmesh_order_cp.c:386-389).
+[[case]]
+name = "mesh-nested-dissection"
+cmd  = ["{mesh}", "{dir}/node_doubled.msh", "c{rat=0.9,cpr=n{sep=h,ole=b{cmin=0,strat=s},ose=s},unc=s}"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# Not here: the input of the old reproducer, "cpr=o{strat=b{cmin=0,strat=s}}".
+# It leaks the same way, but the tree that hgraphOrderCc() leaves has cells
+# that were never set (scotch-ps2-g15-1), and freeing it is then a crash:
+# that case would stay red for another bug once this one is fixed.

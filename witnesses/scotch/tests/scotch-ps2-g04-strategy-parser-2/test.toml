@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f49bcb88-2214-4d1a-ae82-5914de4f1603"
+title    = "the column of a strategy string error is counted the same way on every line"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_strat_error_column.c"]
+
+# The first character of the string is column 1, the first character after
+# a line break is column 0: the same error is reported one column to the
+# left as soon as it is not on the first line.
+
+[[case]]
+name = "error-after-line-break"
+cmd  = ["{test}"]

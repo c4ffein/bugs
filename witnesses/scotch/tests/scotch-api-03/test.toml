@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "76b98c06-c4e2-4a39-bf30-696ecaf4bc4e"
+title    = "a mapping view leaves the part array of the caller as it was and measures dilation between the processors it names"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_map_view_parts.c"]
+
+# A path of eight vertices on a line of eight processors, four vertices on
+# processor 0 and four on processor 7. 7.0.16 numbered the parts from zero
+# in the array of the caller itself.
+
+# The caller got its array back with processor 7 turned into 1.
+[[case]]
+name = "part-array-kept"
+cmd  = ["{test}", "parts"]
+
+# Distances were then taken between the renumbered parts: the cut edge was
+# given the distance of processors 0 and 1, and the view printed a dilation
+# of 0.142857 (1) for 1.000000 (7).
+[[case]]
+name = "dilation-between-mapped-processors"
+cmd  = ["{test}", "dilation"]

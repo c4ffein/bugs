@@ -1,0 +1,26 @@
+bug      = "0885c71b-d36b-4501-b2ac-f7d20b50f54f"
+title    = "the CMake build generates once a header that two libraries are built from"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 900
+
+# The text of the CMake files: the targets built from the OUTPUT of a
+# custom command all wait for one custom target that generates it.
+
+# metis.h, for libscotchmetisv3 and libscotchmetisv5.
+[[case]]
+name = "metis.h"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "text", "src/libscotchmetis/CMakeLists.txt", "metis.h"]
+
+# esmumps.h, for libesmumps and libptesmumps.
+[[case]]
+name = "esmumps.h"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "text", "src/esmumps/CMakeLists.txt", "esmumps.h"]
+
+# The build itself: Scotch built with CMake (no PT-Scotch, no tests) in the
+# working directory, metis.h removed, and the runs of dummysizes on it
+# counted under "make -j4". Needs cmake. Minutes, not seconds.
+[[case]]
+name = "parallel-make"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "make", "metis.h"]

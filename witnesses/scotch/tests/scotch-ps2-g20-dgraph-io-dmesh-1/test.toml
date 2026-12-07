@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "8bdbf07a-1b05-4065-9d14-24ba7d61c699"
+title    = "SCOTCH_dgraphLoad() rejects on every process a graph file whose header gives a negative number of vertices or of edges"
+tree     = "asan"
+shows    = "timeout"
+upstream = "fits"
+sources  = ["../_common/test_scotch_dgraph_load_reject.c"]
+mpi      = 2
+timeout  = 10
+
+# A centralized file, read by process 0.  With -4 vertices for 2 processes
+# the vertex array sent to process 1 is empty, which process 1 takes for
+# an abort while process 0 waits for its answer: neither returns.
+[[case]]
+name = "vertex-count-negative"
+cmd  = ["{test}", "{dir}/vertex_count_negative.grf"]
+
+# With -8 edges the file is loaded as if it were valid.
+[[case]]
+name = "edge-count-negative"
+cmd  = ["{test}", "{dir}/edge_count_negative.grf"]
+
+# A distributed file, one fragment per process ("%r" is its rank).  The
+# negative count becomes the size of an allocation of nearly 2^64 bytes.
+# AddressSanitizer reports it; without it malloc() fails and the file is
+# refused as "out of memory": these two cases need the sanitizer to be red.
+[[case]]
+name = "dist-vertex-count-negative"
+cmd  = ["{test}", "{dir}/dist_vertex_count_negative-%r.dgr"]
+
+[[case]]
+name = "dist-edge-count-negative"
+cmd  = ["{test}", "{dir}/dist_edge_count_negative-%r.dgr"]

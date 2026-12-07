@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ef6f980b-83f9-4aad-8286-9ab56b36fe01"
+title    = "every public function of library_context.c gets the suffix of a library built with SCOTCH_NAME_SUFFIX"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# module.h renames the public names one by one. The script compiles
+# library_context.c with -DSCOTCH_NAME_SUFFIX=_64 and lists the public
+# symbols of the object file that do not end with _64.
+[[case]]
+name = "suffix-64"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{tmp}"]

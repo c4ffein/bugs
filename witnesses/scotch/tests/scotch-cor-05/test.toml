@@ -1,0 +1,46 @@
+bug      = "39345578-03c2-4c8d-8106-102661df53bc"
+title    = "a dist architecture file loads, saves and reloads when it is valid, and is rejected without a memory error when it is not"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+
+[program]
+load   = ["../_common/test_arch_load_save.c"]
+reject = ["../_common/test_arch_load_reject.c"]
+
+# Fixed in 7.0.18: valid files load.
+[[case]]
+name = "valid-cmplt"
+cmd  = ["{load}", "{dir}/dist_ok.tgt", "4"]
+
+[[case]]
+name = "valid-sub"
+cmd  = ["{load}", "{dir}/dist_sub.tgt", "2"]
+
+[[case]]
+name = "valid-sub-of-sub"
+cmd  = ["{load}", "{dir}/dist_subsub.tgt", "2"]
+
+# What 7.0.18 leaves: the new archDistArchFree() is given an inner
+# architecture that was never allocated, or never initialized.
+[[case]]
+name = "inner-parameter-invalid"
+cmd  = ["{reject}", "{dir}/dist_bad.tgt"]
+
+[[case]]
+name = "multiplier-not-a-number"
+cmd  = ["{reject}", "{dir}/dist_nonum.tgt"]
+
+[[case]]
+name = "inner-sub-short"
+cmd  = ["{reject}", "{dir}/dist_subshort.tgt"]
+
+[[case]]
+name = "inner-dist-invalid"
+cmd  = ["{reject}", "{dir}/dist_distbad.tgt"]
+
+# And the flags of the inner architecture are not inherited: a dist of a
+# variable-sized architecture is not variable-sized.
+[[case]]
+name = "variable-sized-inner"
+cmd  = ["{load}", "{dir}/dist_var.tgt", "-1", "1"]

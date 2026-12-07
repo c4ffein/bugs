@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "95747a14-0229-49d6-882b-069a9f0bc63a"
+title    = "several files can be (de)compressed at once by child processes, which do not write the pending output of the program"
+tree     = "plain"
+shows    = "timeout"
+upstream = "no"
+timeout  = 60
+
+# The defect is in the code used when Scotch is built without threads
+# (COMMON_PTHREAD_FILE not defined). The trees are built with threads:
+# ../_common/file_tasks_fork.sh compiles the three source files of the tree
+# again without them, with ../_common/test_common_file_tasks.c, which could
+# sit in src/check/ as it is. A program that does not end within 5 seconds
+# is reported as a timeout.
+
+# One compressed output file: has always worked.
+[[case]]
+name = "one-compressed-output"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "one-output"]
+
+# Two: the child of the second file holds the write end of the pipe of the
+# first one, whose child never sees the end of its data: fileBlockClose()
+# waits for it for ever.
+[[case]]
+name = "two-compressed-outputs"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "two-outputs"]
+
+# A compressed input file that is closed before its end, beside a
+# compressed output file: the child of the output file holds the read end
+# of the pipe of the input file, whose child stays blocked writing to it.
+[[case]]
+name = "compressed-input-left-early"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "input-left-early"]
+
+# The children leave with exit(), which writes what the program had pending
+# in its standard output when they were created: it is written twice.
+[[case]]
+name = "pending-output-once"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "stdout-pending"]

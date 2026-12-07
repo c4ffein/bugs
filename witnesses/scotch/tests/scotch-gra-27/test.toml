@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0c4b5a67-5569-4971-8e34-977db027228e"
+title    = "the C code that the internal graphDump() routine writes compiles and builds the graph that was dumped"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+sources  = ["test_graph_dump.c"]
+internal = true
+
+# A graph without edge loads. It has always worked.
+[[case]]
+name = "no-edge-loads"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}", "{dir}", "{tree}/src/check/data/m4x4.grf"]
+
+# A graph with edge loads: graphDumpArrays() defines their array as
+# "edlotab" (graph_dump.c:213) and graphDump2() sets the edlotax field from
+# "delotab" (:131), which nothing defines.
+[[case]]
+name = "edge-loads"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}", "{dir}", "{tree}/src/check/data/m4x4_b1_ev.grf"]

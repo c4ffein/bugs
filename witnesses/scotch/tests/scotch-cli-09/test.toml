@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "51ca7948-6ea1-4e6f-944c-17a8143e0982"
+title    = "ParMETIS_V3_NodeND() returns METIS_OK when it computed an ordering, and only then"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_libparmetis_node_nd.c"]
+libs     = ["ptscotchparmetisv3"]
+preload  = ["../_common/fishim.c"]
+mpi      = 2
+timeout  = 20
+
+# What has always worked: a power of two of processes and a sizes array.
+[[case]]
+name = "np-2-sizes"
+cmd  = ["{test}", "sizes"]
+
+[[case]]
+name = "np-4-sizes"
+mpi  = 4
+cmd  = ["{test}", "sizes"]
+
+# METIS_OK is set only where the sizes array is filled: not on a number of
+# processes that is not a power of two (the array is then left at -1)...
+[[case]]
+name = "np-3-sizes"
+mpi  = 3
+cmd  = ["{test}", "sizes"]
+
+# ...nor when the caller gives no sizes array.
+[[case]]
+name = "np-2-no-sizes"
+cmd  = ["{test}", "nosizes"]
+
+# The other way round: the statuses of SCOTCH_dgraphOrderCompute() and
+# SCOTCH_dgraphOrderPerm() are not looked at. Each allocation of the nested
+# dissection method fails in turn: "SCOTCH_dgraphOrderComputeList: cannot
+# compute ordering", and the order array is left with the identity.
+[[case]]
+name = "np-1-ordering-fails"
+mpi  = 1
+cmd  = ["{test}", "alloc"]
+env  = { FI_FROM = "hgraphOrderNd" }

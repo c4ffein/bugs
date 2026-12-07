@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "575b1d16-7064-46fe-b983-a009d742e053"
+title    = "a fold, a gathering or a redistribution fails on every process when one of them cannot allocate memory"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+internal = true
+timeout  = 10
+
+[program]
+fold   = ["../_common/test_dgraph_fold_fail.c"]
+gather = ["../_common/test_scotch_dgraph_gather_fail.c"]
+redist = ["test_scotch_dgraph_redist_fail.c"]
+
+# One case per agreement on a local error that only exists in a debug build
+# ("#else chekglbval = cheklocval;"): the process that fails returns 1 by
+# itself, and the others go on with communications that it never answers,
+# or complete without it.  FI_FROM = "memAllocGroup" counts the blocks that
+# memAllocGroup() allocates during the call.
+
+# dgraph_fold.c, before any communication: the sender gives up with its
+# first block, the receiver waits for its messages.  (The agreements after
+# the communications are in the test of scotch-dgr-01.)
+[[case]]
+name = "fold-sender-first-allocation"
+cmd  = ["{fold}", "dgraph", "0", "0", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_NTH = "0", FI_RANK = "1" }
+mpi  = 2
+
+# dgraph_gather_all.c: the root cannot allocate its count arrays and returns
+# 1; the other process sends its data and returns 0.
+[[case]]
+name = "gather-root-count-arrays"
+cmd  = ["{gather}", "{tree}/src/check/data/m4x4.grf"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "2", FI_RANK = "0" }
+mpi  = 2
+
+# dgraph_redist.c: the three agreements, in dgraphRedist() and, on both
+# sides of the exchange of the amounts of data, in dgraphRedist2().  (The
+# second block is the one of dgraphHaloSync2(), which is not this bug.)
+[[case]]
+name = "redist-index-arrays"
+cmd  = ["{redist}", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "0", FI_RANK = "1" }
+
+[[case]]
+name = "redist-private-arrays"
+cmd  = ["{redist}", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "2", FI_RANK = "1" }
+
+[[case]]
+name = "redist-edge-arrays"
+cmd  = ["{redist}", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "4", FI_RANK = "1" }

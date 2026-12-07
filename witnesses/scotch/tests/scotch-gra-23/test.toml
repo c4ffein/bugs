@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "6f0f15ce-b434-40af-a7f2-1e11326f64a1"
+title    = "a terminal number that the target does not have is rejected in an old or fixed part array, and nothing stays allocated"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_graph_map_part_array.c"]
+leaks    = true
+timeout  = 10
+
+# A 4x4 grid plus one vertex without neighbors, mapped onto a complete graph
+# of 4 vertices.
+
+# Old part array (SCOTCH_graphRemap): terminal 3 exists.
+[[case]]
+name = "old-part-valid"
+cmd  = ["{test}", "old", "3"]
+
+# Terminal 100 does not. 7.0.17 returns 0, with a domain that was never set
+# in its old mapping; 7.0.18 returns an error ("mapBuild3: invalid part
+# array", mapping.c:389-392).
+[[case]]
+name = "old-part-invalid"
+cmd  = ["{test}", "old", "100"]
+
+# Fixed part array (SCOTCH_graphMapFixed): the vertex without neighbors is
+# fixed to terminal 3.
+[[case]]
+name = "fixed-part-valid"
+cmd  = ["{test}", "fixed", "3"]
+
+# To terminal 100. No vertex sees it during the recursion: it is
+# kgraphMapRbVfloMerge() that meets it. 7.0.17 returns 0 and computes the
+# cost of the mapping with a domain that was never set (kgraph_cost.c:178);
+# 7.0.18 returns an error ("kgraphMapRbVfloMerge: invalid part array",
+# kgraph_map_rb.c:469-472). Without LeakSanitizer, for this case to tell
+# the error code alone.
+[[case]]
+name = "fixed-part-invalid-rejected"
+cmd  = ["{test}", "fixed", "100"]
+env  = { ASAN_OPTIONS = "detect_leaks=0" }
+
+# What 7.0.18 leaves: that error return does not free the hash table of the
+# routine (allocated at kgraph_map_rb.c:417).
+[[case]]
+name = "fixed-part-invalid-nothing-leaked"
+cmd  = ["{test}", "fixed", "100"]

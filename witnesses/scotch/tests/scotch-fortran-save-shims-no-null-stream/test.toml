@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "40607d47-bb08-4f8e-b8eb-945bd90cf291"
+title    = "the Fortran routines that save a distributed ordering or mapping take -1 as the file descriptor of the processes that do not write"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_dgraph_save_f.c"]
+mpi      = 2
+timeout  = 30
+
+# The two Fortran routines that have always known -1: DGRAPHORDERSAVE and
+# DGRAPHORDERSAVEBLOCK.
+[[case]]
+name = "order-save"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "order"]
+
+[[case]]
+name = "order-save-block"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "block"]
+
+# The three that do not: the process that passes -1 gets "cannot duplicate
+# handle" and 1, without entering the collective routine in which the first
+# process then waits for it.
+[[case]]
+name = "order-save-map"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "map"]
+
+[[case]]
+name = "order-save-tree"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "tree"]
+
+[[case]]
+name = "map-save"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "part"]

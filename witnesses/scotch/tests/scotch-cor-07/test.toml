@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "e08e61e2-97eb-4092-99dc-17c939de7ac0"
+title    = "a tree-leaf architecture file with no level, or with more terminals than a SCOTCH_Num can count, is rejected"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+
+[program]
+reject = ["../_common/test_arch_load_reject.c"]
+size   = ["../_common/test_arch_tleaf_size.c"]
+
+# The two cases upstream fixed in 7.0.18.
+[[case]]
+name = "levels-zero"
+cmd  = ["{reject}", "{dir}/tleaf_levels_0.tgt"]
+
+[[case]]
+name = "levels-negative"
+cmd  = ["{reject}", "{dir}/tleaf_levels_neg.tgt"]
+
+# What 7.0.18 leaves: its size check compares the truncated product with
+# the size so far, and 131072 * 32769 truncated to 32 bits is 131072.
+# (The product that truncates to 0 is rejected, but the loader then frees
+# its array twice: scotch-ps3-g02-1. That the check itself overflows is
+# the test of scotch-ps3-g02-2.)
+[[case]]
+name = "terminals-overflow"
+cmd  = ["{size}", "load", "above"]

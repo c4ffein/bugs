@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "2f2f828d-0aa9-4094-954f-2e254fc1b6bb"
+title    = "the synopsis of gscat in dgscat(1) and in the PT-Scotch user's manual is a command that gscat takes"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# check.sh runs gscat as its synopsis in the document says. gscat needs
+# the number of parts as its first parameter (gscat.c:72, 104-107), which
+# the manual page does not show: "gscat m4x4.grf out-%r.grf" stops on
+# "invalid number of parts".
+
+# The source of the manual page: "gscat [options] [igfile] [ogfile]".
+[[case]]
+name = "man-source"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "man", "man/man1/dgscat.1.txt"]
+
+# The page made from it by txt2man, which is the one that is installed.
+[[case]]
+name = "man-page"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "man", "man/man1/dgscat.1"]
+
+# The "dgscat / gscat" section of the user's manual has the synopsis of
+# dgscat only.
+[[case]]
+name = "manual"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "manual", "doc/src/ptscotch/p_p.tex"]

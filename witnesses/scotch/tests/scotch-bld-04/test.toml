@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "db863861-6d23-4df6-a23a-218b03357a69"
+title    = "test_scotch_graph_order exits with a failure status when the direct permutation of the ordering it checks is wrong"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+# The script builds src/check/test_scotch_graph_order.c of the tree, as it
+# is, over wrappers which spoil the direct permutation of the ordering once
+# the library has computed and checked it (faulty_graph_order.c), and runs
+# it as "make check" does. The checkOrder() routine of the test program is
+# there to see such a fault: the program must exit with a failure status.
+
+# Two vertices with the same rank: checkOrder() prints "invalid
+# permutation pair", returns, and the program exits with status 0.
+[[case]]
+name = "rank-twice"
+cmd  = ["sh", "{dir}/../_common/check_test_program_fault.sh", "{tree}", "test_scotch_graph_order", "{dir}/faulty_graph_order.c", "pair", "{tree}/src/check/data/bump.grf"]
+
+# A rank of 7 below the base value: checkOrder() prints "invalid
+# permutation value", then reads the inverse permutation array at this
+# index (test_scotch_graph_order.c:103, a heap-buffer-overflow in a tree
+# built with ASan), and the program exits with status 0.
+[[case]]
+name = "rank-below-base"
+cmd  = ["sh", "{dir}/../_common/check_test_program_fault.sh", "{tree}", "test_scotch_graph_order", "{dir}/faulty_graph_order.c", "value", "{tree}/src/check/data/bump.grf"]

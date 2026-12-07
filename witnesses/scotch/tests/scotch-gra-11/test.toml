@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5953c0a2-e30f-44c9-9016-849f242839a3"
+title    = "a Harwell-Boeing file with a row index or a column pointer out of range is rejected by SCOTCH_graphGeomLoadHabo()"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_graph_load_reject.c"]
+
+# All files are the same 4x4 pattern matrix with one field changed.
+
+# What 7.0.18 fixed (0ef275a0): row indices 99 and 0 (a blank field) index
+# the vertex array.
+[[case]]
+name = "row-index-99"
+cmd  = ["{test}", "habo", "{dir}/row_99.hb"]
+
+[[case]]
+name = "row-index-blank"
+cmd  = ["{test}", "habo", "{dir}/row_blank.hb"]
+
+# What 7.0.18 leaves.  The new test lets the row index n + 1 through.
+[[case]]
+name = "row-index-n-plus-1"
+cmd  = ["{test}", "habo", "{dir}/row_n_plus_1.hb"]
+
+# Column pointers are not checked, the last one excepted.  Pointer 99 has
+# always been rejected, though only because the file ends before that many
+# row indices ("bad input (8)"): green on 7.0.17 and 7.0.18 alike.
+[[case]]
+name = "column-pointer-99"
+cmd  = ["{test}", "habo", "{dir}/colptr_99.hb"]
+
+# Pointers that decrease (1 5 3 7 8) are accepted.
+[[case]]
+name = "column-pointers-decreasing"
+cmd  = ["{test}", "habo", "{dir}/colptr_decreasing.hb"]

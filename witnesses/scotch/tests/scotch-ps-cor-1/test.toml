@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "3b381490-86e9-405d-8a02-18003a57ce1f"
+title    = "a type-0 decomposition file in which a terminal domain is the ancestor of another is rejected without a memory error"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_arch_load_reject.c"]
+
+# Four terminals numbered 1 to 4 out of 4 domain numbers: domain 1 is the
+# root of the tree, domain 2 the father of domain 4. archDecoArchBuild2()
+# gives them sizes 4 and 2, and its distance loop then reads the sons of
+# domains 3 and 4, numbers 6 to 9, past the end of the distance array.
+
+[[case]]
+name = "terminals-1-to-4-of-4"
+cmd  = ["{test}", "{dir}/deco0_terminal_ancestor.tgt"]

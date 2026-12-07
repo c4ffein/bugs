@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "74f08626-169d-46be-99db-7d0e972f0bc8"
+title    = "fileBlockClose leaves no stream open after a gzip-compressed file was written or read"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+internal = true
+sources  = ["test_common_file_stream.c"]
+preload  = ["streamcount.c"]
+
+# m4x4.grf.gz is src/check/data/m4x4.grf through "gzip -n -9".  A tree
+# built without COMMON_FILE_COMPRESS_GZ skips the first two cases.
+[[case]]
+name = "gz-compress"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "{tmp}/m4x4.grf.gz"]
+
+[[case]]
+name = "gz-decompress"
+cmd  = ["{test}", "{dir}/m4x4.grf.gz", "{tmp}/m4x4.grf"]
+
+# Without compression, the two streams were always closed.
+[[case]]
+name = "no-compression"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "{tmp}/m4x4.grf"]

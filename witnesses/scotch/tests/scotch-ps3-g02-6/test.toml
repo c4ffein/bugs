@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "01181eb3-edcf-4016-a498-3b8c6ce8c210"
+title    = "SCOTCH_graphMapFixed() returns an error when vertices are fixed to parts that the architecture does not have"
+tree     = "plain"
+shows    = "timeout"
+upstream = "fits"
+sources  = ["../_common/test_scotch_graph_map_fixed.c"]
+timeout  = 10
+
+# 6 vertices fixed to parts 0 to 5 of an architecture of 4 parts: 7.0.18
+# returns an error, where 7.0.17 computed a mapping from them.
+[[case]]
+name = "6-fixed-parts-of-4"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "6"]
+
+# 40 vertices fixed to parts 0 to 39: more distinct fixed parts than the
+# hash table of kgraphMapRbVfloBuild(), which is sized for the 4 parts of
+# the architecture, has slots. The search for an empty slot never ends.
+[[case]]
+name = "40-fixed-parts-of-4"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "40"]

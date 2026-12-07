@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "63132a25-97d4-4466-b29e-fcb2ab606126"
+title    = "atst prints the smallest distance between two terminals of the architecture, and 0 when there is one terminal only"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# atst starts its minimum from "(SCOTCH_Num) (((unsigned long) ((SCOTCH_Num)
+# -1)) >> 1)" (src/scotch/atst.c:161). With a 32-bit SCOTCH_Num and a
+# 64-bit long that is -1, which no distance is smaller than: -1 is printed
+# for every architecture. With a 64-bit SCOTCH_Num it is the largest
+# number, which is right to start from, and only the last case is red:
+# with one terminal there is no pair, and the starting value is printed.
+
+# All terminals at distance 1 from each other.
+[[case]]
+name = "complete-graph-8"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{dir}/cmplt_8.tgt", "1"]
+
+# Neighbours at distance 1, opposite corners at distance 6.
+[[case]]
+name = "mesh-4x4"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{dir}/mesh2d_4x4.tgt", "1"]
+
+[[case]]
+name = "one-terminal"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{dir}/cmplt_1.tgt", "0"]

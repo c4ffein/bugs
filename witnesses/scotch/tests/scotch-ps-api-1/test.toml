@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d45ea1fb-0d5d-4e3c-9f6b-c2b61b82b238"
+title    = "a remapping view reads the old part of each vertex of a graph whatever its base value"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_scotch_graph_remap_view.c"]
+
+# With base 1 the old part array is indexed with based vertex numbers
+# without having been based: each vertex is compared with the old part of
+# the next one, and the last one with the cell that follows the array of
+# the caller. The fourth vertex, which goes from processor 7 to processor 0,
+# is given the old processor 0 of the fifth and is not counted as migrated,
+# whatever that cell holds. On a tree built with AddressSanitizer the read
+# past the array is reported first, in graphMapView2().
+# The same program with base 0, which has always read the right cells, is
+# the test of scotch-api-16.
+[[case]]
+name = "base-1"
+cmd  = ["{test}", "1"]

@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "7d07a124-9707-47b2-958d-32a328be4fb4"
+title    = "vdgraphSeparateMl compiled with SCOTCH_DEBUG_VDGRAPH2 warns when no coarser graph holds a valid separation"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+sources  = ["test_vdgraph_separate_ml_debug.c"]
+mpi      = 2
+timeout  = 60
+
+# What 7.0.18 leaves of the bug: the warning of vdgraph_separate_ml.c:451 is
+# under the macro of another module (SCOTCH_DEBUG_BDGRAPH2).  check.sh compiles
+# the file with SCOTCH_DEBUG_VDGRAPH2, loads it over the library of the tree,
+# and starts the two processes itself: hence mpi = 0 here.
+[[case]]
+name = "debug-vdgraph2"
+mpi  = 0
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}", "{tree}/src/check/data/m16x16.grf"]

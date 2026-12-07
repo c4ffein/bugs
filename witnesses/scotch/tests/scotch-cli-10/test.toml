@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "6dcad766-3417-4ac6-aa6b-3f2f9a2e1799"
+title    = "esmumps() returns an error when the ordering or the symbolic factorization fails, and 0 only with nv and pe filled"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_esmumps_alloc.c"]
+libs     = ["esmumps"]
+preload  = ["../_common/fishim.c"]
+timeout  = 10
+
+# The status of orderGraph() is not looked at (esmumps.c:143): when it cannot
+# allocate one of the three ordering arrays... (Its fourth allocation is the
+# realloc() that shrinks rangtab, the result of which orderGraphListStrat()
+# does not test: another defect, not met here.)
+[[case]]
+name = "ordering-arrays"
+cmd  = ["{test}", "3"]
+env  = { FI_FROM = "orderGraph" }
+
+# ...and when the ordering methods of libscotch fail.
+[[case]]
+name = "ordering-methods"
+cmd  = ["{test}"]
+env  = { FI_FROM = "hgraphOrder" }
+
+# Nor is the status of symbolFaxGraph() (esmumps.c:171), when it cannot
+# allocate one of its three arrays or enlarge its block array. (Its fifth
+# allocation is the realloc() that shrinks the block array, the result of
+# which symbolFax() does not test either.)
+[[case]]
+name = "symbolic-factorization"
+cmd  = ["{test}", "4"]
+env  = { FI_FROM = "symbolFax" }

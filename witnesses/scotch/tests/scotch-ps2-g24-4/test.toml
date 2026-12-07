@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5e043ac1-9b8f-470d-92fa-fbd9bb33a0ae"
+title    = "a centralization of the separation graph or a halo exchange that fails on one process fails on every process"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+internal = true
+timeout  = 10
+
+[program]
+order = ["../_common/test_scotch_dgraph_order_strat_fail.c"]
+halo  = ["test_dgraph_halo_sync_fail.c"]
+
+# Two routines that the parallel ordering goes through allocate arrays on
+# each process and, in release builds, return at once on the process that
+# cannot, while the others go on with a communication that needs it.
+
+# vdgraph_gather_all.c: with the default strategy, the separators are
+# refined on a copy of the graph that every process centralizes. The first
+# process cannot allocate the part and frontier arrays of its copy
+# ("vdgraphGatherAll: out of memory (1)", the first allocation for that
+# routine) and leaves the ordering; the others never return from it.
+[[case]]
+name = "separation-centralized-graph"
+cmd  = ["{order}", "{tree}/src/check/data/m16x16.grf", "-", "status"]
+env  = { FI_FOR = "vdgraphGatherAll", FI_NTH = "0", FI_RANK = "0" }
+
+# dgraph_halo.c: the first process cannot allocate the communication arrays
+# of a halo exchange ("dgraphHaloSync2: out of memory"); the others wait
+# for its data forever. dgraphHaloSync2() is a static routine, which the
+# shim cannot be told by name: the exchange is called by itself, on a graph
+# whose ghost edge array is already built, so that these arrays are its
+# first allocation. In an ordering, the same failure is reported by
+# dgraphInduce2() or hdgraphInduceList() ("cannot perform halo exchange").
+[[case]]
+name = "halo-exchange-arrays"
+cmd  = ["{halo}", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_NTH = "0", FI_RANK = "0" }

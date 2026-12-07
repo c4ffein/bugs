@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "9d8d51f7-b15f-436c-97e4-921234071c93"
+title    = "a null or negative number of threads is refused, or gives a context that works"
+tree     = "asan"
+shows    = "timeout"
+upstream = "fits"
+sources  = ["test_scotch_context_thread_number.c"]
+timeout  = 10
+
+# What 7.0.18 fixed: SCOTCH_contextThreadSpawn() and the default context of
+# the tools wrote into an empty thread descriptor array when the number of
+# threads was 0. It is a heap overflow: these cases need the ASan tree to be
+# red on 7.0.17.
+[[case]]
+name = "spawn-0"
+cmd  = ["{test}", "spawn", "0"]
+
+[[case]]
+name = "env-thread-number-0"
+cmd  = ["{tree}/bin/gpart", "2", "{tree}/src/check/data/m4x4.grf", "{tmp}/m4x4.map"]
+env  = { SCOTCH_PTHREAD_NUMBER = "0" }
+
+# A negative number has always meant "as many threads as cores".
+[[case]]
+name = "spawn-negative"
+cmd  = ["{test}", "spawn", "-1"]
+
+# What 7.0.18 leaves: SCOTCH_contextThreadImport1() accepts a number of
+# threads below 1, and the calling thread then never returns from
+# SCOTCH_contextThreadImport2(): its barrier waits for a thread count that
+# the only thread there is has already exceeded.
+[[case]]
+name = "import-0"
+cmd  = ["{test}", "import", "0"]
+
+[[case]]
+name = "import-negative"
+cmd  = ["{test}", "import", "-1"]

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "e38cdbad-7851-47e4-82ec-a5c3e63479cd"
+title    = "SCOTCH_dmeshInit refuses to initialize a SCOTCH_Dmesh smaller than the Dmesh of the library, in any build"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+sources  = ["test_scotch_dmesh_init.c"]
+mpi      = 1
+internal = true
+
+# The library of the tree: its SCOTCH_Dmesh holds a Dmesh.
+[[case]]
+name = "library-as-built"
+cmd  = ["{test}"]
+
+# check.sh compiles src/libscotch/library_dmesh.c of the tree, without
+# SCOTCH_DEBUG_DMESH2, against a ptscotch.h whose SCOTCH_Dmesh is too
+# small, preloads it and starts the process itself: hence mpi = 0 here.
+[[case]]
+name = "public-structure-too-small"
+mpi  = 0
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}"]

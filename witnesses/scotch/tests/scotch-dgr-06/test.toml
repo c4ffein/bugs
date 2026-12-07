@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5fc09fef-5ba4-4c14-935d-babc08705794"
+title    = "SCOTCH_dgraphInducePart() returns an error on every process when one of them cannot allocate the induced graph"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_induce_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+timeout  = 10
+
+# dgraph_induce.c, dgraphInduce2(): a process that cannot allocate one of the
+# three array groups of the induced graph sends -1 as its number of vertices.
+# Up to 7.0.17 the other processes looked for it in the prefix sums of these
+# numbers, where it shows only for the first process of a graph of base 0:
+# they went on to the halo exchange and waited there for the process that had
+# returned.  The graph has base 1 and the last process fails.
+#
+# FI_FROM counts the allocations made through memAllocGroup() only: the
+# ghost edge array is computed beforehand, so that the first three ones of
+# the call are those of dgraphInduce2().  The fourth one is in
+# dgraphHaloSync(), the failure of which is another bug.
+[[case]]
+name = "private-arrays"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1.grf"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "0", FI_RANK = "2" }
+
+[[case]]
+name = "vertex-arrays"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1.grf"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "1", FI_RANK = "2" }
+
+[[case]]
+name = "edge-array"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1.grf"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "2", FI_RANK = "2" }

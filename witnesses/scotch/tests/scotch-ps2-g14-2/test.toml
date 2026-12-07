@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "42ff4ee1-1909-453e-b8a7-9aa66ae8be1b"
+title    = "a graph file with a negative or an overflowing vertex degree is rejected by SCOTCH_graphLoad()"
+tree     = "asan"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_graph_load_reject.c"]
+
+# What 7.0.18 fixed (9c51d9df): a negative degree that makes the running arc
+# count negative.  7.0.17 loads this file as a graph.
+[[case]]
+name = "degree-negative-first"
+cmd  = ["{test}", "scotch", "{dir}/degree_negative_first.grf"]
+
+# What 7.0.18 leaves.  A degree of -1 after a vertex of degree 2: the running
+# count stays positive, the file is loaded as a graph.
+[[case]]
+name = "degree-negative-later"
+cmd  = ["{test}", "scotch", "{dir}/degree_negative_later.grf"]
+
+# A degree of 2147483647 after two arcs: the file is rejected, but by the sign
+# of a sum that overflowed ("degrval += edgenum", then "degrval < 0"), which
+# only an undefined behaviour sanitizer sees, on a build with 32-bit integers.
+[[case]]
+name = "degree-overflows-count"
+cmd  = ["{test}", "scotch", "{dir}/degree_overflows_count.grf"]

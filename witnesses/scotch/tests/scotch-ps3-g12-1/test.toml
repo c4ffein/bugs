@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "92a5e7c8-e0a5-4a5f-819d-ade9028c59e4"
+title    = "SCOTCH_graphMapFixed() maps a graph with a few fixed vertices onto an architecture of many more parts"
+tree     = "plain"
+shows    = "timeout"
+upstream = "fits"
+sources  = ["../_common/test_scotch_graph_map_fixed.c"]
+timeout  = 10
+
+# Two fixed vertices, where it always worked: as many parts as the hash
+# table of kgraphMapRbVfloMerge() has slots for two fixed vertices, less
+# some.
+[[case]]
+name = "2-fixed-8-parts"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "8", "2"]
+
+# More parts than slots: the table fills up with the parts of the free
+# vertices and the search for an empty slot never ends.
+[[case]]
+name = "2-fixed-64-parts"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "64", "2"]

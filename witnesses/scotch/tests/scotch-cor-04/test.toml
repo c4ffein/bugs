@@ -1,0 +1,37 @@
+bug      = "0e8df7f6-3adc-4426-aab7-f6c6d84b9335"
+title    = "loading an invalid sub-architecture file is rejected without a memory error"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_arch_load_reject.c"]
+
+# The four cases upstream fixed in 7.0.18.
+[[case]]
+name = "inner-type-unknown"
+cmd  = ["{test}", "{dir}/sub_badtype.tgt"]
+
+[[case]]
+name = "inner-parameter-invalid"
+cmd  = ["{test}", "{dir}/sub_badinner.tgt"]
+
+[[case]]
+name = "terminal-list-short"
+cmd  = ["{test}", "{dir}/sub_short.tgt"]
+
+[[case]]
+name = "inner-variable-sized"
+cmd  = ["{test}", "{dir}/sub_var.tgt"]
+
+# What 7.0.18 leaves: the terminal array freed twice, an inner architecture
+# freed without ever being initialized.
+[[case]]
+name = "terminal-repeated"
+cmd  = ["{test}", "{dir}/sub_dup.tgt"]
+
+[[case]]
+name = "inner-sub-short"
+cmd  = ["{test}", "{dir}/sub_subshort.tgt"]
+
+[[case]]
+name = "inner-tleaf-invalid"
+cmd  = ["{test}", "{dir}/sub_tleafbad.tgt"]

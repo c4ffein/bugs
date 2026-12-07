@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d6572d0e-da2f-4ebf-af7c-f43302a82e5f"
+title    = "the Fiduccia-Mattheyses method returns an error when its hash table cannot be resized"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+internal = true
+sources  = ["../_common/test_bgraph_bipart_alloc.c"]
+preload  = ["../_common/fishim.c"]
+
+# On this 16 x 16 grid the hash table of bgraphBipartFm () starts with 256
+# slots, of which a quarter may be used: with "move=200" the method touches
+# more vertices than that and resizes the table twice, in an ordinary build
+# too (no SCOTCH_DEBUG_BGRAPH2 needed). memReallocGroup () is called for
+# nothing else in the method: each resizing fails in turn.
+# When bgraphBipartFmResize () fails, bgraphBipartFm () frees the table and
+# goes on: it searches the freed table, then frees it again when it ends.
+[[case]]
+name = "resize-fails"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "h{pass=1}", "f{move=200,pass=-1,bal=0.1}", "1", "0", "0"]
+env  = { FI_FROM = "memReallocGroup" }

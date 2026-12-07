@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a50b6eb4-9212-4f51-b6f1-d67703cb61b0"
+title    = "destroying a context with an imported thread pool leaves the affinity mask of the leader thread as it was"
+tree     = "asan"
+shows    = "exit"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_context_import_affinity.c"]
+
+# Fixed by 7.0.18. In 7.0.17, SCOTCH_contextThreadImport1() did not save the
+# mask that SCOTCH_contextExit() restores: what is restored is the content of
+# a block that was just allocated. AddressSanitizer fills such a block with
+# 0xbe, a valid mask that is not the one of the leader thread, hence the ASan
+# tree. On a normal build the block may hold an empty mask, which the system
+# refuses, and the test then passes even with the bug.
+
+[[case]]
+name = "import-two-threads"
+cmd  = ["{test}"]

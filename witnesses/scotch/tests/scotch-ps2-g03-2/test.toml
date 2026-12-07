@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a3bb5f77-1621-43ef-8cf3-aec51f2e7988"
+title    = "SCOTCH_graphMapView keeps within its distance histogram when the architecture yields a negative distance"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_graph_map_view_dist.c"]
+
+# A "dist" architecture multiplies the distances of another one by a
+# factor read from the file, which may be negative.
+[[case]]
+name = "dist-negative-cmplt"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "{dir}/dist_neg_cmplt.tgt"]
+
+# Positive distances were always right.
+[[case]]
+name = "dist-positive-cmplt"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "{dir}/dist_pos_cmplt.tgt"]

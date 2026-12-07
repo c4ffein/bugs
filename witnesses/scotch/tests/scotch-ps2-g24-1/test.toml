@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b616914c-d039-48d8-a8cd-7aacc1decabd"
+title    = "SCOTCH_dgraphOrderCompute() returns on every process, and fails on all of them, when one of them fails before the first communication"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_order_strat_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+timeout  = 10
+
+# SCOTCH_dgraphOrderComputeList() begins with work that each process does
+# alone (library_dgraph_order.c): it sets up its context and, when no
+# strategy was given, builds the default one. A process on which this
+# fails returns at once; the others go on and wait for it forever in the
+# first collective communication of the routine.
+# Not exercised: the third such place, the array of the vertices that are
+# not in the list ("out of memory"), which needs a partial list.
+
+# The first process cannot set up the threads of its context ("cannot
+# initialize context").
+[[case]]
+name = "context"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "-", "status"]
+env  = { FI_FROM = "contextThreadInit2", FI_NTH = "0", FI_RANK = "0" }
+
+# The first process cannot allocate the parser of the default strategy
+# string ("SCOTCH_stratDgraphOrder: error in ordering strategy").
+[[case]]
+name = "default-strategy"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "-", "status"]
+env  = { FI_FROM = "yyalloc", FI_NTH = "0", FI_RANK = "0" }

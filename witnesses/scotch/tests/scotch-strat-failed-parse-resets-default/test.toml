@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a46a95a4-c854-4b44-b68f-8e2e91aea098"
+title    = "a strategy that was given a string that is refused is the strategy it was before, or cannot be used"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_strat_set_fail.c"]
+
+# The routines that set a strategy from a string free the strategy that was
+# there before they parse the string, and leave a null strategy when the
+# string is refused. A null strategy is what the computation routines
+# replace by their default strategy: a caller that does not look at the
+# return value gets a result, from a strategy that is neither the one that
+# was set first nor the one that was asked for.
+# One case per routine; the other routines that set a strategy from a
+# string (SCOTCH_stratGraphBipart(), SCOTCH_stratMeshOrder(),
+# SCOTCH_stratDgraphMap()…) are written in the same way.
+
+[[case]]
+name = "graph-map"
+cmd  = ["{test}", "map", "{tree}/src/check/data/m16x16.grf", "r{sep=h{pass=1}}", "y"]
+
+[[case]]
+name = "graph-order"
+cmd  = ["{test}", "order", "{tree}/src/check/data/m16x16.grf", "g{pass=5}", "y"]

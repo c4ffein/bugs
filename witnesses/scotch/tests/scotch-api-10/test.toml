@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a6df4d7b-4c6c-4dbc-ae7f-a1275d902d95"
+title    = "SCOTCH_archTleaf() and SCOTCH_archLtleaf() reject level counts, level sizes and permutations that are not valid"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_arch_build_reject.c"]
+
+# The rejected architecture is not passed to SCOTCH_archExit() ("keep"):
+# what that call does to it in 7.0.18 is the test of scotch-ps3-g02-3.
+# The dimension of SCOTCH_archHcub() is the test of scotch-ps-api-3, and
+# the size check of SCOTCH_archTleaf() the one of scotch-ps3-g02-2.
+
+# The five cases upstream fixed in 7.0.18.
+[[case]]
+name = "tleaf-levels-zero"
+cmd  = ["{test}", "keep", "tleaf", "0"]
+
+[[case]]
+name = "tleaf-levels-negative"
+cmd  = ["{test}", "keep", "tleaf", "-1"]
+
+[[case]]
+name = "tleaf-level-sizes-invalid"
+cmd  = ["{test}", "keep", "tleaf", "2", "0", "1", "-3", "1"]
+
+[[case]]
+name = "ltleaf-index-out-of-range"
+cmd  = ["{test}", "keep", "ltleaf", "1", "2", "1", "2", "5", "0"]
+
+[[case]]
+name = "ltleaf-index-repeated"
+cmd  = ["{test}", "keep", "ltleaf", "1", "4", "1", "4", "0", "0", "1", "2"]
+
+# What 7.0.18 leaves: a permutation of 3 indices on a tree of 4 leaves,
+# which is no whole number of subtrees, as archLtleafArchLoad() wants it.
+[[case]]
+name = "ltleaf-size-not-a-level"
+cmd  = ["{test}", "keep", "ltleaf", "1", "4", "1", "3", "2", "1", "0"]

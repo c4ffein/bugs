@@ -1,0 +1,19 @@
+bug      = "14967318-7d63-4cc8-b197-3fdb1249852a"
+title    = "in the makefiles that CMake generates, one target only carries the rule that makes a Fortran test source from its template"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 180
+
+# Needs cmake and a Fortran compiler. Configures the tree with its tests
+# and looks at the generated src/check/CMakeFiles/*/build.make.
+
+# Used by the executable test_scotch_mesh_build_f and by a custom target.
+[[case]]
+name = "test_scotch_mesh_build_f.f90"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "test_scotch_mesh_build_f.f90"]
+
+# Used by two executables (MeTiS v3 and v5) and by a custom target.
+[[case]]
+name = "test_libmetis_dual_f.f90"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "test_libmetis_dual_f.f90"]

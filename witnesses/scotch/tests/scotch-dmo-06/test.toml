@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4ff22ba7-6d62-410a-971c-e449c00fcd26"
+title    = "SCOTCH_dgraphOrderCompute() fails on every process when one of them cannot allocate its fragment of a leaf of the ordering"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_order_strat_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+timeout  = 10
+
+# The simple method ("s") gives every process its fragment of the inverse
+# permutation of a leaf: one block, allocated by hdgraphOrderSi2(). The shim
+# makes it fail on the first process. The three cases are the three places
+# where the failure of that process is lost.
+
+# hdgraph_order_si.c: the leaf is the separator of the first dissection. The
+# process that failed leaves nested dissection alone; the two others go on
+# and wait for it forever in the fold of the separated parts.
+[[case]]
+name = "separator"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "n{sep=d{pass=3},ole=s,ose=s,osq=s}", "status"]
+env  = { FI_FROM = "hdgraphOrderSi2", FI_NTH = "0", FI_RANK = "0" }
+
+# hdgraph_order_nd.c: the leaf is a graph that could not be separated (the
+# "z" method puts all the vertices in one part). hdgraphOrderNd2() does not
+# look at what the ordering of the leaf returned: the ordering succeeds on
+# every process and lacks a fragment.
+[[case]]
+name = "unseparated-leaf"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "n{sep=z,ole=s,ose=s,osq=s}", "status"]
+env  = { FI_FROM = "hdgraphOrderSi2", FI_NTH = "0", FI_RANK = "0" }
+
+# hdgraph_order_st.c: the empty strategy orders the graph with the simple
+# method and does not look at what it returned either.
+[[case]]
+name = "empty-strategy"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "", "status"]
+env  = { FI_FROM = "hdgraphOrderSi2", FI_NTH = "0", FI_RANK = "0" }

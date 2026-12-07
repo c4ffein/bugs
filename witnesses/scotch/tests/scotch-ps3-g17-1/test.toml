@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c1b5a5c9-7766-451d-8d75-9946b7a39024"
+title    = "SCOTCH_graphMapViewRaw() is declared in scotch.h, and the raw and remapping view routines have the Fortran interface that SCOTCH_graphMapView() has"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+[program]
+views = ["test_scotch_graph_map_view_f.c"]
+
+# The header: a script, because a program that does not compile is an error
+# of the test for the runner, not a red.
+[[case]]
+name = "header-declares-map-view-raw"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]
+
+# The three routines that library_graph_map_view_f.c has no wrapper for. The
+# program could go into src/check/ as it is (it refers to them weakly).
+[[case]]
+name = "fortran-map-view-raw"
+cmd  = ["{views}", "mapviewraw"]
+
+[[case]]
+name = "fortran-remap-view"
+cmd  = ["{views}", "remapview"]
+
+[[case]]
+name = "fortran-remap-view-raw"
+cmd  = ["{views}", "remapviewraw"]

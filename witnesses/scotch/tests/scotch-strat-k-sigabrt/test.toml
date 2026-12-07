@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a2b10110-363c-4761-811d-faf6c1b3b805"
+title    = "ordering a graph with the method k and its default parameters returns, with an ordering or with an error, without accessing its arrays out of their bounds"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_graph_order_strat_any.c"]
+
+# The default of the parameter "strat" of the method, the k-way partitioning
+# strategy, is the empty strategy: no mapping is computed, mapTerm() then
+# gives -1 as the part of every vertex, and hgraphOrderKp() counts the
+# vertices of each part in ordetab[-1], before the array
+# (hgraph_order_kp.c:141). Without a sanitizer the heap is corrupted and
+# the C library aborts the program when the array is freed.
+[[case]]
+name = "k-default"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "k"]
+
+# The same with a block size given: 4 parts of 4 vertices are asked for.
+[[case]]
+name = "k-block-size-4"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "k{siz=4}"]
+
+# A block size above the size of the graph: nothing to partition, the
+# vertices are ordered as they come. This has always worked.
+[[case]]
+name = "k-block-size-above-graph-size"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "k{siz=100}"]

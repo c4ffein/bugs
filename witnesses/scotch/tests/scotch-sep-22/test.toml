@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "2c51ea75-560a-4c62-bd51-a76c46623f5d"
+title    = "meshInduceSepa() leaves nothing allocated when one of its allocations fails"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+internal = true
+leaks    = true
+sources  = ["test_mesh_induce_sepa_alloc.c"]
+preload  = ["../_common/fishim.c"]
+
+# The part of the record that is in meshInduceSepa(): when its second
+# group of arrays cannot be allocated ("out of memory (2)"), it returns
+# with the first group allocated, which nobody frees. The other parts
+# (the result of vgraphSeparateGg() and vmeshSeparateGg() not looked at,
+# the tables of vgraphSeparateFm() not freed when its hash table cannot
+# grow) have no case here: see the notes of the conversion.
+[[case]]
+name = "induce-sepa-allocations"
+cmd  = ["{test}"]

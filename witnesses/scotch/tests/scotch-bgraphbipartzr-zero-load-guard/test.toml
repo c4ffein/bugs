@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f14639b0-7fe2-41b9-9a58-e0d7c48ef04d"
+title    = "the bipartitioning method z moves all vertices to the first part, also when the second part holds only vertices of zero load"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_part_zero.c"]
+
+# All loads are 1: the load of the first part tells whether it holds all vertices.
+[[case]]
+name = "unit-loads"
+cmd  = ["{test}", "unit"]
+
+# One vertex of load 2, the others of load 0: the first part can hold all the
+# load without holding all the vertices (bgraph_bipart_zr.c:83).
+[[case]]
+name = "zero-loads-in-second-part"
+cmd  = ["{test}", "zero"]

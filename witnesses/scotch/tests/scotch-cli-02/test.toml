@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b7d289b8-7b10-4c5b-bd76-845081bf603a"
+title    = "the MeTiS v5 partitioning routines accept a NULL ubvec, the recursive one as the k-way one"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["test_libmetis_part_ubvec_null.c"]
+libs     = ["scotchmetisv5"]
+timeout  = 10
+
+# The k-way routine has always replaced a NULL ubvec by its default.
+[[case]]
+name = "kway"
+cmd  = ["{test}", "kway"]
+
+# In 7.0.17 the recursive routine handed the NULL pointer down, and
+# _SCOTCH_METIS_PartGraph2() read through it.
+[[case]]
+name = "recursive"
+cmd  = ["{test}", "recursive"]

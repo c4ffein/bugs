@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "329f5ef4-50bb-4792-8657-519c3aa7ba76"
+title    = "the genetic method, run alone, replaces the initial all-in-one-part partition by a balanced one"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_graph_part_strat.c"]
+
+# The method starts from the partition it is given: here all the vertices
+# in part 0, the state of a bipartition graph no method has run on. Its
+# individuals are charged a penalty when they are out of balance, but the
+# partition it started from is compared with the champion without that
+# penalty: with a cut of zero it always wins, and the 16 x 16 grid comes
+# back with its 256 vertices in part 0, whatever the population and the
+# number of generations. The bound checked is the 5 % of the strategy.
+[[case]]
+name = "grid-from-single-part"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "2", "r{sep=a{pass=50,pop=64},bal=0.05}", "1", "0.05"]

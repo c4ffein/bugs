@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "772d4573-9dfc-4ca5-9053-5fef853044de"
+title    = "SCOTCH_dgraphCheck() refuses edge ends out of range or in a numbering hole, and edge loads that are not positive"
+tree     = "asan"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_dgraph_check_reject.c"]
+mpi      = 3
+timeout  = 10
+
+# dgraph_check.c: the ends of edges are compared with nothing when the graph
+# has no ghost edge array.  An end above the numbers of all processes is
+# skipped by every round of the mutual check, and the graph is accepted.
+[[case]]
+name = "edge-end-out-of-range"
+cmd  = ["{test}", "range"]
+
+# An end in the hole that follows the vertices of a process (vertlocmax
+# above vertlocnbr) is taken for a vertex of that process, and the vertex
+# arrays are read at its index, past their end (dgraph_check.c:467).  This
+# is the case that needs the sanitizer: on a normal build the check goes on
+# with what it reads there.
+[[case]]
+name = "edge-end-in-numbering-hole"
+cmd  = ["{test}", "hole"]
+
+# Edge loads are tested in the loop on the ghost edge array only: without
+# ghost edge array, loads that are the same on both sides are accepted
+# whatever their sign.
+[[case]]
+name = "edge-loads-zero"
+cmd  = ["{test}", "zero"]
+
+[[case]]
+name = "edge-loads-negative"
+cmd  = ["{test}", "negative"]

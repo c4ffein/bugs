@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ff84cd9b-35fa-4ff9-94b9-57cb31cc16e4"
+title    = "every vertex of a partition with overlap belongs to at least one part"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_scotch_graph_part_ovl_cover.c"]
+timeout  = 10
+
+# A separator vertex (part number -1) belongs to the parts of its neighbors.
+# The recursion of wgraphPartRb() leaves in the separator vertices that have
+# no neighbor in any part: they belong to no part at all, and their load is
+# counted nowhere.
+
+# Vertices without any neighbor: the vertex separation of the default
+# strategy puts them in the separator.
+[[case]]
+name = "isolated-2-vertices-3-parts"
+cmd  = ["{test}", "3", "{dir}/isolated2.grf"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "isolated-3-vertices-6-parts"
+cmd  = ["{test}", "6", "{dir}/isolated3.grf"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# Vertices all neighbors of which are separator vertices as well.
+[[case]]
+name = "path-4-vertices-4-parts"
+cmd  = ["{test}", "4", "{dir}/path4.grf"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "path-10-vertices-9-parts"
+cmd  = ["{test}", "9", "{dir}/path10.grf"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# Enough vertices for each part: this one has always worked.
+[[case]]
+name = "grid-16x16-4-parts"
+cmd  = ["{test}", "4", "{tree}/src/check/data/m16x16.grf"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }

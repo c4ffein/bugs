@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "e546b598-fbf1-4175-8ff7-034456fe43bd"
+title    = "SCOTCH_dgraphRedist() and SCOTCH_dgraphCorderInit() take the graph given in place of an array for \"no array\", also when the graph is bound to a context"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+mpi      = 2
+sources  = ["test_scotch_dgraph_no_array.c"]
+
+# Both routines compare the array pointers with the graph that the context
+# container refers to, not with the container that the caller holds and
+# gives: for a graph bound to a context the comparison never holds, and the
+# graph structure is used as an array. SCOTCH_dgraphGather() and
+# SCOTCH_dgraphMapInit() compare with both.
+
+# A graph that is not bound to a context: this has always worked.
+[[case]]
+name = "redist-plain-graph"
+cmd  = ["{test}", "redist", "plain", "{tree}/src/check/data/m4x4.grf"]
+
+[[case]]
+name = "corder-plain-graph"
+cmd  = ["{test}", "corder", "plain", "{tree}/src/check/data/m4x4.grf"]
+
+# The bytes of the container are read as the redistribution permutation, and
+# the ghost edge array, which the library only builds when it computes the
+# permutation itself, is read through a null pointer
+# (dgraph_redist.c:407, in dgraphRedist2()).
+[[case]]
+name = "redist-bound-graph"
+cmd  = ["{test}", "redist", "bound", "{tree}/src/check/data/m4x4.grf"]
+
+# The container is kept as the five arrays of the centralized ordering, and
+# SCOTCH_dgraphOrderGather() writes the inverse permutation, the direct
+# permutation, the column block ranges, the separator tree and the number
+# of column blocks into it, on the process that gathers.
+[[case]]
+name = "corder-bound-graph"
+cmd  = ["{test}", "corder", "bound", "{tree}/src/check/data/m4x4.grf"]

@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "259aad49-4197-4cac-b290-8c9d4c71eea3"
+title    = "the Fortran routines scotchfgraphorderload and scotchfgraphordersave of the manual exist in the library"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Each case looks the synopsis up in doc/src/scotch/s_l.tex, then the
+# wrapper in src/libscotch/library_*_f.c.
+
+# 7.0.18 has no GRAPHORDERLOAD wrapper.
+[[case]]
+name = "scotchfgraphorderload"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "graphorderload"]
+
+# The other routine of the record. Its wrapper is in 7.0.18
+# (library_graph_order_f.c): this case is there to keep it so.
+[[case]]
+name = "scotchfgraphordersave"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "graphordersave"]

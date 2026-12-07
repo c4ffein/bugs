@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f58009b5-dee5-419f-977f-239e9a23b238"
+title    = "the argument types of the Fortran synopses are Fortran types, and those of the parameters of the wrappers"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Every type cell of the Fortran synopses of doc/src/scotch/s_l.tex and
+# doc/src/ptscotch/p_l.tex is written as a type: no "integer{\it num}",
+# "character{\it num}" or "doubleprecision*".
+[[case]]
+name = "type-cells-well-formed"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "form"]
+
+# One case per synopsis whose types are well formed but not those of the
+# wrapper in src/libscotch/library_*_f.c: the kind of an integer
+# (SCOTCH_Num, SCOTCH_Idx, int) ...
+[[case]]
+name = "scotchfgraphdata"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "kind", "scotch", "graphdata"]
+
+[[case]]
+name = "scotchfmeshbuild"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "kind", "scotch", "meshbuild"]
+
+[[case]]
+name = "scotchfmeshbuildelem"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "kind", "scotch", "meshbuildelem"]
+
+[[case]]
+name = "scotchfmeshgraphdual"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "kind", "scotch", "meshgraphdual"]
+
+[[case]]
+name = "scotchfrandomproc-s_l"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "kind", "scotch", "randomproc"]
+
+[[case]]
+name = "scotchfdmeshdgraphdual"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "kind", "ptscotch", "dmeshdgraphdual"]
+
+[[case]]
+name = "scotchfrandomproc-p_l"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "kind", "ptscotch", "randomproc"]
+
+# ... or a scalar where the wrapper hands an array over to the C routine.
+[[case]]
+name = "scotchfarchmeshx"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "kind", "scotch", "archmeshx"]
+
+[[case]]
+name = "scotchfarchtorusx"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "kind", "scotch", "archtorusx"]

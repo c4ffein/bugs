@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "818b20a6-f213-4c21-8a55-c5ea023149b0"
+title    = "METIS_PartMeshDual() partitions a mesh given no element weights and no element sizes, whether these arrays are NULL or equal to ne"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_libmetis_dual_null.c"]
+libs     = ["scotchmetisv5"]
+timeout  = 10
+
+# What has always worked: NULL arrays and the edge cut, and the Fortran null
+# convention (an array that is ne itself) for the element sizes.
+[[case]]
+name = "all-null-base-0"
+cmd  = ["{test}", "cut", "0"]
+
+[[case]]
+name = "all-null-base-1"
+cmd  = ["{test}", "cut", "1"]
+
+[[case]]
+name = "vsize-is-ne-base-1"
+cmd  = ["{test}", "vsize-ne", "1"]
+
+# The same convention for the element weights is not applied: *ne is read as
+# an array of ne weights by SCOTCH_graphBuild().
+[[case]]
+name = "vwgt-is-ne-base-0"
+cmd  = ["{test}", "vwgt-ne", "0"]
+
+[[case]]
+name = "vwgt-is-ne-base-1"
+cmd  = ["{test}", "vwgt-ne", "1"]
+
+# The communication volume asked for without element sizes: with base 0 the
+# NULL array reaches _SCOTCH_METIS_OutputVol() as it is, which takes it for
+# unit sizes.
+[[case]]
+name = "volume-no-vsize-base-0"
+cmd  = ["{test}", "vol", "0"]
+
+# With base 1 the NULL array is rebased first, and is read.
+[[case]]
+name = "volume-no-vsize-base-1"
+cmd  = ["{test}", "vol", "1"]

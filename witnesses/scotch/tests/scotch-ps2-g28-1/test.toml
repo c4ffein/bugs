@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f6e2fa6f-d459-4d92-825c-055c48c9d871"
+title    = "gmap and dgmap, given -q without a cluster load, print the message that their source has for a missing parameter"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+# Both programs test argv[i][1], the letter of the option, which is never
+# the end of the string there, where argv[i][2] was meant: the "missing
+# parameter after '-q'" message cannot be printed, and a bare -q gets
+# "invalid cluster load ''".
+
+# gmap.c:279.
+[[case]]
+name = "gmap"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "gmap"]
+
+# dgmap.c:272, on one process.
+[[case]]
+name = "dgmap"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgmap"]

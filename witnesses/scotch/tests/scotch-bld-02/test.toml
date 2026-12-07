@@ -1,0 +1,13 @@
+bug      = "826bab7f-6531-472b-bc00-29d230a04ed6"
+title    = "find_package(SCOTCH) works on an installation built with SCOTCH_NAME_SUFFIX"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 900
+
+# Needs cmake. Builds and installs Scotch (no PT-Scotch, no tests) with a
+# name suffix in the working directory, then configures a project that
+# only calls find_package(SCOTCH). Minutes, not seconds.
+[[case]]
+name = "suffixed-install"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "da64e0fd-d87a-45ca-bd6b-e5b033c69497"
+title    = "the diffusion separator fails on every process when one of them cannot allocate its diffusion arrays"
+tree     = "plain"
+shows    = "signal"
+upstream = "needs-shim"
+sources  = ["../_common/test_vdgraph_separate_df_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+internal = true
+timeout  = 10
+
+# m16x16.grf: the 16x16 grid, numbered row by row; row 8 is the separator.
+# The first allocation of vdgraphSeparateDf() is its group of three
+# diffusion arrays.  The process on which it fails says so by setting its
+# anchor degree to -1 in a reduction that sums the degrees: the sum of the
+# three processes stays positive, nobody sees it, and the process goes on
+# to write through the arrays that it does not have.
+[[case]]
+name = "diffusion-arrays"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "16", "8"]
+env  = { FI_RANK = "1", FI_NTH = "0" }

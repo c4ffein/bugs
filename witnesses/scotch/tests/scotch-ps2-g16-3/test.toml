@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c0d36ead-7c4f-4689-875c-683ef47aaebd"
+title    = "the distributed mapping view writes its lines as the centralized view does, so that the two outputs compare"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 2
+sources  = ["../_common/test_scotch_dgraph_map_view.c"]
+
+# The same mapping of the same 4x4 grid, viewed by SCOTCH_graphMapView() and
+# by SCOTCH_dgraphMapView(): the numbers of these lines agree, their text
+# does not.
+
+# "Processors 4/4 (1)" in the centralized view, "Processors 4/4(1)" in the
+# distributed one.
+[[case]]
+name = "processors-line"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1_ev.grf", "4", "Processors"]
+
+# The histogram of edge loads by distance: "CommLoad[0]=" in the
+# centralized view, "Cmlosum[0]=" in the distributed one.
+[[case]]
+name = "load-histogram-lines"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1_ev.grf", "4", "CommLoad["]

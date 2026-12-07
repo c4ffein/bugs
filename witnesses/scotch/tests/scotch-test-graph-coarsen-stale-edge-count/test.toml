@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4f34414e-c853-4fba-91d6-7fd26a1df8d6"
+title    = "test_scotch_graph_coarsen prints, for each coarse graph, the number of edges of that coarse graph"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Builds src/check/test_scotch_graph_coarsen.c of the tree in {tmp} and
+# runs it on src/check/data/bump.grf under graphsize.c, which the script
+# builds and preloads to know the real size of each coarse graph.
+[[case]]
+name = "bump"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

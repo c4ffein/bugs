@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "8a71b2d0-9758-4084-9dff-11636f25d5e7"
+title    = "a strategy string that no routine can run is rejected when it is parsed"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_strat_reject.c"]
+
+# The record is a proposal: that the parser checks what a strategy means,
+# not only how it is written. Three kinds of strategies are given as
+# accepted by the parser and impossible to run. Two of them end in a memory
+# error and have a test of their own: the mapping strategies made of a
+# refinement method only, "f" and "d" (scotch-graphpart-strat-f-d-segv),
+# and the ordering method "k" without a partitioning strategy
+# (scotch-strat-k-sigabrt). The third one is here.
+
+# The selection operator in a graph ordering strategy. SCOTCH_stratGraphOrder()
+# accepts it, and every ordering with the strategy then fails:
+# "hgraphOrderSt: selection operator not available for graph ordering
+# strategies". Nothing can be selected between two orderings, so the string
+# can only be refused.
+[[case]]
+name = "order-selection"
+cmd  = ["{test}", "order", "(g|g)"]
+
+# The same within the strategy that a method takes as a parameter: here the
+# strategy that nested dissection runs on every leaf.
+[[case]]
+name = "order-selection-nested"
+cmd  = ["{test}", "order", "n{ole=(g|s)}"]

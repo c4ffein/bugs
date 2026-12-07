@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "52d82f53-f8a9-4297-a823-498b1da963e7"
+title    = "gout draws a graph numbered from 1 as it draws the same graph numbered from 0: the Inventor and VTK files refer to their points from 0"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# One case per writer of src/scotch/gout_o.c.
+
+# outDrawInvMesh() stores -1 at the end of every line of its index array,
+# then subtracts the base value from all that it writes (gout_o.c:405):
+# from base 1 the lines end with -2, which is no end of line.
+[[case]]
+name = "inventor"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "i"]
+
+# outDrawVtkMesh() writes the vertex numbers as they are (gout_o.c:1175):
+# from base 1 the cells refer to points 1 to 9 of a file that has points
+# 0 to 8.
+[[case]]
+name = "vtk"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "v"]

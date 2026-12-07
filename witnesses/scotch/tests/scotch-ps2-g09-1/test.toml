@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "e656a5be-93aa-42bc-8212-06d2f6fd80d4"
+title    = "a genetic method population below one is refused or harmless"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_strat_ga_pop.c"]
+
+# "pop" is read without bounds. With pop=0 the deme array has no slot:
+# bgraphBipartGaLoop () allocates zero bytes, then copies the current
+# partition before the start of the block.
+[[case]]
+name = "population-zero"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "0"]
+
+# With pop=-4 the deme size is negative, and so is the size given to
+# memAlloc () for the deme array.
+[[case]]
+name = "population-negative"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "-4"]
+
+# The smallest population that has always worked.
+[[case]]
+name = "population-one"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "1"]

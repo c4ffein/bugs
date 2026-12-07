@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "80271e63-68ec-4b29-965b-00608b3dd650"
+title    = "SCOTCH_dgraphOrderCompute() fails on every process when the sequential ordering of the centralized graph fails on the root process"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_order_strat_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+timeout  = 10
+
+# The "q" method gathers the graph on the first process, which orders it
+# with a sequential strategy while the others wait for nothing: they return
+# 0 whatever happens to it (hdgraph_order_sq.c). The shim makes the first
+# process fail to allocate its centralized ordering ("hdgraphOrderSq2:
+# cannot initialize centralized ordering").
+[[case]]
+name = "root-centralized-ordering"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "q", "status"]
+env  = { FI_FROM = "orderInit", FI_NTH = "0", FI_RANK = "0" }

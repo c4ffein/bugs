@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "412a6888-087c-4271-9f53-8ab416459816"
+title    = "when the tables of vmeshSeparateFm() grow as the initial gains are computed, the node being processed is updated at its new place"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+sources  = ["test_vmesh_separate_fm.c"]
+internal = true
+
+# For every frontier node, vmeshSeparateFm() finds a slot for the node in
+# its node table (vmesh_separate_fm.c:404-417), puts the elements of the
+# node in the element table, growing the tables when that one is full
+# (:439), then sets the part of the node (:468-479).  A resize moves the
+# node to another slot, but only the slot of the element is searched
+# again (:455): the part is written in the old slot, and the node keeps
+# an invalid one.
+#
+# In 7.0.18 this cannot be seen, because vmeshSeparateFmResize() never
+# returns (see scotch-ps-sep-2).  check.sh therefore completes that
+# routine first, in a copy of the source file that it preloads, with
+# resize-completed.patch; a tree in which the routine is finished is
+# tested as it is.
+#
+# 1100 elements around a hub node, which is the separator: the table is
+# full while the elements of the hub are entered, and the hub must still
+# be in a valid part after the refinement.
+[[case]]
+name = "hub-of-1100-elements"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}"]

@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "677191ae-2e20-49a4-9704-551acb0e0c58"
+title    = "\"make check\" runs the program tests check_prog_mcv and check_prog_atst that src/check/Makefile defines"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+# The commands of "make -n <target>" must be among those of "make -n
+# check", both asked in a directory of symbolic links to the tree.
+
+# check_prog_mcv is in no list of targets and is the prerequisite of none:
+# the three mcv conversions and their comparisons are never run.
+[[case]]
+name = "check_prog_mcv"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "check_prog_mcv"]
+
+# check_prog_atst is not in the CHECKSCOTCH list either, but it is the
+# prerequisite of check_prog_amk and check_prog_amk_grf, which are: "make
+# check" has always run it. This half of the record is not a defect.
+[[case]]
+name = "check_prog_atst"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "check_prog_atst"]

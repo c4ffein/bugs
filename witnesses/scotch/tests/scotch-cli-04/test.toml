@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f4a62a60-f893-46e9-b544-707353ec9c28"
+title    = "adm2dgr stops at the first error when linked as CMake links it, and leaves nothing allocated when it succeeds"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "no"
+leaks    = true
+
+# adm2dgr is written, like every tool, for an error routine that exits.
+# CMake links it with ptscotcherr, the routine of which returns: after
+# "cannot read input mesh file" the tool goes on with a mesh that was not
+# loaded.  CMake is not needed: check.sh reads the libraries of the adm2dgr
+# target in CMakeLists.txt and links the tree's adm2dgr.c with them.
+[[case]]
+name    = "cmake-link-invalid-mesh"
+cmd     = ["sh", "{dir}/check.sh", "{tree}", "{dir}/inconsistent_header.adm"]
+timeout = 60
+
+# The tool as the Makefile built it, on a valid mesh: the two arrays of the
+# dual graph that SCOTCH_ParMETIS_V3_Mesh2Dual() allocates for its caller
+# are never freed.  (What Open MPI leaves allocated is not reported.)
+[[case]]
+name = "dual-graph-arrays-freed"
+cmd  = ["{tree}/bin/adm2dgr", "{dir}/two_elements.adm", "{tmp}/dual.dgr"]
+mpi  = 1
+env  = { LSAN_OPTIONS = "suppressions={dir}/../_common/lsan_openmpi.supp:print_suppressions=0:fast_unwind_on_malloc=0" }
+
+# Not tested: free() of an array obtained from memAlloc() (the same thing
+# unless Scotch is built with its memory checking allocator), the name of
+# another routine in an error message, MPI_COMM_WORLD in place of the
+# communicator of the program.

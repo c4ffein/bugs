@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "410b30fd-67e0-4e0e-8634-7a884a526675"
+title    = "the test of libesmumps, \"make escheck\", calls esmumpsv() on its graph with vertex weights"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 120
+
+# The call is compiled under ESMUMPS_HAS_ESMUMPSV, which neither a Makefile
+# nor a CMake file defines (src/check/test_libesmumps.c:181-196).
+[[case]]
+name = "escheck-calls-esmumpsv"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

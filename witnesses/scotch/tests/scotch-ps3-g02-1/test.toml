@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "53379981-66d1-4e28-932a-c45e71e4e8d3"
+title    = "loading an invalid tree-leaf or labeled tree-leaf architecture file is rejected without freeing its arrays twice"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_arch_load_reject.c"]
+
+# One case per error return that frees the tree part before archLoad()
+# frees it again. No case for "invalid architecture size": the run stops
+# before that return, on the size check itself (scotch-ps3-g02-2), and
+# none for a permutation size that is no level boundary, which stops in
+# the loop that looks for it (scotch-cor-06).
+
+[[case]]
+name = "tleaf-level-not-a-number"
+cmd  = ["{test}", "{dir}/tleaf_level_nan.tgt"]
+
+[[case]]
+name = "ltleaf-permutation-size-zero"
+cmd  = ["{test}", "{dir}/ltleaf_perm_none.tgt"]
+
+[[case]]
+name = "ltleaf-index-not-a-number"
+cmd  = ["{test}", "{dir}/ltleaf_index_nan.tgt"]
+
+[[case]]
+name = "ltleaf-index-repeated"
+cmd  = ["{test}", "{dir}/ltleaf_index_dup.tgt"]

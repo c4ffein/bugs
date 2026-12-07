@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4257712d-61ef-4f35-8fe2-f599101f290c"
+title    = "a SCOTCH_dgraphLoad() that fails because a receiving process lacks memory leaves no message pending on the communicator"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_scotch_dgraph_load_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+timeout  = 20
+
+# Process 0 reads the file and sends each process its part.  When process 1
+# cannot allocate its edge array ("out of memory (6)"), it tells process 0,
+# which then sends an abort message to every process from process 1 on:
+# process 1, which no longer waits for anything, keeps it unreceived, and
+# the next load on the same communicator takes it for an order to abort.
+[[case]]
+name = "receiver-fails"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "1"]

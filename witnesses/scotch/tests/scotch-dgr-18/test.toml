@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d9d3a171-1833-4057-99d5-d3fed9feeac4"
+title    = "a graph that SCOTCH_dgraphBuildGrid3D() could not build for lack of memory can be freed"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_build_grid3d_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 1
+timeout  = 10
+
+# dgraph_build_grid3d.c: up to 7.0.17 the graph was flagged as owning the
+# grid arrays before dgraphBuild2() was called.  When the build failed after
+# the arrays had been attached to the graph (in dgraphBuild3(), which
+# allocates when vertices bear labels: incrval is 3), the grid builder freed
+# them, and SCOTCH_dgraphExit() freed them again.  7.0.18 sets the flags
+# once the graph is built.
+#
+# One process: with several, the failure of dgraphBuild3() on one of them
+# blocks the others, which is another bug.
+[[case]]
+name = "every-allocation-labeled-grid"
+cmd  = ["{test}", "0", "3"]

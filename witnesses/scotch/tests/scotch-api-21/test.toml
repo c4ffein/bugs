@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c11918f7-82f4-4674-ae94-3b1e4fa6c8d9"
+title    = "loading a mapping file gives the vertices of a labeled graph no other part than those of the file"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_tab_load.c"]
+
+# What 7.0.18 fixed: once the last pair of the file had matched a vertex,
+# the next vertex was compared with the cell that follows the array of
+# pairs. That cell is the first one of the sorted label array of the graph,
+# allocated in the same block: no sanitizer sees the read, and with labels
+# that are all different it holds a smaller label than the vertex at hand
+# and the loop ends. It only changes a result when two vertices have the
+# same label, as here: the second vertex of label 0 was given the index of
+# the first as its part. SCOTCH_graphBuild() and SCOTCH_graphCheck() accept
+# such a graph in 7.0.17 and 7.0.18 (SCOTCH_graphLoad() does not: it rejects
+# a file with a repeated label).
+[[case]]
+name = "last-pair-matched"
+cmd  = ["{test}"]

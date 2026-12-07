@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c50591fb-9306-422b-8dec-05ebd1a25794"
+title    = "SCOTCH_memFree() gets the suffix of a library built with SCOTCH_NAME_SUFFIX"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# module.h renames the public names one by one. The script compiles
+# library_memory.c with -DSCOTCH_NAME_SUFFIX=_64 and looks for
+# SCOTCH_memFree_64 among the symbols that the object file defines.
+[[case]]
+name = "suffix-64"
+cmd  = ["sh", "{dir}/../_common/check_public_name_suffix.sh", "{tree}", "{tmp}", "library_memory.c", "SCOTCH_memFree"]

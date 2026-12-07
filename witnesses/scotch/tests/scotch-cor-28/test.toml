@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "6ba7c6cc-453f-4ee0-bd8c-9973228e7b73"
+title    = "fiboHeapDecreaseMacro () works on the heap and the node it is given, whatever the variables of its caller are named"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+internal = true
+sources  = ["test_fibo_decrease_macro.c"]
+
+# A routine with two heaps decreases the key of a cell of the first one.
+# The variables of its second heap have the names that the macro's body
+# used in place of its parameters (treeptr, nodeptr).
+[[case]]
+name = "two-heaps"
+cmd  = ["{test}"]

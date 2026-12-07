@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "23eea153-7077-4b4d-8e09-53c597fffea6"
+title    = "a distributed graph whose load failed in dgraphBuild2() leaves no memory allocated once freed"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_scotch_dgraph_load_fail.c"]
+preload  = ["allocshim.c"]
+mpi      = 3
+
+# The shim makes the first allocation of dgraphBuild2() (the private arrays of
+# the graph) fail on the second process: the build stops on every process
+# before the arrays read by the loader are attached to the graph.  It also
+# counts the blocks that the Scotch libraries did not free (LeakSanitizer is
+# of no use under Open MPI, which leaks by itself).
+
+# dgraphLoadCent(): one centralized file, read by the first process.
+[[case]]
+name = "centralized-file"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf"]
+env  = { FI_FUNC = "dgraphBuild2", FI_NTH = "0", FI_RANK = "1" }
+
+# dgraphLoadDist(): one file per process.
+[[case]]
+name = "distributed-files"
+cmd  = ["{test}", "{tree}/src/check/data/small3-%r.dgr"]
+env  = { FI_FUNC = "dgraphBuild2", FI_NTH = "0", FI_RANK = "1" }

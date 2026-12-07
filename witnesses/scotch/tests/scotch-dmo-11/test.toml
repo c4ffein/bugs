@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "7b5a2f26-3b62-4829-8a65-e469b56dc4f8"
+title    = "of the partitions computed by the processes, the parallel bipartitioning and separation methods keep the one closest to balance among those of smallest cut"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 2
+internal = true
+
+[program]
+bipart   = ["test_bdgraph_bipart_best.c"]
+separate = ["test_vdgraph_separate_best.c"]
+
+# Each case gives three strategies: the first two have one process, or one
+# copy of the coarser graph, compute a partition while the others run "z";
+# the third one runs both, and must keep the best of the two.  One case per
+# place where upstream compared the signed load imbalances, so that a part
+# 0 lighter than it should be was taken for the best balance.
+
+# bdgraphBipartSq() (bdgraph_bipart_sq.c:182 in 7.0.17): a path of 3
+# vertices of loads 3, 4 and 5, to split in two parts of load 6.  Rank 0
+# runs "gf", which gives part 0 the loads 3 and 4 (1 over the average), rank
+# 1 runs "g", which leaves it the load 3 only (3 under).  Both cut one edge.
+[[case]]
+name = "bipart-sq"
+cmd  = ["{bipart}", "{dir}/path_3_loads_3_4_5.grf",
+        "/(rank=0)?q{strat=gf}:q{strat=z};",
+        "/(rank=0)?q{strat=z}:q{strat=g};",
+        "/(rank=0)?q{strat=gf}:q{strat=g};"]
+
+# bdgraphBipartMlUncoarsen() (bdgraph_bipart_ml.c:335): a path of 6
+# vertices, of which the edges of load 9 are mated into a path of 3 vertices
+# of loads 3, 4 and 5.  With folding with duplication on 3 processes, one
+# process holds a copy of this coarser graph (level 1, 1 process) and the
+# two others hold the other copy.  Both copies run "g": the single process
+# gives part 0 the load 5, the two others the load 3.
+[[case]]
+name = "bipart-ml"
+mpi  = 3
+cmd  = ["{bipart}", "{dir}/path_6_pairs_3_4_5.grf",
+        "m{asc=/(levl<0)?z;,low=/((levl=1)&(proc=1))?q{strat=g}:q{strat=z};,seq=/((levl=1)&(proc=1))?q{strat=g}:q{strat=z};,fold=d,dvert=100000,vert=1}",
+        "m{asc=/(levl<0)?z;,low=/((levl=1)&(proc=1))?q{strat=z}:q{strat=g};,seq=/((levl=1)&(proc=1))?q{strat=z}:q{strat=g};,fold=d,dvert=100000,vert=1}",
+        "m{asc=/(levl<0)?z;,low=q{strat=g},seq=q{strat=g},fold=d,dvert=100000,vert=1}"]
+
+# vdgraphSeparateSq() (vdgraph_separate_sq.c:173): a path of 5 vertices of
+# loads 3, 1, 4, 1 and 5.  Rank 0 runs "gf", which separates loads 8 and 5,
+# rank 1 runs "e{strat=g}", which separates loads 3 and 10.  Both
+# separators are one vertex.
+[[case]]
+name = "separate-sq"
+cmd  = ["{separate}", "{dir}/path_5_loads_3_1_4_1_5.grf",
+        "/(rank=0)?q{strat=gf}:q{strat=z};",
+        "/(rank=0)?q{strat=z}:q{strat=e{strat=g}};",
+        "/(rank=0)?q{strat=gf}:q{strat=e{strat=g}};"]
+
+# vdgraphSeparateMlUncoarsen() (vdgraph_separate_ml.c:422): a path of 12
+# vertices, of which the edges of load 9 are mated into a path of 6 vertices
+# of loads 2, 2, 4, 2, 2 and 6: every vertex of the coarser graph is two
+# vertices, so that separators compare the same on both graphs.  On 3
+# processes as above, both copies run "g": the single process separates
+# loads 8 and 8, the two others loads 4 and 10, with one coarse vertex each.
+[[case]]
+name = "separate-ml"
+mpi  = 3
+cmd  = ["{separate}", "{dir}/path_12_pairs_2_2_4_2_2_6.grf",
+        "m{asc=/(levl<0)?z;,low=/((levl=1)&(proc=1))?q{strat=g}:q{strat=z};,seq=/((levl=1)&(proc=1))?q{strat=g}:q{strat=z};,fold=d,dvert=100000,vert=1}",
+        "m{asc=/(levl<0)?z;,low=/((levl=1)&(proc=1))?q{strat=z}:q{strat=g};,seq=/((levl=1)&(proc=1))?q{strat=z}:q{strat=g};,fold=d,dvert=100000,vert=1}",
+        "m{asc=/(levl<0)?z;,low=q{strat=g},seq=q{strat=g},fold=d,dvert=100000,vert=1}"]

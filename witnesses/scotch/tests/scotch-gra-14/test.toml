@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "13f9ee6d-8c9b-4eb3-8a46-b8ea619d9e8b"
+title    = "SCOTCH_graphCoarsen() and SCOTCH_graphCoarsenMatch() return an error and leave nothing allocated when one of their allocations fails"
+tree     = "asan"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["../_common/test_graph_coarsen_alloc.c"]
+preload  = ["../_common/fishim.c"]
+leaks    = true
+
+# The graph is bound to a context that has its threads already, so that the
+# allocations of the call are those of the coarsening only. The last
+# allocation of SCOTCH_graphCoarsen() is left out: it shrinks the edge array
+# of the coarse graph, and its failure is scotch-ps2-g15-4.
+
+# One thread: when the edge array of the coarse graph cannot be allocated,
+# graphCoarsen3() frees the vertex arrays, keeps their address, and
+# graphCoarsen2() returns 0 (graph_coarsen.c:254-258 and :555).
+[[case]]
+name = "coarsen-1-thread"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "1", "coarsen", "but-last"]
+
+# Four threads: the same, and what graphMatchInit() and the other threads
+# allocated is not freed when one of them fails.
+[[case]]
+name = "coarsen-4-threads"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "coarsen", "but-last"]
+
+# Matching only: when the queue of graphMatch() cannot be allocated,
+# SCOTCH_graphCoarsenMatch() returns 0 and a mating array that it did not
+# fill.
+[[case]]
+name = "match-1-thread"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "1", "match", "all"]
+
+[[case]]
+name = "match-4-threads"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "match", "all"]

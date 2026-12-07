@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a2d45a39-dcbe-47a1-8c3c-4c0b2472936d"
+title    = "kgraphCost has no unreachable code for the isolated anchors of a band graph"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The search loop of kgraph_cost.c:150-152 has "if (...) continue;" as its
+# whole body: it always ends with domnnum == domnnbr and the block guarded
+# by "if (domnnum != domnnbr)" (:154-172) is never executed. The script
+# reads the source; it is green when the block is removed and when the
+# search is given a way out of its loop.
+[[case]]
+name = "isolated-anchor-block"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

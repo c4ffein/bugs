@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a203d390-b8de-4d88-8b36-a4748cc9e94f"
+title    = "SCOTCH_graphTabLoad() rejects a mapping file in which a number does not fit in a SCOTCH_Num"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_graph_tab_load_range.c"]
+
+# A mapping of two vertices, all numbers in range: has always worked.
+[[case]]
+name = "in-range"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "none"]
+
+# The three numbers that SCOTCH_graphTabLoad() reads with fscanf(): 2^32 + 2
+# is taken for 2 (the count: one pair; the label: vertex 0; the part: part 2).
+[[case]]
+name = "count-out-of-range"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "count"]
+
+[[case]]
+name = "label-out-of-range"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "label"]
+
+[[case]]
+name = "part-out-of-range"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "part"]

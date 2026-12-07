@@ -1,0 +1,21 @@
+bug      = "143f9eec-9b3f-4025-8f6b-120a77e2509e"
+title    = "CMake does not silently take a SCOTCH_DETERMINISTIC value that it does not know for NONE"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 180
+
+# The text of the CMake files: the branch that the chain of tests on
+# SCOTCH_DETERMINISTIC takes for any other value says something.
+[[case]]
+name = "other-value-reported"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "text"]
+
+# A configuration with a misspelt value, and one in lower case. Need cmake.
+[[case]]
+name = "FIXEDSEED"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "cmake", "FIXEDSEED"]
+
+[[case]]
+name = "fixed_seed"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "cmake", "fixed_seed"]

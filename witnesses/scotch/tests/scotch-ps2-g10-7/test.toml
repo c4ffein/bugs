@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "734ba55c-aabf-4af7-8366-69a931bd60ee"
+title    = "a mesh ordering survives the failure of the final re-allocation of a coarsened mesh"
+tree     = "plain"
+shows    = "signal"
+upstream = "needs-shim"
+sources  = ["test_scotch_mesh_order_coarsen_nomem.c"]
+preload  = ["failrealloc.c"]
+
+# Nested dissection of a 12x12 grid mesh (169 nodes) with a multilevel
+# separation method, so that the mesh is coarsened.  meshCoarsen() ends by
+# shrinking the vertex array of the coarse mesh with memRealloc()
+# (mesh_coarsen.c:334) and uses the result unchecked.  The shim makes that
+# call fail: the routine must not return success with a coarse mesh that
+# has no arrays, on which the separation of the coarse mesh then crashes.
+# The ordering may either fail or go on without coarsening.
+[[case]]
+name = "coarse-vertex-array"
+cmd  = ["{test}", "n{sep=m{vnod=20,low=h{pass=5},asc=f{bal=0.1}},ole=s,ose=s}"]
+env  = { FAIL_REALLOC_IN = "meshCoarsen", SCOTCH_PTHREAD_NUMBER = "1" }
+
+# Control: without any failure, the same ordering succeeds.
+[[case]]
+name = "no-failure"
+cmd  = ["{test}", "n{sep=m{vnod=20,low=h{pass=5},asc=f{bal=0.1}},ole=s,ose=s}"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }

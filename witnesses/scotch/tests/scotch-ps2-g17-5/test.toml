@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "39fa9ad9-c7de-48ea-85cb-87cea463269c"
+title    = "every Fortran wrapper of the library has its synopsis in the Scotch or in the PT-Scotch user's guide"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# One case per wrapper of src/libscotch/library_*_f.c that 7.0.18 documents
+# nowhere. Each looks the wrapper up in the sources, then "scotchf<name> ("
+# in doc/src/scotch/s_l.tex and doc/src/ptscotch/p_l.tex.
+
+[[case]]
+name = "scotchfarchvar"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "archvar"]
+
+[[case]]
+name = "scotchfarchcmpltws"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "archcmpltws"]
+
+[[case]]
+name = "scotchfdgraphhaloreqsizeof"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgraphhaloreqsizeof"]
+
+[[case]]
+name = "scotchfdgraphordersaveblock"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgraphordersaveblock"]
+
+[[case]]
+name = "scotchfgraphgeomloadmmkt"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "graphgeomloadmmkt"]
+
+[[case]]
+name = "scotchfgraphgeomsavemmkt"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "graphgeomsavemmkt"]
+
+[[case]]
+name = "scotchfgraphorderlist"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "graphorderlist"]
+
+[[case]]
+name = "scotchfmeshordercomputelist"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "meshordercomputelist"]
+
+[[case]]
+name = "scotchfmeshorderlist"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "meshorderlist"]
+
+[[case]]
+name = "scotchfstratfree"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "stratfree"]
+
+[[case]]
+name = "scotchfrandomload"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "randomload"]
+
+[[case]]
+name = "scotchfrandomsave"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "randomsave"]

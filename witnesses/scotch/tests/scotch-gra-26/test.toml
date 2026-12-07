@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "26697eaf-dec0-4623-8a09-434adbf890c9"
+title    = "the multilevel methods do not compute a based pointer from the null multinode array of their coarsest level"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_graph_part_strat.c"]
+
+# A graph of base 1: at the coarsest level, where there is no coarser graph
+# and no multinode array, the uncoarsening routine still subtracts the base
+# value from the null array pointer.
+
+# bgraphBipartMlUncoarsen (), bgraph_bipart_ml.c
+[[case]]
+name = "bipartition-multilevel"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16_b1.grf", "2", "r{sep=m{vert=20,low=h{pass=5},asc=f{bal=0.05,move=80}}}", "1"]
+
+# kgraphMapMlUncoarsen (), kgraph_map_ml.c
+[[case]]
+name = "kway-multilevel"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16_b1.grf", "5", "m{vert=40,low=r{sep=h{pass=5}},asc=f{bal=0.05,move=80}}", "1"]

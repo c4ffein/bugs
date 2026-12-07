@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "e38b98a3-e95b-4e3f-838b-0aacc01d490f"
+title    = "vdgraphCheck reports wrong local part loads as a load error, not as a size error"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_vdgraph_check_load.c"]
+mpi      = 2
+internal = true
+
+# The two load tests of vdgraphCheck (vdgraph_check.c:107 and :242).  The
+# part sizes of the graph stay right in both cases: only loads are wrong.
+[[case]]
+name = "local-load-sum"
+cmd  = ["{test}", "loadsum", "{tree}/src/check/data/m16x16.grf"]
+
+[[case]]
+name = "local-part-loads"
+cmd  = ["{test}", "partload", "{tree}/src/check/data/m16x16.grf"]

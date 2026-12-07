@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "fdd1837a-db1a-4876-84b6-10e61e37d010"
+title    = "dorderCheck returns an error on all processes when a vertex appears twice in the ordering"
+tree     = "plain"
+shows    = "timeout"
+upstream = "fits"
+sources  = ["test_dorder_check_duplicate.c"]
+mpi      = 2
+internal = true
+timeout  = 10
+
+# The duplicate is seen by process 0 in the first exchange round of
+# dorderCheck2: process 1 waits for the message of the second round.
+[[case]]
+name = "duplicate-on-first-round"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf"]

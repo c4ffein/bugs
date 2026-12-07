@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d7044027-6875-485b-8084-6bc73527e5b4"
+title    = "the mesh input/output routines act on the mesh when given its context-bound handle"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_context_mesh_io.c"]
+
+# SCOTCH_meshLoad() has unwrapped the handle since 7.0.16.
+[[case]]
+name = "load"
+cmd  = ["{test}", "load", "{tree}/src/check/data/small2.msh"]
+
+# What 7.0.17 and 7.0.18 leave: the three geometry routines take the bound
+# handle for the mesh.  The loaders build the mesh over the handle and leave
+# the mesh empty; the saver reads the handle as a mesh.
+[[case]]
+name = "geom-load-scot"
+cmd  = ["{test}", "geom_load_scot", "{tree}/src/check/data/small2.msh"]
+
+[[case]]
+name = "geom-load-habo"
+cmd  = ["{test}", "geom_load_habo", "{dir}/elemental.pue"]
+
+[[case]]
+name = "geom-save-scot"
+cmd  = ["{test}", "geom_save_scot", "{tree}/src/check/data/small2.msh"]
+
+# The fourth routine of the record, SCOTCH_meshExit(), has no case: on a
+# bound handle it frees nothing and writes nothing in a build without
+# SCOTCH_DEBUG_MESH2, so no program can tell it from the guarded version.

@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "709c08e9-60eb-48d9-add0-45e7181f814c"
+title    = "esMUMPS orderLoad() rejects an invalid ordering file and orderSave() reports a failed write and saves an ordering without vertices"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "fits"            # Without a sanitizer every red case is red too, by the test's own checks
+sources  = ["test_esmumps_order_io.c"]
+internal = true
+libs     = ["esmumps"]
+
+# A valid ordering of three vertices in two column blocks: it loads, and
+# what orderSave() writes of it loads back the same. It has always worked.
+[[case]]
+name = "valid-round-trip"
+cmd  = ["{test}", "accept", "{dir}/valid.ord"]
+
+# Rank 7 for three vertices: written at peritab[7], order_io.c:123.
+[[case]]
+name = "load-rank-out-of-range"
+cmd  = ["{test}", "reject", "{dir}/rank_range.ord"]
+
+# -1 column blocks: the range array is allocated empty, its first cell is
+# taken as the base value.
+[[case]]
+name = "load-negative-block-count"
+cmd  = ["{test}", "reject", "{dir}/cblk_negative.ord"]
+
+# The same rank given to two vertices: no memory error, but orderLoad()
+# returns 0 for an ordering that orderCheck() refuses.
+[[case]]
+name = "load-rank-twice"
+cmd  = ["{test}", "reject", "{dir}/rank_twice.ord"]
+
+# Column block ranges 0, 5, 3 for three vertices: the same.
+[[case]]
+name = "load-range-unsorted"
+cmd  = ["{test}", "reject", "{dir}/range_unsorted.ord"]
+
+# No vertex: orderSave() reads the first rank of an empty permutation array
+# (order_io.c:176) and writes it.
+[[case]]
+name = "save-no-vertex"
+cmd  = ["{test}", "save-empty"]
+
+# One number of the file cannot be written, the following ones can:
+# orderSave() overwrites the status of the failed intSave() with that of
+# the next one (order_io.c:169 and :176) and returns 0. Only the writes of
+# numbers are made to fail: the separators are written by putc(), the
+# result of which orderSave() does not look at, in any version.
+[[case]]
+name = "save-write-fails"
+cmd  = ["{test}", "save-fail", "{dir}/valid.ord"]

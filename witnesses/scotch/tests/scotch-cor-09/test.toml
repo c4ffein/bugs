@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "efc12a90-acc9-44b7-b22b-8eee0deb6c48"
+title    = "when a thread cannot be created, SCOTCH_contextThreadSpawn() reports it and returns, leaving nothing allocated"
+tree     = "asan"
+shows    = "timeout"
+upstream = "fits"
+sources  = ["../_common/test_scotch_context_thread_create_fail.c"]
+leaks    = true
+timeout  = 10
+
+# The program asks for four threads, that is three thread creations, and
+# makes one of them fail (its own pthread_create() comes before the one of
+# the system library).
+
+# What 7.0.18 fixed: when the first creation failed, no thread was running
+# and the routine returned, but the thread descriptor array was leaked. It
+# is LeakSanitizer that makes this case red on 7.0.17.
+[[case]]
+name = "first-creation-fails"
+cmd  = ["{test}", "4", "1"]
+
+# What 7.0.18 leaves: when threads are already running, they wait in a
+# start-up barrier that the calling thread never joins, and the routine
+# never returns from destroying the condition variable they wait on.
+[[case]]
+name = "second-creation-fails"
+cmd  = ["{test}", "4", "2"]
+
+[[case]]
+name = "third-creation-fails"
+cmd  = ["{test}", "4", "3"]

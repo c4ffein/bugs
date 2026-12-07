@@ -1,0 +1,16 @@
+bug      = "e8726fa7-dc91-4dcd-8512-328d02a9d90b"
+title    = "the Fortran test program test_scotch_mesh_build_f frees its mesh and its arrays"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "no"
+leaks    = true
+timeout  = 120
+
+# Needs a Fortran compiler. src/check/test_scotch_mesh_build_f.f90.in of
+# the tree is turned into a program and built with the Makefile of
+# src/check, in the working directory, and its target
+# check_scotch_mesh_build_f is run with LeakSanitizer on. The leaks are
+# those of the test program, not of the library.
+[[case]]
+name = "check_scotch_mesh_build_f"
+cmd  = ["sh", "{dir}/../_common/check_tree_check_target_leaks.sh", "{tree}", "check_scotch_mesh_build_f", "test_scotch_mesh_build_f", "test_scotch_mesh_build_f.f90.in"]

@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d6ef8b77-5246-4409-af82-a7949d723e54"
+title    = "the diffusion method gives each part the load asked for when the two parts are not to have the same load"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_bgraph_bipart_df_anchor.c"]
+internal = true
+
+# At every pass each of the two anchors is given the load that its part is
+# to end with, plus what the vertices with an external gain sent to it.
+# 7.0.16 gave it twice that load, and nothing of what the vertices sent:
+# more liquid than the vertices can consume, so that the frontier is no
+# longer where the loads are the ones asked for, and moves with the number
+# of passes. Nothing shows when the two parts are to have the same load.
+#
+# The graph is a 16 x 16 grid between two anchors, to be cut into one
+# quarter and three quarters. The arguments: width, height, the two shares,
+# the loads of the two anchors, the external gain, passes, threads.
+
+# Load 64 of 258 is asked for part 0: 65 (the anchor and four columns);
+# 97 in 7.0.16.
+[[case]]
+name = "one-quarter"
+cmd  = ["{test}", "16", "16", "1", "3", "1", "1", "0", "40", "1"]
+
+# The same after 1000 passes: 65 again; 17 in 7.0.16.
+[[case]]
+name = "one-quarter-1000-passes"
+cmd  = ["{test}", "16", "16", "1", "3", "1", "1", "0", "1000", "1"]
+
+# Anchors that stand for the 40 and 120 vertices that a band graph left
+# out: load 104 of 416 is asked for, and obtained; 152 in 7.0.16.
+[[case]]
+name = "one-quarter-heavy-anchors"
+cmd  = ["{test}", "16", "16", "1", "3", "40", "120", "0", "40", "1"]
+
+# Vertices with external gains, which send liquid to the anchors: 65;
+# 81 in 7.0.16, whatever the number of passes.
+[[case]]
+name = "one-quarter-external-gains"
+cmd  = ["{test}", "16", "16", "1", "3", "1", "1", "2", "40", "1"]
+
+# The same with four threads: what the vertices send to an anchor is then
+# the sum of what each thread saw.
+[[case]]
+name = "one-quarter-external-gains-4-threads"
+cmd  = ["{test}", "16", "16", "1", "3", "1", "1", "2", "40", "4"]

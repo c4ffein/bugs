@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "52e2ec68-f627-422c-9d8f-88dffcc89dd3"
+title    = "SCOTCH_dgraphCoarsen() returns an error on every process when one of them cannot allocate its coarsening data"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_alloc_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 2
+
+# The second process cannot allocate one of the three groups of arrays of
+# dgraphCoarsenInit(), the first three group allocations of the call
+# ("out of memory (1)", "(3)" and "(4)").  dgraphCoarsen() then calls
+# dgraphMatchInit() on coarsening data that were not set: it reads the fine
+# graph from a pointer that was never written (dgraph_match.c:93), and the
+# process crashes, on any build.
+[[case]]
+name = "private-arrays"
+cmd  = ["{test}", "coarsen", "ring", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "memAllocGroup", FI_NTH = "0" }
+
+[[case]]
+name = "build-arrays"
+cmd  = ["{test}", "coarsen", "ring", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "memAllocGroup", FI_NTH = "1" }
+
+[[case]]
+name = "exchange-arrays"
+cmd  = ["{test}", "coarsen", "ring", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "memAllocGroup", FI_NTH = "2" }

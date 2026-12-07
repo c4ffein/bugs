@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5c795d81-dfc7-488a-986c-10309156ee12"
+title    = "a strategy parameter given twice keeps its second value, and the first one is freed"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_strat_param_twice.c"]
+leaks    = true
+
+# The strategy is accepted and is the one of the second value, as for any
+# parameter given twice. The strategy of the first value is not freed when
+# the second one is written over it.
+
+# The recorded input: the same value twice.
+[[case]]
+name = "multilevel-asc-same-value"
+cmd  = ["{test}", "m{asc=b{bnd=f,org=f},asc=b{bnd=f,org=f}}", "m{asc=b{bnd=f,org=f}}"]
+
+[[case]]
+name = "multilevel-asc-other-value"
+cmd  = ["{test}", "m{asc=b{bnd=f,org=f},asc=f}", "m{asc=f}"]
+
+[[case]]
+name = "band-bnd"
+cmd  = ["{test}", "b{bnd=f,bnd=x}", "b{bnd=x}"]

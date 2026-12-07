@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0fd49185-1640-4377-a0a0-83f830190726"
+title    = "a process whose SCOTCH_dgraphGhst() fails because of another process leaves no memory allocated once the graph is freed"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_scotch_dgraph_ghst_fail.c"]
+preload  = ["allocshim.c"]
+mpi      = 2
+
+# No process fails for real: a process that cannot allocate its arrays in
+# dgraphGhst2() crashes or hangs in 7.0.18 (another bug), which would hide
+# what the healthy processes do.  The test program wraps MPI_Allreduce() to
+# make the final agreement of dgraphGhst2() say that some process failed.
+# The shim counts the blocks that the Scotch libraries did not free
+# (LeakSanitizer is of no use under Open MPI, which leaks by itself).
+[[case]]
+name = "peer-failure"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf"]

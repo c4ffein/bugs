@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c003a115-d077-4396-bc2b-6ad73f8d68ca"
+title    = "the Fiduccia-Mattheyses bipartitioning method keeps the load of the first part within its lower bound when it exchanges the two parts"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_repart_fm_bound.c"]
+
+# Repartitioning gives external gains to the vertices, hence global swaps.
+# After "h" the first part weighs 13 for a target of 10; a first move brings it
+# to 12, then the swap accepted at bgraph_bipart_fm.c:722-723 leaves it at 8,
+# below the target, although no tolerance is allowed.
+[[case]]
+name = "global-swap-below-lower-bound"
+cmd  = ["{test}"]

@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "28f3bd1f-25ec-4e82-aad1-59080b9392e2"
+title    = "bdgraphBipartSq() ends alike on every process, and leaves a null part array, when a process runs out of memory"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["../_common/test_bdgraph_bipart_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+internal = true
+timeout  = 10
+
+# The "q" method gathers the graph on every process, runs a sequential
+# strategy on each copy and keeps the best bipartition.  The second of
+# three processes runs out of memory at one place of it.
+
+# The sequential method fails on one process ("bgraphBipartGg: out of
+# memory": its work arrays are the fifth grouped allocation of the call,
+# after the three of dgraphGatherAll2() and the one of bdgraphGatherAll()).
+# 7.0.17 tested the local failure count: that process returned 1 alone, and
+# the others waited for it forever in MPI_Bcast().  7.0.18 tests the
+# reduced count.
+[[case]]
+name = "sequential-method-fails"
+cmd  = ["{test}", "0", "{tree}/src/check/data/m16x16.grf", "q{strat=f}"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "4", FI_RANK = "1" }
+
+# The part array of the distributed graph cannot be allocated.  7.0.17 set
+# a flag that nobody read, and scattered the parts into a null array.
+[[case]]
+name = "part-array"
+cmd  = ["{test}", "0", "{tree}/src/check/data/m16x16.grf", "q{strat=f}"]
+env  = { FI_FROM = "bdgraphBipartSq", FI_NTH = "0", FI_RANK = "1" }
+
+# The same for the frontier array.
+[[case]]
+name = "frontier-array"
+cmd  = ["{test}", "0", "{tree}/src/check/data/m16x16.grf", "q{strat=f}"]
+env  = { FI_FROM = "bdgraphBipartSq", FI_NTH = "1", FI_RANK = "1" }
+
+# What 7.0.18 left: the null part array is still moved by the base value.
+# With a graph based at 1 the active graph comes back with a part array
+# pointer of -1, which is not null: bdgraphExit() frees it, and a method
+# that runs next takes it for an allocated array.
+[[case]]
+name = "part-array-base-1"
+cmd  = ["{test}", "1", "{tree}/src/check/data/m16x16.grf", "q{strat=f}"]
+env  = { FI_FROM = "bdgraphBipartSq", FI_NTH = "0", FI_RANK = "1" }

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "e55aafde-cd4b-48d1-8e1c-892f3e5c1fc7"
+title    = "SCOTCH_dgraphHalo() returns an error on every process when one of them cannot allocate its send array"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["test_scotch_dgraph_halo_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 2
+timeout  = 10
+
+# The ghost edge array is computed beforehand: the only allocation of the
+# exchange is the one of dgraphHaloSync2().  The process that cannot make
+# it returns at once, and the other waits for it in MPI_Alltoallv().
+[[case]]
+name = "send-array-allocation-fails"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "1"]

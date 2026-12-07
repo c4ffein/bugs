@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "85be0e00-2d2b-4964-9079-40869fdbb24e"
+title    = "amk_grf -l builds the same architecture from a labelled graph of base 1 as from the same graph of base 0, and neither amk_grf nor SCOTCH_archBuild0() takes a list that names a vertex the graph does not have"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"              # The cases of amk_grf are a script; the program of the others fits
+
+[program]
+build0 = ["test_scotch_arch_build0_list.c"]
+
+# On a sanitized tree, the red cases stop on the heap-buffer-overflow of
+# graphInduceList(), called from arch_deco_build.c:196. The tree is
+# "plain" all the same: sanitized, 7.0.18 stops every valid run on a
+# graph of base 1 before that, on a null pointer offset at
+# bgraph_bipart_ml.c:195, which is another bug.
+
+# amk_grf replaces every label of its list by the rank of the vertex that
+# bears it, from 0 (src/scotch/amk_grf.c:207 and :218), where the library
+# wants a vertex number, from the base of the graph. From base 1,
+# graphInduceList() reads before the vertex arrays (graph_induce.c:138, a
+# heap-buffer-overflow on a sanitized tree) and the architecture is that
+# of other vertices, or of none.
+
+# A path of 4 vertices labelled 10, 20, 30, 40; its two ends are listed.
+[[case]]
+name = "amk_grf-labels-base-1-path"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "same", "{dir}/path_labels_b0.grf", "{dir}/path_labels_b1.grf", "{dir}/path_labels.lst"]
+
+# m4x4_b1_elv.grf and m4x4_vertlist.txt of src/check/data, and the same
+# graph renumbered from 0 by gbase. Five vertices of 16 are listed.
+[[case]]
+name = "amk_grf-labels-base-1-grid"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "same", "{dir}/m4x4_b0_elv.grf", "{dir}/m4x4_b1_elv.grf", "{dir}/m4x4_elv.lst"]
+
+# Without labels the list holds vertex numbers, which nobody checks, the
+# tool no more than the library: vertices 3 and 90 of a path of 4
+# vertices numbered from 1. graphInduceList() writes at cell 90 of an
+# array of 4 (graph_induce.c:137).
+[[case]]
+name = "amk_grf-number-out-of-range"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "refuse", "{dir}/path_b1.grf", "{dir}/path_b1_range.lst"]
+
+# The same through the library routine that amk_grf calls, on the 4 x 4
+# grids of src/check/data (vertices 0 to 15, and 1 to 16): a valid list,
+# then lists with one number that is not a vertex. archDecoArchBuild()
+# does not look at what graphInduceList() returns either
+# (arch_deco_build.c:196). SCOTCH_graphInduceList(), the other public way
+# to that routine, has its own test: scotch-ps2-g27-3.
+[[case]]
+name = "archbuild0-valid-list"
+cmd  = ["{build0}", "accept", "{tree}/src/check/data/m4x4.grf", "5", "0", "10", "1", "15"]
+
+[[case]]
+name = "archbuild0-number-too-large"
+cmd  = ["{build0}", "reject", "{tree}/src/check/data/m4x4.grf", "0", "99"]
+
+[[case]]
+name = "archbuild0-number-below-base"
+cmd  = ["{build0}", "reject", "{tree}/src/check/data/m4x4_b1.grf", "0", "3"]

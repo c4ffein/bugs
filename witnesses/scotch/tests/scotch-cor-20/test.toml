@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a55a438a-9cdf-4db0-9a11-f828cd97d3e7"
+title    = "dummysizes works without file names, takes a line that just fits its buffer, and builds with SCOTCH_DEBUG_MAIN1"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# What 7.0.18 fixed: the file names now default to "-". In 7.0.17 they
+# were null pointers, which the opening loop dereferenced.
+[[case]]
+name = "standard-streams"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "standard-streams"]
+
+# What 7.0.18 leaves. The "line too long" test looks at the last byte of
+# the buffer, chartab[CHARMAX - 1], which after a full read holds the end
+# of string and never a newline: a line of CHARMAX - 2 characters, read
+# whole with its newline, is refused.
+[[case]]
+name = "longest-line"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "longest-line"]
+
+# The closing loop under SCOTCH_DEBUG_MAIN1 uses fields "name" and "pntr"
+# that the file structure does not have.
+[[case]]
+name = "debug-main1"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "debug-main1"]

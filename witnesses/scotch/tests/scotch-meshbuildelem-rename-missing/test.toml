@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d2d1be81-2aff-42d4-b8f1-20559714bef3"
+title    = "SCOTCH_meshBuildElem() gets the suffix of a library built with SCOTCH_NAME_SUFFIX"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# module.h renames the public names one by one. The script compiles
+# library_mesh.c with -DSCOTCH_NAME_SUFFIX=_64 and looks for
+# SCOTCH_meshBuildElem_64 among the symbols that the object file defines.
+[[case]]
+name = "suffix-64"
+cmd  = ["sh", "{dir}/../_common/check_public_name_suffix.sh", "{tree}", "{tmp}", "library_mesh.c", "SCOTCH_meshBuildElem"]

@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d9580bbb-814d-480a-bfd2-bc4d944a9e08"
+title    = "with the deterministic option, the partition of the genetic method does not depend on the number of threads"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_graph_part_deterministic.c"]
+
+# The manual: OPTIONNUMDETERMINISTIC set to 1 "induces a deterministic
+# behavior across multiple runs, for any number of threads".
+# bgraphBipartGa () never reads the option: it spreads the population over
+# all the threads of the context, each filling and mutating its deme from
+# the generator of the context.
+#
+# The graph has 24 vertices and no edge. Every bipartition of it has a cut
+# of zero, so the method does replace the all-in-part-0 partition it starts
+# from, by the most balanced individual it found: on a graph with edges it
+# never does (scotch-ps2-g09-2), which would hide this bug.
+[[case]]
+name = "genetic-1-2-4-8-threads"
+cmd  = ["{test}", "{dir}/isolated24.grf", "2", "r{sep=a{pass=8,pop=16}}"]
+
+# The same with a method that does not use threads.
+[[case]]
+name = "gibbs-poole-stockmeyer"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "2", "r{sep=g{pass=3}}"]

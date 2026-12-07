@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "eff07789-78b9-449e-864a-f5d425288b43"
+title    = "SCOTCH_dgraphGhst() returns an error on every process when one of them cannot allocate its arrays"
+tree     = "plain"
+shows    = "signal"
+upstream = "needs-shim"
+sources  = ["test_scotch_dgraph_ghst_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+timeout  = 10
+
+# dgraph_ghst.c, dgraphGhst2(): the process that cannot allocate says so to
+# the others through the reduction that they perform at the end of the
+# routine, and then goes on instead of returning: it fills arrays that it
+# does not have (memSet() of vertsidtab at line 164) and crashes, while the
+# other processes return an error.  The last process fails.  On an "asan"
+# tree the report is the one of UBSan on that memSet().
+
+# The ghost edge array, the only block that dgraphGhst2() allocates itself
+# ("out of memory (1)" in 7.0.18).
+[[case]]
+name = "ghost-edge-array"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf"]
+env  = { FI_FROM = "dgraphGhst2", FI_NTH = "0", FI_RANK = "2" }
+
+# The work arrays, the only group that it asks memAllocGroup() for
+# ("out of memory (2)" in 7.0.18).
+[[case]]
+name = "work-arrays"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "0", FI_RANK = "2" }

@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "58488fc5-c355-49ef-a5f4-a348a8a4322f"
+title    = "a method given without the strategies it works with is refused, fails, or does its work"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_strat_method_alone.c"]
+
+# The manual gives the parameters of a method as optional. A strategy
+# parameter that is not given is the empty strategy, which does nothing
+# (tables of default values of kgraph_map_st.c and hgraph_order_st.c): the
+# recursive bipartitioning method bipartitions nothing, the multilevel
+# method maps the coarsest graph nowhere, the nested dissection method
+# finds no separator, and all of them return 0. The partition is then the
+# 256 vertices in part 0, and the ordering the vertices in their order.
+
+[[case]]
+name = "map-recursive-bipartitioning"
+cmd  = ["{test}", "map", "{tree}/src/check/data/m16x16.grf", "r"]
+
+[[case]]
+name = "map-multilevel"
+cmd  = ["{test}", "map", "{tree}/src/check/data/m16x16.grf", "m"]
+
+[[case]]
+name = "order-nested-dissection"
+cmd  = ["{test}", "order", "{tree}/src/check/data/m16x16.grf", "n"]
+
+# The same methods with the strategy given, which have always worked: what
+# the cases above lack is this parameter.
+[[case]]
+name = "map-recursive-bipartitioning-sep-given"
+cmd  = ["{test}", "map", "{tree}/src/check/data/m16x16.grf", "r{sep=h}"]
+
+[[case]]
+name = "map-multilevel-low-given"
+cmd  = ["{test}", "map", "{tree}/src/check/data/m16x16.grf", "m{low=r{sep=h}}"]
+
+[[case]]
+name = "order-nested-dissection-sep-given"
+cmd  = ["{test}", "order", "{tree}/src/check/data/m16x16.grf", "n{sep=g}"]

@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug = "c95c8384-0399-4a6a-b7bd-66f17ffb5a0f"
+title = "SCOTCH_archSub() leaves nothing allocated when one of its allocations fails"
+tree = "asan"
+shows = "sanitizer"
+upstream = "needs-shim"
+sources = ["test_arch_sub_alloc.c"]
+preload = ["../_common/fishim.c"]
+leaks = true
+
+# What is left of the bug in 7.0.18: when a coarser tree block cannot be
+# allocated ("cannot create sub-architecture (1)"), the terminal array stays
+# attached to the sub-architecture, where every earlier failure frees it. A
+# caller that does not free a sub-architecture that was not built leaks it.
+# The other half of the record, the chain of tree blocks on "internal error
+# (2)" and "(2)", needs a matcher that misbehaves on a multi-level build: no
+# input reaches it, so no case here.
+
+[[case]]
+name = "failed-sub-then-freed"
+cmd = ["{test}", "free"]
+
+[[case]]
+name = "failed-sub-not-freed"
+cmd = ["{test}", "keep"]

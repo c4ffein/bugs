@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4a33d313-38fb-4ab0-b81b-16fa82b24858"
+title    = "a number beyond the largest SCOTCH_Num is rejected when a file is loaded, not wrapped"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_arch_load_number_range.c"]
+
+# The largest number: has always been loaded as it is.
+[[case]]
+name = "largest-number-loaded"
+cmd  = ["{test}", "largest"]
+
+# The two cases upstream fixed in 7.0.18. Before, 2^32 + 2 was read as 2:
+# "cmplt 4294967298" was a complete graph of 2 vertices.
+[[case]]
+name = "wrapping-to-less-rejected"
+cmd  = ["{test}", "wraps-low"]
+
+# 5000000000 was read as 705032704, which the check that 7.0.17 had in
+# debug builds ("the number got smaller when a digit was added") let through.
+[[case]]
+name = "wrapping-to-more-rejected"
+cmd  = ["{test}", "wraps-high"]

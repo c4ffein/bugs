@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "18fed11a-c70d-4e40-a26e-73f68762347d"
+title    = "the column blocks cut by the blocking method cover all the vertices of a graph, those of load 0 included"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_graph_order_block.c"]
+
+# A path of 8 vertices, the first two of load 0: they come before the first
+# cut. It has always worked.
+[[case]]
+name = "zero-loads-first"
+cmd  = ["{test}", "{dir}/path8_load_zero_first.grf", "b{cmin=1,strat=s}"]
+
+# The same with the last two of load 0: the loop that cuts the blocks ends
+# when the sum of the loads is reached (hgraph_order_bl.c:172), and the two
+# last columns are in no block.
+[[case]]
+name = "zero-loads-last"
+cmd  = ["{test}", "{dir}/path8_load_zero_last.grf", "b{cmin=1,strat=s}"]

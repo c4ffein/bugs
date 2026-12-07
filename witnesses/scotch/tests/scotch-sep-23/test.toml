@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d1d1f4ec-7e73-47d0-bced-480a5d5c191f"
+title    = "meshBase() and hmeshBase() move every array of the mesh to the new base value"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+internal = true
+sources  = ["test_mesh_base.c"]
+
+# Without vertex loads, meshBase() has always been right.
+[[case]]
+name = "mesh"
+cmd  = ["{test}", "mesh"]
+
+# meshBase() moves the vertex, edge, number and label arrays, and leaves
+# the two load arrays where they were (mesh.c:147-191): the loads are then
+# read one cell off.
+[[case]]
+name = "mesh-loads"
+cmd  = ["{test}", "mesh_loads"]
+
+# hmeshBase() adjusts the end array of the non-halo arcs of the elements
+# after meshBase() changed the element range, and before it moves the array
+# itself (hmesh.c:108-112): it changes the cells next to the right ones.
+# When the array is the vertex end array of the mesh, meshBase() had done
+# the work already.
+[[case]]
+name = "hmesh-alias"
+cmd  = ["{test}", "hmesh_alias"]
+
+[[case]]
+name = "hmesh-distinct"
+cmd  = ["{test}", "hmesh_distinct"]

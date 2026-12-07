@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "bbf28e4c-f6dd-4f51-b61d-27ae90df03a3"
+title    = "SCOTCH_archSub returns 1, as the manual says, when the library was built with a SCOTCH_Num of the wrong size"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The error branch only runs in a library the SCOTCH_Num of which does not
+# have the size of its internal integers.  The script compiles the tree's
+# library_arch.c that way (the other INTSIZE macro), links the test program
+# with it and runs it.  It skips if the file no longer compiles so.
+[[case]]
+name = "size-mismatch"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

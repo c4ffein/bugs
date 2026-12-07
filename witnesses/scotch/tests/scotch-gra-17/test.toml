@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1973c97e-2e5a-4e39-b682-acc57310b55a"
+title    = "k-way FM reports a failed growth of its extended edge array, and does not write past the array"
+tree     = "asan"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["../_common/test_kgraph_map_fm_alloc.c"]
+preload  = ["../_common/fishim.c"]
+internal = true
+
+# A 40x40 grid in two parts, the second one being a corner vertex, and one
+# move without gain allowed: the extended edge array starts with 128 slots
+# (kgraph_map_fm.c:1076) and kgraphMapFmEdgeResize () doubles it three times
+# while half of the grid moves. Every allocation of kgraphMapFm () fails in
+# turn; the three reallocations of the edge array are among them.
+
+# What 7.0.18 fixed (25322c9a): the new size was stored before the
+# reallocation, so that after a failure the next slot was written past the
+# array (kgraphMapFmPartAdd, kgraph_map_fm.c:717 in 7.0.17). The value that
+# kgraphMapFm () returns is not looked at here.
+[[case]]
+name = "failed-growth-no-overflow"
+cmd  = ["{test}", "40", "corner", "1", "unchecked"]
+
+# What 7.0.18 leaves: kgraphMapFmPartAdd () and kgraphMapFmPartAdd2 () now
+# return the failure, but kgraphMapFm () ignores what they return (:1122,
+# :1493, :1630), goes on with a vertex that has no extended edge, and
+# returns 0.
+[[case]]
+name = "failed-growth-reported"
+cmd  = ["{test}", "40", "corner", "1"]

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "8317800f-bff3-42fa-a600-a6b09b437b98"
+title    = "an empty strategy string is refused, or is the default strategy"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 2
+
+[program]
+seq = ["test_strat_empty.c"]
+par = ["test_strat_dgraph_empty.c"]
+
+# "mpi" is there for the parallel program. The sequential one calls no MPI
+# routine: its cases have "mpi = 0" and run without mpirun.
+
+# The parser takes "" as a strategy with no method in it. The strategy is
+# then not the null one that the computation routines replace by their
+# default strategy, and applying it does nothing: no vertex gets a part
+# (sequential mapping), every vertex goes to part 0 (parallel mapping), the
+# vertices keep their order (ordering). All of them return 0.
+# One case per routine that sets a strategy from a string.
+
+[[case]]
+name = "graph-map"
+cmd  = ["{seq}", "map", "{tree}/src/check/data/m16x16.grf"]
+mpi  = 0
+
+[[case]]
+name = "graph-order"
+cmd  = ["{seq}", "order", "{tree}/src/check/data/m16x16.grf"]
+mpi  = 0
+
+[[case]]
+name = "dgraph-map"
+cmd  = ["{par}", "map", "{tree}/src/check/data/m16x16.grf"]
+
+[[case]]
+name = "dgraph-order"
+cmd  = ["{par}", "order", "{tree}/src/check/data/m16x16.grf"]

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "2d53c15c-35e3-4a60-9e07-2991c6ead3a4"
+title    = "SCOTCH_dgraphBuild() of a labeled graph returns an error on every process when one of them finds a duplicate label or cannot allocate memory"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+timeout  = 10
+
+# The first two cases need no shim: their program could go into src/check/
+# as it is.
+[program]
+label = ["../_common/test_scotch_dgraph_build_label.c"]
+alloc = ["../_common/test_scotch_dgraph_build_alloc.c"]
+
+# dgraph_build.c, dgraphBuild3(): the process that finds the same label on
+# two of its vertices returns at once, as the reduction that tells the
+# others is compiled under SCOTCH_DEBUG_DGRAPH1 only.  The others start the
+# exchange of labels around the ring of processes and wait for it forever.
+[[case]]
+name = "duplicate-label-on-one-process"
+cmd  = ["{label}", "duplicate"]
+
+# A label borne by vertices of two processes is found at the end of the
+# exchange, by the processes that hold an edge to it; the reduction that
+# follows is under SCOTCH_DEBUG_DGRAPH1 too: these processes return an
+# error, and the others return a graph.
+[[case]]
+name = "duplicate-label-on-two-processes"
+cmd  = ["{label}", "shared"]
+
+# The process that cannot allocate the arrays of the exchange returns at
+# once, with the same effect as in the first case.  Every allocation of the
+# build is made to fail in turn on the second process; the first one, in
+# dgraphBuild2(), is reported to all.
+[[case]]
+name = "label-arrays-allocation-fails"
+cmd  = ["{alloc}", "1", "label"]

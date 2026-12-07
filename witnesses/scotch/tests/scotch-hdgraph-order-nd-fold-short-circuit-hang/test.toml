@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1559359c-8f25-492f-b901-b97997da3e2a"
+title    = "SCOTCH_dgraphOrderCompute() returns on every process when the fold of the first separated part fails on one of them"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["test_scotch_dgraph_order_nd_fail.c"]
+preload  = ["allocshim.c"]
+mpi      = 3
+timeout  = 10
+
+# hdgraph_order_nd.c: the shim makes the first allocation of hdgraphFold2()
+# fail on the third process, which is a sender of the fold of the first part
+# and holds no vertex: nobody waits for it in that fold, which the two other
+# processes complete, before they induce the second part with the third one.
+# The twin in kdgraph_map_rb_part.c (parallel mapping) is not exercised.
+[[case]]
+name = "ordering-first-fold-sender-fails"
+cmd  = ["{test}"]
+env  = { FI_FUNC = "hdgraphFold2", FI_NTH = "0", FI_RANK = "2" }

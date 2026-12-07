@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "914eb148-7677-48d6-b098-811ba4833de0"
+title    = "the greedy graph growing method, asked for several tries, returns the best of them"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_part_greedy_tries.c"]
+
+# Each try was compared with the state the bipartition graph had before
+# the method was called, and not with the best try so far: 7.0.16 kept
+# the first try, whatever the others gave. The test runs the n tries one
+# call at a time, then in one call from the same state of the random
+# generator, with one thread. The arguments: the graph, n, the seed. The
+# graphs are connected: a try then draws one random number only.
+
+# The 16 x 16 grid: the second try cuts 16 edges, the first one 23.
+[[case]]
+name = "grid-2-tries"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "2", "1"]
+
+[[case]]
+name = "grid-20-tries"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "20", "1"]
+
+# The same grid with vertex loads, and numbers that start from 100000:
+# 17 edges cut by the second try, 23 by the first.
+[[case]]
+name = "grid-vertex-loads-20-tries"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16_b100000_v.grf", "20", "1"]
+
+# A finite element mesh of 9800 vertices: 127 edges for the second try,
+# 129 for the first.
+[[case]]
+name = "bump-20-tries"
+cmd  = ["{test}", "{tree}/src/check/data/bump.grf", "20", "7"]

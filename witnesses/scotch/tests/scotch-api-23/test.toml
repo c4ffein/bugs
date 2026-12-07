@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "83c921ac-3b25-4144-97fe-754a417614fd"
+title    = "a library routine returns its documented error code when the structure it first initializes cannot be allocated"
+tree     = "plain"
+shows    = "signal"
+upstream = "needs-shim"
+sources  = ["test_api_init_alloc.c"]
+preload  = ["../_common/fishim.c"]
+
+# The wrappers that drop the result of their own *Init() call and compute on
+# what was not initialized. One case per wrapper: each can be fixed alone.
+# SCOTCH_dgraphMap() is in the record too, but SCOTCH_dgraphMapInit() cannot
+# fail in a build where the structure sizes agree: no case for it.
+# One thread, so that what a routine does after the failure is the same at
+# every run (with several, the crash is at times an abort or a hang).
+
+[[case]]
+name = "graph-map"
+cmd  = ["{test}", "map", "{tree}/src/check/data/m16x16.grf"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "graph-map-fixed"
+cmd  = ["{test}", "mapfixed", "{tree}/src/check/data/m16x16.grf"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "graph-remap"
+cmd  = ["{test}", "remap", "{tree}/src/check/data/m16x16.grf"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "graph-remap-fixed"
+cmd  = ["{test}", "remapfixed", "{tree}/src/check/data/m16x16.grf"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# The ordering that could not be initialized has no inverse permutation and
+# a mutex that was never initialized: a crash, an abort or a hang, depending
+# on what the stack held.
+[[case]]
+name    = "graph-order-list"
+cmd     = ["{test}", "orderlist", "{tree}/src/check/data/m16x16.grf"]
+env     = { SCOTCH_PTHREAD_NUMBER = "1" }
+timeout = 10
+
+[[case]]
+name = "mesh-order"
+cmd  = ["{test}", "meshorder", "{tree}/src/check/data/small2.msh"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "mesh-order-list"
+cmd  = ["{test}", "meshorderlist", "{tree}/src/check/data/small2.msh"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# The default strategy of SCOTCH_archBuild0() is used without checking that
+# it could be built.
+[[case]]
+name = "arch-build0"
+cmd  = ["{test}", "archbuild0", "{tree}/src/check/data/m16x16.grf"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# The other half of the record: no crash, a wrong return value. The coarsening
+# routines return 1 ("the graph could not be coarsened") instead of 2 ("on
+# error") when their execution context cannot be allocated.
+[[case]]
+name = "graph-coarsen"
+cmd  = ["{test}", "coarsen", "{tree}/src/check/data/m16x16.grf"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "graph-coarsen-match"
+cmd  = ["{test}", "coarsenmatch", "{tree}/src/check/data/m16x16.grf"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }

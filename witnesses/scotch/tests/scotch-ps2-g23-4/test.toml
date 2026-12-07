@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "177e4221-c04a-47fe-9fce-e7a2a11889ea"
+title    = "SCOTCH_dgraphPart keeps a mapping fragment when the reallocation that shrinks its domain array fails"
+tree     = "plain"
+shows    = "signal"
+upstream = "needs-shim"
+sources  = ["test_scotch_dgraph_part_shrink.c"]
+preload  = ["failalloc.c"]
+mpi      = 2
+timeout  = 30
+
+# failalloc.c makes the only call to realloc() of kdgraphMapRbPartSequ()
+# (kdgraph_map_rb_part.c:139) fail, the first time each process reaches it.
+[[case]]
+name = "shrink-fails"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf"]
+env  = { FAILALLOC_FUNC = "kdgraphMapRbPartSequ", FAILALLOC_CALL = "realloc", FAILALLOC_NTH = "0" }

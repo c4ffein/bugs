@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "26223702-0f34-44d5-a971-5b939114c80c"
+title    = "the multilevel separation of a mesh that cannot be coarsened ends"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["../_common/test_scotch_mesh_order_built.c"]
+
+# Nested dissection with multilevel separation above 100 nodes, leaves and
+# separators ordered as they come: no other method involved.
+
+# A mesh that coarsens: has always worked.
+[[case]]
+name = "grid-30x30"
+cmd  = ["{test}", "quad", "30", "1", "none", "order", "n{sep=m{vnod=100,low=h{pass=10},asc=f{bal=0.2}},ole=s,ose=s}"]
+
+# 30 triangles without a common node: 90 nodes, not coarsened.
+[[case]]
+name = "triangles-30"
+cmd  = ["{test}", "tria", "30", "1", "none", "order", "n{sep=m{vnod=100,low=h{pass=10},asc=f{bal=0.2}},ole=s,ose=s}"]
+
+# 300 of them: no two elements can be merged, meshCoarsen() returns a mesh
+# of the same size and never says that it could not coarsen: the multilevel
+# routine calls itself until the stack is full.
+[[case]]
+name = "triangles-300"
+cmd  = ["{test}", "tria", "300", "1", "none", "order", "n{sep=m{vnod=100,low=h{pass=10},asc=f{bal=0.2}},ole=s,ose=s}"]

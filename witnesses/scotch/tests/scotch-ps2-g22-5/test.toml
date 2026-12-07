@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5dc335d3-d400-4cb8-b77b-eb9de95556ec"
+title    = "dgmap maps a graph onto a target architecture given as one file, on several processes"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 2
+
+# A target architecture file has one name for all processes: it is not a
+# distributed file.  fileBlockOpenDist() opens such a file on the root
+# process only, and dgmap then requires the stream on every process: all
+# the others stop with "main: target architecture file not provided".
+# On one process the same command gives a mapping.
+[[case]]
+name = "centralized-target-file"
+cmd  = ["{tree}/bin/dgmap", "{tree}/src/check/data/m16x16.grf", "{dir}/cmplt7.tgt", "{tmp}/m16x16.map"]

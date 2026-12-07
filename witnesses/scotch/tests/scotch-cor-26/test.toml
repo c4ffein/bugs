@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4e506998-add2-4724-b09d-21c477a07638"
+title    = "no integer of a strategy string makes the library trap or is silently replaced by another value"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+
+[program]
+modulus = ["test_strat_test_modulus.c"]
+reject  = ["../_common/test_strat_reject.c"]
+
+# What 7.0.18 fixed: a modulus by zero in a condition was computed, and
+# the program died of the arithmetic exception. It is now an error.
+# (The condition is not put within "r{sep=...}", as it was when the bug was
+# recorded: there the error of 7.0.18 is followed by an invalid read in
+# kgraphCost(), called by kgraphMapRb() on the mapping that was not built,
+# which is another defect.)
+[[case]]
+name = "modulus-by-zero"
+cmd  = ["{modulus}", "{tree}/src/check/data/m4x4.grf", "zero"]
+
+# What 7.0.18 leaves. The modulus of the smallest integer by -1 is still
+# computed, and the processor traps on it as it does on a division by zero
+# (parser.c:439 in stratTestEval()).
+[[case]]
+name = "modulus-by-minus-one"
+cmd  = ["{modulus}", "{tree}/src/check/data/m4x4.grf", "minus-one"]
+
+# The three rules of the lexical analyzer that read an integer (parser_ll.l,
+# "(INT) atol (yytext)" twice and "(INT) atof (yytext)") do not look at its
+# size: a value that no SCOTCH_Num can hold, of 32 or of 64 bits, is
+# accepted and becomes another one (-1, or the smallest integer).
+[[case]]
+name = "parameter-integer-too-large"
+cmd  = ["{reject}", "map", "r{sep=m{vert=99999999999999999999}}"]
+
+[[case]]
+name = "parameter-exponent-too-large"
+cmd  = ["{reject}", "map", "r{sep=m{vert=1e30}}"]
+
+[[case]]
+name = "condition-integer-too-large"
+cmd  = ["{reject}", "map", "/(vert>99999999999999999999)?r;"]

@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "33606579-bce2-4116-a797-af45650ab79f"
+title    = "the geometry file of a graph without labels names its vertices from the base value of the graph"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_geom_load_scot_base.c"]
+
+# In base 0 the numbers of the vertices are also their ranks.
+[[case]]
+name = "base-0"
+cmd  = ["{test}", "{tree}/src/check/data/bump.grf", "{tree}/src/check/data/bump.xyz"]
+
+# The pair that upstream ships for base 100000: the geometry file names the
+# vertices from 100000, as SCOTCH_graphGeomSaveScot() writes them and as
+# gout reads them.  SCOTCH_graphGeomLoadScot() looks for the ranks of the
+# vertices instead, from 0 (graph_io_scot.c:183-186), and finds none.
+[[case]]
+name = "base-100000"
+cmd  = ["{test}", "{tree}/src/check/data/bump_b100000.grf", "{tree}/src/check/data/bump_b100000.xyz"]
+
+# What the test leaves alone: the dimension that the loader does not store
+# in the geometry (scotch-gra-09), which is why saving what was loaded and
+# loading it again cannot be the check here; and the "%d" that prints a
+# SCOTCH_Num in the loader's error message.

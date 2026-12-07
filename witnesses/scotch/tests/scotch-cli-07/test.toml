@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "e9ccda94-eed3-48c1-a2f3-c2d034d7a8fa"
+title    = "with several loads per vertex (ncon > 1), the MeTiS compatibility partitioning routines balance the first load of every vertex against the first target of every part"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 2                                      # For the last case; the others run one process, without mpirun
+libs     = ["scotchmetisv5", "ptscotchparmetisv3"]
+
+[program]
+seq = ["../_common/test_libmetis_part_balance.c"]
+par = ["../_common/test_libparmetis_part_balance.c"]
+
+# Two loads per vertex, interleaved, and targets of 10, 20, 30 and 40 % for
+# the first one. The MeTiS v5 routines read the vertex loads without their
+# stride (vwgt[v] in place of vwgt[v * ncon]); ParMETIS_V3_PartKway() reads
+# both the vertex loads and the target weights so. (With one load per vertex
+# the same targets are met by the three routines.)
+
+# Every case runs the library on one thread (SCOTCH_PTHREAD_NUMBER): the
+# partition, and the figures of a failure message, are then the same from
+# one run to the next. (Without it the figures moved between runs, never
+# the verdicts.)
+
+[[case]]
+name = "kway-two-constraints"
+mpi  = 0
+cmd  = ["{seq}", "kway", "2", "1.05", "0.1", "0.2", "0.3", "0.4"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "recursive-two-constraints"
+mpi  = 0
+cmd  = ["{seq}", "recursive", "2", "1.05", "0.1", "0.2", "0.3", "0.4"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "parmetis-two-constraints"
+cmd  = ["{par}", "2", "1.05", "0.1", "0.2", "0.3", "0.4"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }

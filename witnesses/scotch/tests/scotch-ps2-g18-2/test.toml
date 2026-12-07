@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4cda2012-87c3-4634-b152-3d92d1772ce3"
+title    = "a fold whose communication pattern fails the debug checks of dgraphFoldComm() returns an error without a memory error"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "no"
+
+# The defect is in code compiled under SCOTCH_DEBUG_DGRAPH2 only, which the
+# trees are not built with: check.sh compiles the tree's dgraph_fold_comm.c
+# with that macro, links it into the test program, where it takes the place
+# of the library's dgraphFoldComm(), and runs the program on 2 processes.
+# The program makes the MPI_Allgather() of the debug checks report an error.
+[[case]]
+name    = "debug-allgather-fails"
+cmd     = ["sh", "{dir}/check.sh", "{tree}", "{tree}/src/check/data/m4x4.grf"]
+timeout = 60

@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1f73affa-8c09-4cee-a604-2a025c38a5f9"
+title    = "the blocking method ends when the strategy it is given builds a tree of column blocks"
+tree     = "plain"
+shows    = "timeout"
+upstream = "fits"
+timeout  = 10
+
+[program]
+graph = ["../_common/test_graph_order_block.c"]
+mesh  = ["../_common/test_mesh_order_strat.c"]
+
+# A strategy that yields one block: split once. It has always worked.
+[[case]]
+name = "graph-single-block"
+cmd  = ["{graph}", "{tree}/src/check/data/m16x16.grf", "b{cmin=20,strat=s}", "20"]
+
+# Nested dissection yields a tree of blocks: hgraphOrderBl() calls itself on
+# each of them (hgraph_order_bl.c:192), which runs the strategy again on the
+# whole graph and yields a tree again.
+[[case]]
+name = "graph-nested-dissection"
+cmd  = ["{graph}", "{tree}/src/check/data/m16x16.grf", "b{cmin=20,strat=n{sep=m{vert=50,low=h{pass=10},asc=f{move=100}},ole=s,ose=s}}"]
+
+# The same in hmeshOrderBl() (hmesh_order_bl.c:126), on a mesh of 6 elements
+# and 14 nodes.
+[[case]]
+name = "mesh-nested-dissection"
+cmd  = ["{mesh}", "{dir}/node_doubled.msh", "b{cmin=2,strat=n{sep=h,ole=s,ose=s}}"]

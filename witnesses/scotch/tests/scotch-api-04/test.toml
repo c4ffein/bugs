@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c51e9375-7f5b-43d9-9b02-3fc5d954e939"
+title    = "scotchfdgraphgather gathers a graph on one process when the others pass their distributed graph in place of a centralized graph"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_dgraph_gather_f.c"]
+mpi      = 3
+
+# 7.0.16 recognized such a process as not being the root, then handed the
+# distributed graph to the gathering routine as the centralized graph to
+# fill: that process built a centralized graph over its own distributed
+# graph structure. What follows depends on the counts that this process
+# then sends: most often MPI refuses them and aborts the run (exit 2,
+# hence shows = "exit"), sometimes the process crashes in MPI_Gatherv().
+[[case]]
+name = "non-root-passes-dgraph"
+cmd  = ["{test}"]

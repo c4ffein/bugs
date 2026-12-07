@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0618229f-4e37-447d-a48d-c00ef3cac346"
+title    = "the Fortran routine scotchfarchsize writes the whole SCOTCH_Num that receives the size"
+tree     = "asan64"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_arch_size_f.c"]
+
+# Only a build with 64-bit SCOTCH_Num on top of a 32-bit int shows it: in
+# 7.0.17 the wrapper stored the size through an "int *", so the upper half of
+# the caller's variable kept what it held. No sanitizer is needed (the test
+# compares the value); "asan64" is the one 64-bit flavour there is.
+[[case]]
+name = "size-fully-written"
+cmd  = ["{test}"]

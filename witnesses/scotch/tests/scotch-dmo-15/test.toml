@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c3154d67-b6ca-46d1-a6e6-cc60787d54c5"
+title    = "dmapSave() saves a complete mapping and rejects, on every process, one that is not a mapping of the graph"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["test_dmap_save_reject.c"]
+mpi      = 3
+internal = true
+
+# A mapping with one fragment per process: it has always been saved.
+[[case]]
+name = "complete"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "complete", "{tmp}/m16x16.map"]
+
+# Fixed in 7.0.18: the test on the number of mapped vertices could never be
+# true ("< 0 && > procglbnbr"), and 7.0.17 saved 257 lines for 256 vertices.
+[[case]]
+name = "one-vertex-too-many"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "extra", "{tmp}/m16x16.map"]
+
+# What 7.0.18 leaves: the part array of a fragment is read without a look at
+# it, and the library does build fragments that have none (scotch-ps2-g23-2).
+[[case]]
+name = "fragment-without-part-array"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "nopart", "{tmp}/m16x16.map"]

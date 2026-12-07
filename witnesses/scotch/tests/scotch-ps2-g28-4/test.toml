@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "39ec4764-2099-4945-9012-1c49475d166f"
+title    = "gbase and gdump, which are built and have a manual page, have a section in the Scotch user's manual"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# check.sh looks for a "\subsubsection" heading of doc/src/scotch/s_p.tex
+# which names the program. The chapter has 17 program sections, from acpl
+# to mtst, none for these two.
+
+[[case]]
+name = "gbase"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "gbase"]
+
+[[case]]
+name = "gdump"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "gdump"]
+
+# A program which has its section: the check can pass.
+[[case]]
+name = "gcv"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "gcv"]

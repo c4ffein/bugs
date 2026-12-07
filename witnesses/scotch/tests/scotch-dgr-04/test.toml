@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "8e708727-80b7-4367-8f65-213074afaed2"
+title    = "SCOTCH_dgraphRedist() builds the same graph whatever the order that the user's permutation gives to the vertices of a part"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_dgraph_redist_perm.c"]
+mpi      = 3
+
+# A ring is sent to the last process, in the original order of its vertices
+# (which passes), then in reverse order.  The receiver unpacks the edges of
+# each vertex in place, in the order of the new numbers: this is only safe
+# when vertices arrive in that order.
+
+# The receiver holds a part of the ring already.
+[[case]]
+name = "all-to-last-process"
+cmd  = ["{test}", "40", "0", "all"]
+
+[[case]]
+name = "all-to-last-process-base-1"
+cmd  = ["{test}", "41", "1", "all"]
+mpi  = 4
+
+# The receiver holds nothing: all that it unpacks comes from the first process.
+[[case]]
+name = "holder-to-empty-process"
+cmd  = ["{test}", "8", "0", "one"]
+mpi  = 2

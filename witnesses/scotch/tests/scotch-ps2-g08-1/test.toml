@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c7f0525a-1a9a-4ab7-8a0a-c3305660d364"
+title    = "with the deterministic option, greedy graph growing bipartitions a graph the same way whatever the number of threads"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_graph_part_determ_thread.c"]
+
+# The manual gives SCOTCH_OPTIONNUMDETERMINISTIC "a deterministic behavior
+# across multiple runs, for any number of threads". bgraphBipartGg() never
+# reads the option: it shares its passes among all the threads of the
+# context, each with its own random sequence. With four passes, one thread
+# runs four passes of the first sequence, and thread 0 of two, three or
+# four threads only the first two or the first one of them, so that the
+# best of the four is out of reach.
+#
+# Two parts only: with more, the thread-dependent split of the context
+# between the two halves of the recursion (kgraph_map_rb_part.c), which is
+# another bug, would add to the difference.
+
+[[case]]
+name = "m16x16-one-to-four-threads"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16_b100000_v.grf"]

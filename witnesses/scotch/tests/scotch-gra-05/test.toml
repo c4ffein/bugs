@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "3a3e206e-3e9a-4a5d-a48f-688bf0256625"
+title    = "a graph is repartitioned into more parts than its old partition has, with a band strategy"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_graph_repart_more_parts.c"]
+timeout  = 20
+
+# The band graph has one anchor vertex per part of the partition being
+# computed. kgraphBand() sets the old part of the anchors to "none" for as
+# many anchors as the old partition has parts (kgraph_band.c:267): when the
+# new partition has more parts, the old part of the first anchors is what
+# the allocator left there. The FM method then takes it as a domain index
+# (kgraphMapFmPartAdd, kgraph_map_fm.c:774 -> archCmpltDomIncl,
+# arch_cmplt.c:418). A sanitizer build is needed for the unset values to be
+# the same at every run (ASan fills new blocks with 0xbe); one thread, so
+# that the FM method visits the same vertices at every run.
+
+[[case]]
+name = "1-to-2-parts"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "1", "2", "r{sep=h{pass=10}}b{width=3,bnd=f{move=120,pass=-1,bal=0.05},org=f{move=120,pass=-1,bal=0.05}}"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "1-to-4-parts"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "1", "4", "r{sep=h{pass=10}}b{width=3,bnd=f{move=120,pass=-1,bal=0.05},org=f{move=120,pass=-1,bal=0.05}}"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "3-to-4-parts"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "3", "4", "r{sep=h{pass=10}}b{width=3,bnd=f{move=120,pass=-1,bal=0.05},org=f{move=120,pass=-1,bal=0.05}}"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# As many old parts as new ones: every anchor is set. This one has always worked.
+[[case]]
+name = "4-to-4-parts"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "4", "r{sep=h{pass=10}}b{width=3,bnd=f{move=120,pass=-1,bal=0.05},org=f{move=120,pass=-1,bal=0.05}}"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }

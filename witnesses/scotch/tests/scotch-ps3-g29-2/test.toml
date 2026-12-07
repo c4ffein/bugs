@@ -1,0 +1,22 @@
+bug      = "356275b9-2cf9-49c5-b77d-e8e47b0795bd"
+title    = "the CMake build has no dependency cycle between a header generator and the header that it generates"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 120
+
+# The text of src/libscotch/CMakeLists.txt: the program is not built from
+# a file that is the OUTPUT of a custom command which runs that program.
+[[case]]
+name = "dummysizes"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dummysizes"]
+
+[[case]]
+name = "ptdummysizes"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "ptdummysizes"]
+
+# The build graph that CMake writes for Ninja, which refuses a cycle
+# ("ninja: error: dependency cycle"). Needs cmake and ninja.
+[[case]]
+name = "ninja"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "ninja"]

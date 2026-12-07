@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "42d2222e-0553-4016-ac83-f42130691faa"
+title    = "the parser files shipped in last_resort/ are generated from the grammar and the lexical analyzer of the release"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Fixed by 7.0.18, which generated the four files again. In 7.0.17 the
+# shipped parser_yy.c and parser_lh.h were older than their sources:
+# "#define YY_NO_UNISTD_H", added to the declarations of parser_yy.y for
+# the platforms without <unistd.h>, was not in the parser that these very
+# platforms are the most likely to fall back on.
+
+[[case]]
+name = "grammar-declarations"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "yy-prologue"]
+
+[[case]]
+name = "lexer-declarations"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "ll-top"]
+
+# Needs the bison and the flex that made the shipped files (3.8.2, 2.6.4).
+[[case]]
+name = "generated-again"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "regenerate"]

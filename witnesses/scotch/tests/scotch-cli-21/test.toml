@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d0fe4fea-7642-4e02-a47c-b80ef424e374"
+title    = "a PT-Scotch program asked for its usage or its version ends its MPI job with status 0"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+# check.sh runs "mpirun -np 2 <program> <argument>". Each program has three
+# returns between MPI_Init() and its work, without MPI_Finalize(): for "?"
+# as first argument, for "-h" and for "-V" (dgmap.c:176, 253, 303 and the
+# like in dgord.c, dgscat.c, dggath.c, dgtst.c). Open MPI then says that a
+# process "exited without calling finalize" and mpirun returns 1.
+#
+# The other half of the record, errorPrint() of the PT-Scotch programs
+# leaving by exit() without MPI_Abort(), has no case: with this MPI the
+# launcher ends the job as soon as one process exits with a failure
+# status, so that nothing shows.
+
+[[case]]
+name = "dgmap-usage"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgmap", "-h"]
+
+[[case]]
+name = "dgmap-version"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgmap", "-V"]
+
+[[case]]
+name = "dgmap-question-mark"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgmap", "?"]
+
+[[case]]
+name = "dgord-usage"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgord", "-h"]
+
+[[case]]
+name = "dgord-version"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgord", "-V"]
+
+[[case]]
+name = "dgord-question-mark"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgord", "?"]
+
+[[case]]
+name = "dgscat-usage"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgscat", "-h"]
+
+[[case]]
+name = "dgscat-version"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgscat", "-V"]
+
+[[case]]
+name = "dgscat-question-mark"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgscat", "?"]
+
+[[case]]
+name = "dggath-usage"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dggath", "-h"]
+
+[[case]]
+name = "dggath-version"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dggath", "-V"]
+
+[[case]]
+name = "dggath-question-mark"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dggath", "?"]
+
+[[case]]
+name = "dgtst-usage"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgtst", "-h"]
+
+[[case]]
+name = "dgtst-version"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgtst", "-V"]
+
+[[case]]
+name = "dgtst-question-mark"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "dgtst", "?"]

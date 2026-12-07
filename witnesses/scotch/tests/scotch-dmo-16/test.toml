@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "80de8d7c-5660-4e7e-bb3b-fb3bf5a2eea7"
+title    = "a parallel ordering or mapping that fails after a separated part was folded frees the folded graph"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+leaks    = true
+timeout  = 30
+
+[program]
+order = ["../_common/test_scotch_dgraph_order_strat_fail.c"]
+map   = ["../_common/test_scotch_dgraph_map_fail.c"]
+
+# Three processes: the first part of a dissection, or of a bipartition, is
+# folded onto the first two processes, the second part is centralized on the
+# third one, in this order. The programs free the graph and all that they
+# own after the failed computation: what LeakSanitizer reports was left by
+# the library. Open MPI leaks by itself: its own blocks are suppressed.
+
+# hdgraph_order_nd.c, hdgraphOrderNdFold(): the first process cannot
+# allocate what it needs to send its share of the second part ("hdgraphGather:
+# out of memory (4)", its first allocation for that routine). The gathering
+# fails on every process, and the first two never free the folded graph of
+# the first part.
+[[case]]
+name = "order-second-part-fails"
+cmd  = ["{order}", "{tree}/src/check/data/m16x16.grf", "n{sep=d{pass=3},ole=s,ose=s,osq=s}", "free"]
+env  = { FI_FOR = "hdgraphGather", FI_NTH = "0", FI_RANK = "0", LSAN_OPTIONS = "suppressions={dir}/lsan_openmpi_shim.supp:print_suppressions=0:fast_unwind_on_malloc=0" }
+
+# hdgraph_order_nd.c, hdgraphOrderNd2(): the third process cannot allocate
+# the column block of the part that was centralized on it.
+[[case]]
+name = "order-centralized-part-column-block"
+cmd  = ["{order}", "{tree}/src/check/data/m16x16.grf", "n{sep=d{pass=3},ole=s,ose=s,osq=s}", "free"]
+env  = { FI_FROM = "dorderNewSequ", FI_NTH = "0", FI_RANK = "2", LSAN_OPTIONS = "suppressions={dir}/lsan_openmpi_shim.supp:print_suppressions=0:fast_unwind_on_malloc=0" }
+
+# The same for the part that was folded onto the first two processes: its
+# column block is the third one that dorderNew() allocates, after the root
+# and the separator.
+[[case]]
+name = "order-folded-part-column-block"
+cmd  = ["{order}", "{tree}/src/check/data/m16x16.grf", "n{sep=d{pass=3},ole=s,ose=s,osq=s}", "free"]
+env  = { FI_FROM = "dorderNew", FI_NTH = "2", FI_RANK = "0", LSAN_OPTIONS = "suppressions={dir}/lsan_openmpi_shim.supp:print_suppressions=0:fast_unwind_on_malloc=0" }
+
+# kdgraph_map_rb_part.c, kdgraphMapRbPartFold(): the first process cannot
+# allocate the subgraph induced by the second part. dgraphInduce2() makes
+# four allocations for the first part: the fifth one is the first of the
+# second part ("dgraphInduce2: out of memory (1)"). The induction fails on
+# every process, and the first two never free the folded graph of the first
+# part.
+[[case]]
+name = "map-second-part-fails"
+cmd  = ["{map}", "{tree}/src/check/data/m16x16.grf", "5", "free"]
+env  = { FI_FOR = "dgraphInduce2", FI_NTH = "4", FI_RANK = "0", LSAN_OPTIONS = "suppressions={dir}/lsan_openmpi_shim.supp:print_suppressions=0:fast_unwind_on_malloc=0" }

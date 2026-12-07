@@ -1,0 +1,12 @@
+bug      = "50f37772-f83b-4fca-9d45-b2a80e0f3d03"
+title    = "ci/build_makefile.sh fails when make fails"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The script of the tree is run with bash in a scratch project directory,
+# with a "make" that exits with status 2 first in the PATH. Nothing is
+# compiled.
+[[case]]
+name = "make-fails"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

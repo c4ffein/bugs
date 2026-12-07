@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "90e81117-5c02-484d-ab0a-65f9d86269be"
+title    = "dgraphBand() returns an error on every process, and frees what it allocated, when one process cannot allocate the band graph"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+sources  = ["test_dgraph_band_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 2
+internal = true
+leaks    = true
+
+# The second process cannot allocate one of the arrays of the band graph
+# (dgraph_band.c, "out of memory (2)" to "(6)").
+#
+# Not tested: the failures "(3)" and "(4)" on a graph based at 0, after which
+# dgraphBand() tests and frees two pointers that it never set (what happens
+# depends on what the stack holds: nothing on the asan tree); the array of
+# error flags sized in int's and received in Gnum's, which only overflows
+# with 64-bit Gnum's on a process that has fewer vertices than there are
+# processes.
+
+# The private arrays of the band graph ("(2)", the second group allocation):
+# the error flag is written into them.
+[[case]]
+name = "private-arrays"
+cmd  = ["{test}", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "memAllocGroup", FI_NTH = "1", LSAN_OPTIONS = "suppressions={dir}/../_common/lsan_openmpi_ucx.supp:print_suppressions=0:fast_unwind_on_malloc=0" }
+
+# The part array ("(6)", the third allocation of dgraphBand() itself), on a
+# graph based at 1: every process frees the index array with the base value
+# of the band graph, which dgraphFree() has just reset.
+[[case]]
+name = "based-index-array"
+cmd  = ["{test}", "1", "8"]
+env  = { FI_RANK = "1", FI_FROM = "_SCOTCHdgraphBand", FI_NTH = "2", LSAN_OPTIONS = "suppressions={dir}/../_common/lsan_openmpi_ucx.supp:print_suppressions=0:fast_unwind_on_malloc=0" }
+
+# The same failure on a graph based at 0, where nothing is freed from a wrong
+# address: both processes return an error, and neither frees the edge arrays
+# of the band graph, which are not yet attached to it (dgraph_band.c:201).
+[[case]]
+name = "edge-arrays"
+cmd  = ["{test}", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "_SCOTCHdgraphBand", FI_NTH = "2", LSAN_OPTIONS = "suppressions={dir}/../_common/lsan_openmpi_ucx.supp:print_suppressions=0:fast_unwind_on_malloc=0" }

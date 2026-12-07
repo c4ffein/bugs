@@ -1,0 +1,28 @@
+bug      = "61ca53c3-d357-4f0f-bea4-3a5778d97172"
+title    = "the CMake version that the build files require is not lower than the version that introduced what they use"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# One case per construct that is more recent than CMake 3.10. The version
+# that introduced each one is from CMake's documentation, see check.sh.
+
+# get_filename_component(... NAME_WLE): CMake 3.14 (tests).
+[[case]]
+name = "name-wle"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "name-wle"]
+
+# The imported target LibLZMA::LibLZMA: CMake 3.14 (library).
+[[case]]
+name = "liblzma-target"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "liblzma-target"]
+
+# The imported target BZip2::BZip2: CMake 3.12 (library).
+[[case]]
+name = "bzip2-target"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "bzip2-target"]
+
+# "cmake -E cat": CMake 3.18 (tests).
+[[case]]
+name = "cmake-e-cat"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "cmake-e-cat"]

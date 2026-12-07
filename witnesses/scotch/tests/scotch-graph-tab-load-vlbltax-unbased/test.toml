@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ab023bcc-8833-4b23-9f45-0983b8b8dc7c"
+title    = "SCOTCH_graphTabLoad() gives every vertex of a labeled graph the part of its own label, whatever the base value of the graph"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_scotch_graph_tab_save_load.c"]
+
+# The labeled graph of the last case (sixteen labels between 0 and 25, in
+# no order), loaded with base 0: the labels are read where they are.
+[[case]]
+name = "labels-base-0"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1_elv.grf", "0"]
+
+# A graph without labels, based from 1.
+[[case]]
+name = "no-label-base-1"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1.grf", "-1"]
+
+# With base 1, the label of vertex i is read at index i - 1 of the based
+# array: one cell before the label array for the first vertex, the label of
+# the vertex before for the others.
+[[case]]
+name = "labels-base-1"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1_elv.grf", "-1"]

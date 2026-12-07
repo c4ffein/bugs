@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "78fe2108-35db-4dbc-8e99-dbeca9be4dee"
+title    = "the threads of the k-way diffusion method all leave together when the band graph has an isolated anchor"
+tree     = "plain"
+shows    = "timeout"
+upstream = "fits"
+sources  = ["test_kgraph_map_bd_df_empty.c"]
+internal = true
+timeout  = 10
+
+# kgraphMapDfLoop (): the thread that finds an isolated anchor in its range
+# sets the abort flag and jumps to "fail:" (kgraph_map_df.c:229-230), past
+# the two barriers that the other threads go through before the passes
+# (:257, :288). Its barrier of "fail:" (:530) and the one that ends its task
+# then pair with the two barriers of the others, and the barrier that ends
+# the task of the others has no one left to pair with.
+#
+# The outcome depends on which thread reaches each barrier first. On the
+# 300x300 grid, the thread of the non-empty parts is the last one at the
+# first barrier, and it is the master thread that waits for ever: 12 runs
+# out of 12 of a single call hang here, 11 out of 12 on a 100x100 grid. In
+# the other order the aborting thread runs the routine a second time while
+# the master frees its arrays, and the call returns; hence 3 calls.
+[[case]]
+name = "two-threads"
+cmd  = ["{test}", "300", "2", "3"]

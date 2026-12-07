@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0357a7ec-f0f8-419f-9b3e-b5e87c6f7872"
+title    = "intSearchDicho, if common.h declares it, is defined in libscotch and renamed in module.h"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Reads src/libscotch/common.h and module.h of the tree and, when the
+# prototype is there, links in {tmp} a program that refers to the routine.
+[[case]]
+name = "declared-routine-links"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

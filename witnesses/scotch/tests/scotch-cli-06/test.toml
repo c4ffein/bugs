@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "32bcfd3e-1a7a-45be-a775-de4eaa708c82"
+title    = "the MeTiS v5 routines take a numbering option of -1 for the default numbering from 0, and refuse one that is neither 0 nor 1"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "fits"
+sources  = ["test_libmetis_options_numbering.c"]
+libs     = ["scotchmetisv5"]
+timeout  = 10
+
+# Every entry of the option array at -1, the "default" of the MeTiS v5
+# interface: the four routines that read the numbering option use it as the
+# base value of the arrays, and build a graph numbered from -1 out of arrays
+# numbered from 0. What follows depends on the graph and on the build: on
+# these small ones, reads and writes out of the work arrays of whichever
+# method runs first (which a build without sanitizer ends by a crash); on a
+# 40 x 40 grid, a loop that never ends. With a numbering option of 0 the same
+# four calls pass.
+
+[[case]]
+name = "kway-default"
+cmd  = ["{test}", "kway"]
+
+[[case]]
+name = "recursive-default"
+cmd  = ["{test}", "recursive"]
+
+[[case]]
+name = "nodend-default"
+cmd  = ["{test}", "nodend"]
+
+[[case]]
+name = "meshdual-default"
+cmd  = ["{test}", "meshdual"]
+
+# A numbering of 2, on arrays numbered from 0.
+[[case]]
+name = "kway-numbering-2"
+cmd  = ["{test}", "kway", "2"]

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f381ab70-e497-431b-9e1a-d752e355af63"
+title    = "SCOTCH_graphInduceList() rejects a vertex list that holds a number which is not a vertex of the graph"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "fits"            # Without a sanitizer every red case is red too, by the test's own check: the list is accepted
+sources  = ["test_scotch_graph_induce_list.c"]
+
+# The graphs are the 4 x 4 grids of src/check/data: vertices 0 to 15, and
+# 1 to 16 for the one of base 1.
+
+# Valid lists have always worked.
+[[case]]
+name = "valid-list"
+cmd  = ["{test}", "accept", "{tree}/src/check/data/m4x4.grf", "5", "0", "10", "1", "15"]
+
+[[case]]
+name = "valid-list-base-1"
+cmd  = ["{test}", "accept", "{tree}/src/check/data/m4x4_b1.grf", "16", "1", "6"]
+
+# graphInduceList() marks every listed vertex in an array of as many
+# cells as the graph has vertices, and reads the adjacency index of the
+# vertex, without looking at the number (src/libscotch/graph_induce.c:137
+# and :138).
+[[case]]
+name = "number-too-large"
+cmd  = ["{test}", "reject", "{tree}/src/check/data/m4x4.grf", "0", "99"]
+
+[[case]]
+name = "number-of-vertices"
+cmd  = ["{test}", "reject", "{tree}/src/check/data/m4x4.grf", "5", "16"]
+
+[[case]]
+name = "number-negative"
+cmd  = ["{test}", "reject", "{tree}/src/check/data/m4x4.grf", "3", "-1"]
+
+[[case]]
+name = "number-below-base"
+cmd  = ["{test}", "reject", "{tree}/src/check/data/m4x4_b1.grf", "0", "3"]

@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ea23f32c-0ac9-4b36-8240-588a1bfd502e"
+title    = "SCOTCH_dmeshDgraphDual() returns an error on every process when one of them cannot allocate its work arrays"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dmesh_dgraph_dual_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+timeout  = 8
+
+# One case per group of arrays, named by the message of its failure.  The
+# process that fails returns at once; the others wait for it in the
+# collective communication that follows: MPI_Alltoall() for (1),
+# MPI_Alltoallv() for (2) and (3), dgraphBuild2() for (4) and (5).
+[[case]]
+name = "count-arrays"
+cmd  = ["{test}", "5", "dmeshDgraphDual: out of memory (1)"]
+
+[[case]]
+name = "node-and-exchange-arrays"
+cmd  = ["{test}", "5", "dmeshDgraphDual: out of memory (2)"]
+
+[[case]]
+name = "dual-graph-arrays"
+cmd  = ["{test}", "5", "dmeshDgraphDual: out of memory (3)"]
+
+[[case]]
+name = "node-hash-table"
+cmd  = ["{test}", "5", "dmeshDgraphDual: out of memory (4)"]
+
+[[case]]
+name = "edge-hash-table"
+cmd  = ["{test}", "5", "dmeshDgraphDual: out of memory (5)"]

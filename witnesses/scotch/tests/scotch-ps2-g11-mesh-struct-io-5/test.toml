@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "9459f200-1f1e-4904-a681-0f53cce71fe9"
+title    = "a mesh file with vertex labels, loaded and saved, is written back with the labels it had"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_mesh_load_save.c"]
+
+# Without labels, a mesh file is written back as it was read.
+[[case]]
+name = "unlabeled"
+cmd  = ["{test}", "{tree}/src/check/data/small2.msh"]
+
+# small2_lbl.msh is small2.msh with labels 10 to 15 for its elements and 20
+# to 26 for its nodes.  SCOTCH_meshLoad() adds to every label the index of
+# the first vertex of its kind (mesh_io.c:221), and SCOTCH_meshSave() writes
+# the labels it finds: the nodes come out as 26 to 32.
+[[case]]
+name = "labeled"
+cmd  = ["{test}", "{dir}/small2_lbl.msh"]
+
+# No case for the same file in base 1, which 7.0.18 cannot load ("graphLoad2:
+# invalid arc end number (2)"): it then frees the label array on its way out,
+# and the run ends in the invalid free of scotch-ps-sep-1, not in an error.
+# For the same reason this test cannot pass before that bug is fixed too: it
+# frees a mesh that has labels.

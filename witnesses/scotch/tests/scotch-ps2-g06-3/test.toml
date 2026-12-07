@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "02caa56e-25c9-430f-a53d-c3655ada90df"
+title    = "with an automatic number of threads, SCOTCH_contextThreadSpawn() does not read the table of core numbers beyond what the caller provided"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_context_thread_core_auto.c"]
+
+# The manual says the table holds thrdnbr core numbers. With thrdnbr = -1
+# the library takes as many threads as the process has cores, and reads as
+# many entries of the table: the caller, who does not know that number,
+# cannot have sized it. The read beyond the one-entry table of the test is
+# in threadContextInit().
+
+[[case]]
+name = "automatic-thread-number"
+cmd  = ["{test}"]

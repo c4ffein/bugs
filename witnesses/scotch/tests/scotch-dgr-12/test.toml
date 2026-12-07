@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "93c05c07-b3db-4915-821b-33918bb2c5fa"
+title    = "SCOTCH_dgraphBuild() translates every labeled edge end of a graph with gaps in its edge array, and refuses an unknown label"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_scotch_dgraph_build_label.c"]
+mpi      = 3
+timeout  = 10
+
+# dgraph_build.c, dgraphBuild3(): the labels to translate are taken from the
+# first edgelocnbr slots of the edge array, as if it were compact.  With one
+# unused slot after the two edges of each vertex, the edges of the last
+# vertex of each process keep their labels, and the graph is returned as
+# built.
+[[case]]
+name = "gaps-in-edge-array"
+cmd  = ["{test}", "gaps"]
+
+# An edge end that is the label of no vertex of any process is left as it
+# is, and the graph is returned as built.
+[[case]]
+name = "unknown-label"
+cmd  = ["{test}", "unknown"]

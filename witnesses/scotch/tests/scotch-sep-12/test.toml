@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5e2b6f3f-d1db-4164-969f-31f847558820"
+title    = "the threads of the genetic method do not race on the sort array nor on the pseudo-random generator"
+tree     = "tsan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_graph_part_strat.c"]
+
+# Four threads, each with its deme. They all draw from the generator of the
+# context (contextIntRandVal () in bgraphBipartGaLoop ()), and no barrier
+# stands between the loop that reads the parents through the shared sort
+# array and the loop of the next generation that writes into this array.
+[[case]]
+name = "four-threads"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "2", "r{sep=a{pass=8,pop=32}}", "4"]
+
+# One thread: nothing to race with.
+[[case]]
+name = "one-thread"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "2", "r{sep=a{pass=8,pop=32}}", "1"]

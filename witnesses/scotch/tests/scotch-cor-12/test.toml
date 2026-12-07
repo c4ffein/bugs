@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "2348f2f5-2dad-4f0d-bd1f-db0b118cdee6"
+title    = "the position of a strategy string error counts each white space character once"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_strat_error_location.c"]
+
+# The parameter name "x" is not valid. In 7.0.16 the rule of the lexical
+# analyzer for white space updated the position, which the analyzer already
+# does for every rule: each blank moved the column, and the pointer to the
+# text that the message quotes, by two.
+
+# One blank: column 17 for 16, and the quoted text starts one character late.
+[[case]]
+name = "one-space"
+cmd  = ["{test}", "r{sep=m{asc=b{ x}}}", "1", "16"]
+
+# The recorded input, nineteen blanks: column 53 for 34, and a quoted text
+# that starts after the end of the string, in whatever follows it in memory.
+[[case]]
+name = "spaces-between-tokens"
+cmd  = ["{test}", "   r  {   sep   =  m  { asc  = b{x} } }", "1", "34"]
+
+# A line break alone was counted as two lines.
+[[case]]
+name = "line-break"
+cmd  = ["{test}", "r{\nsep=m{asc=b{x}}}", "2"]

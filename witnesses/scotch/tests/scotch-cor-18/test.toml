@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "421c5321-95c6-4a73-a69c-92687b650a69"
+title    = "processes that share a seed and differ by their process number get different pseudo-random numbers"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_random_proc.c"]
+
+# 7.0.16 seeded the generator of process p with (seed | 1) * (p + 1), then
+# set the lowest bit of that product: with seed 1, processes 1 and 2 both
+# got 3, processes 3 and 4 both got 5, and so on. No MPI is needed: the
+# program gives itself each process number in turn.
+
+# Seed 1 is the seed of a library built with COMMON_RANDOM_FIXED_SEED, as
+# the Makefile.inc files of upstream are.
+[[case]]
+name = "seed-1"
+cmd  = ["{test}", "1", "16"]
+
+# Seed 0 was turned into seed 1 by the same "| 1".
+[[case]]
+name = "seed-0"
+cmd  = ["{test}", "0", "16"]

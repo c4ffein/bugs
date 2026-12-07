@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1a7a6a93-1470-4e91-b04b-728fd0a10af3"
+title    = "SCOTCH_meshSave() writes the loads of the elements and of the nodes of a mesh, whichever come first"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_mesh_save_loads.c"]
+
+# For a mesh the elements of which come before its nodes, meshSave() of
+# 7.0.16 took the loads of the elements in the array of the node loads, and
+# the loads of the nodes through a pointer that it never set: node loads
+# that are all 1, or a crash, depending on what the stack holds. The meshes
+# have two triangles and four nodes.
+
+# Elements of loads 7 and 9, nodes of loads 3, 4, 5 and 6.
+[[case]]
+name = "elements-first"
+cmd  = ["{test}", "{dir}/elements_first.msh", "{tmp}/saved.msh"]
+
+# Element loads only: the mesh has no array of node loads, and 7.0.16
+# gave load 1 to the elements.
+[[case]]
+name = "elements-first-element-loads"
+cmd  = ["{test}", "{dir}/elements_first_element_loads.msh", "{tmp}/saved.msh"]
+
+# Nodes before elements: the other branch of the routine, which was right.
+[[case]]
+name = "nodes-first"
+cmd  = ["{test}", "{dir}/nodes_first.msh", "{tmp}/saved.msh"]

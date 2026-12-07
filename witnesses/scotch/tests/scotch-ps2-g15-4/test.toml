@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "fbe25306-60b7-4e5a-9f14-2c6b5369f890"
+title    = "SCOTCH_graphCoarsen() returns an error or a valid coarse graph when the edge array of the coarse graph cannot be shrunk"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+sources  = ["../_common/test_graph_coarsen_alloc.c"]
+preload  = ["../_common/fishim.c"]
+leaks    = true
+
+# The last allocation of SCOTCH_graphCoarsen() is the memRealloc() that
+# gives back the unused end of the edge array of the coarse graph
+# (graph_coarsen.c:470). Its result is stored without being looked at: when
+# it fails the routine returns 0 and a coarse graph that has no edge array
+# (the test says so), and the array is lost (LeakSanitizer says so).
+# The failures of the other allocations of the call belong to scotch-gra-14.
+[[case]]
+name = "shrink-fails"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "1", "coarsen", "last"]

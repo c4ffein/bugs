@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "3cfc6a94-f475-4000-846f-129b4b7a44ad"
+title    = "an invalid architecture file of a class that has no freeing routine is rejected with an error return"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["../_common/test_arch_load_reject.c"]
+
+# When the loading routine of a class failed, archLoad() of 7.0.16 called
+# the freeing routine of the class without looking whether the class has
+# one: complete graphs, hypercubes, meshes and tori do not, and the call
+# went through a null pointer. One file per loading routine: a size that is
+# not a number.
+[[case]]
+name = "cmplt-size-not-a-number"
+cmd  = ["{test}", "{dir}/cmplt_bad.tgt"]
+
+[[case]]
+name = "hcub-dimension-not-a-number"
+cmd  = ["{test}", "{dir}/hcub_bad.tgt"]
+
+[[case]]
+name = "mesh2d-size-not-a-number"
+cmd  = ["{test}", "{dir}/mesh2d_bad.tgt"]

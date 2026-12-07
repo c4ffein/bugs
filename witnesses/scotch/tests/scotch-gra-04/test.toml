@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "fbb5ad36-5511-4392-80dc-ad7d9cad0a27"
+title    = "a graph file with a negative vertex label is rejected by SCOTCH_graphLoad() without a memory error"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_graph_load_reject.c"]
+
+# The half that upstream fixed before 7.0.17 (febaef7): a negative label as an
+# edge end.  Green on the 7.0.17 and 7.0.18 trees alike.
+[[case]]
+name = "edge-end-label-negative"
+cmd  = ["{test}", "scotch", "{dir}/edge_end_label_negative.grf"]
+
+# What is left: the label of a vertex itself is read without a sign check and
+# indexes the label table of graphLoad2().  Without a sanitizer the stray read
+# most often finds a value that is not ~0 and the file is rejected by chance,
+# as "duplicate vertex label": it takes a 32-bit ASan build to see it.
+[[case]]
+name = "vertex-label-negative"
+cmd  = ["{test}", "scotch", "{dir}/label_negative.grf"]

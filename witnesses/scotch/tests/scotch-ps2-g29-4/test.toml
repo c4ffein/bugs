@@ -1,0 +1,16 @@
+bug      = "aa693a69-354d-4173-a9e7-ac5de6f8f889"
+title    = "the Fortran test program test_scotch_mesh_build_f calls the suffixed routines in a build with SCOTCH_NAME_SUFFIX"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+# Needs a Fortran compiler, not CMake: the program is generated from its
+# template as the suffixed build does (dummysizes -s_sfx) and compiled; the
+# routines that it calls are looked for in the Fortran interface of
+# libscotch compiled with -DSCOTCH_RENAME_ALL -DSCOTCH_NAME_SUFFIX=_sfx. A
+# name that is not there is the "undefined reference" of the suffixed
+# CMake build with ENABLE_TESTS=ON.
+[[case]]
+name = "suffix-_sfx"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "_sfx"]

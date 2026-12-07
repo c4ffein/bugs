@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "81ace05c-99b1-4330-a108-99af12099525"
+title    = "SCOTCH_dgraphBand compiled with SCOTCH_DEBUG_LIBRARY1 returns an error when it cannot allocate memory"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+sources  = ["test_dgraph_band_fail.c"]
+preload  = ["failalloc.c"]
+mpi      = 2
+timeout  = 60
+
+# check.sh compiles library_dgraph_band.c with SCOTCH_DEBUG_LIBRARY1, loads
+# it and failalloc.c into the test program, and starts the two processes
+# itself: hence mpi = 0 here.  Without the macro the same failed allocation
+# gives an error in 7.0.18 (check.sh ... nodebug).
+[[case]]
+name = "debug-library1"
+mpi  = 0
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}", "{tree}/src/check/data/m16x16.grf"]

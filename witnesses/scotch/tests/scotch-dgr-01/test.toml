@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d4c10450-5c2f-40a6-89a1-c178a8d9cdf1"
+title    = "a fold fails on every process when a receiver cannot allocate the edge array of the folded graph"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_dgraph_fold_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 4
+internal = true
+timeout  = 10
+
+# Four processes fold onto the first two.  A receiver sizes its edge array
+# from the edge counts that the senders post along with all their other
+# messages; it is the first block that dgraphFold2() itself allocates, the
+# second one for hdgraphFold2() (FI_FROM counts the direct allocations of
+# the routine, not those of memAllocGroup()).  The process on which it
+# fails gives up and returns 1; the other receiver then waits forever for
+# it in the collective part of the building of the folded graph.
+[[case]]
+name = "receiver-edge-array"
+cmd  = ["{test}", "dgraph", "0", "0", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "dgraphFold2", FI_NTH = "0", FI_RANK = "0" }
+
+# The twin routine for halo graphs, as nested dissection calls it.
+[[case]]
+name = "halo-receiver-edge-array"
+cmd  = ["{test}", "hdgraph", "0", "0", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "hdgraphFold2", FI_NTH = "1", FI_RANK = "0" }

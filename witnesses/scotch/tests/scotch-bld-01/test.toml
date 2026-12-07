@@ -1,0 +1,13 @@
+bug      = "934dc892-d7f4-4035-8cc5-8c92ef04913b"
+title    = "every C file that the Makefile builds into libscotch is in the source list of the CMake build"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Reads LIBSCOTCHDEPS in src/libscotch/Makefile and SCOTCH_C_SOURCES in
+# src/libscotch/CMakeLists.txt: no CMake is needed. A file that is not in
+# the CMake list is not in a libscotch built with CMake, and neither are
+# its routines (SCOTCH_contextBindMesh, scotchfgraphinducelist...).
+[[case]]
+name = "libscotch"
+cmd  = ["sh", "{dir}/../_common/check_cmake_source_list.sh", "{tree}", "libscotch", "missing"]

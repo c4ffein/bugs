@@ -1,0 +1,19 @@
+bug      = "9c44b152-6b7f-4a3c-8d4b-b320ec018b58"
+title    = "the dependency rules of arch_vcmplt.o and library_arch_dom.o in src/libscotch/Makefile name their own object and source file"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Each case asks make, in src/libscotch of the built tree, what it would
+# do if one file had just changed (make -q -W: nothing is run or written).
+
+# The rule is written for "arch_vcpmlt$(OBJ)": arch_vcmplt.o has no header
+# among its prerequisites.
+[[case]]
+name = "arch_vcmplt.o-when-its-header-changes"
+cmd  = ["sh", "{dir}/../_common/check_make_whatif.sh", "{tree}", "src/libscotch", "rebuilt", "arch_vcmplt.o", "arch_vcmplt.c", "arch_vcmplt.h"]
+
+# The rule of library_arch_dom$(OBJ) names library_arch.c as its source.
+[[case]]
+name = "library_arch_dom.o-when-library_arch.c-changes"
+cmd  = ["sh", "{dir}/../_common/check_make_whatif.sh", "{tree}", "src/libscotch", "kept", "library_arch_dom.o", "library_arch_dom.c", "library_arch.c"]

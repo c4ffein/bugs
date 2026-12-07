@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "222ece28-ec22-414c-9b6f-8b6697d21ef1"
+title    = "a mesh file with an arc end or a degree out of range is rejected"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_mesh_load_reject.c"]
+
+# Each file is src/check/data/small2.msh (6 elements, 7 nodes) with one
+# value of its first element changed.  SCOTCH_meshLoad() stores what it reads
+# (mesh_io.c:237,261-266) and returns 0; the routines that use the mesh then
+# index their arrays with it.
+
+# Third node of the element: 99.
+[[case]]
+name = "arc-end-too-high"
+cmd  = ["{test}", "{dir}/edge_end_high.msh"]
+
+# Third node of the element: -5.
+[[case]]
+name = "arc-end-negative"
+cmd  = ["{test}", "{dir}/edge_end_negative.msh"]
+
+# Third node of the element: 2147483647, to which the index of the first
+# node is then added.
+[[case]]
+name = "arc-end-huge"
+cmd  = ["{test}", "{dir}/edge_end_huge.msh"]
+
+# Degree of the element: -1, with no node after it and three arcs less in
+# the header.
+[[case]]
+name = "degree-negative"
+cmd  = ["{test}", "{dir}/degree_negative.msh"]

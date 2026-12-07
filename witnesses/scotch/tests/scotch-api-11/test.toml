@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "7cf77286-54ac-462d-9e07-7f61f21b1377"
+title    = "the Fortran routine scotchfdgraphmapstat returns the value of SCOTCH_dgraphMapStat() in its last argument"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_dgraph_map_stat_f.c"]
+mpi      = 2
+
+# In 7.0.17 the wrapper had no return argument at all: a Fortran caller that
+# passed one, as for every other routine of the interface, got it back
+# untouched, whatever SCOTCH_dgraphMapStat() had returned.
+[[case]]
+name = "return-value-set"
+cmd  = ["{test}"]

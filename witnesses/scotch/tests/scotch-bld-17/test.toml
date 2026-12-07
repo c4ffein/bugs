@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "24004812-db73-4aed-924f-3778baf8c3bd"
+title    = "\"make -j esmumps ptesmumps\" builds libesmumps once"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 120
+
+# The recipes of "esmumps" and of "ptesmumps" both run a make in src/esmumps
+# (src/Makefile:122-129), and nothing orders them: under -j the two processes
+# compile the same objects and link libesmumps at the same time.
+[[case]]
+name = "esmumps-and-ptesmumps"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

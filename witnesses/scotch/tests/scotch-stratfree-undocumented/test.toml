@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "bbcb1f17-c766-487c-81cd-c50cbf4793cc"
+title    = "the user's manual has the synopsis of SCOTCH_stratFree()"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The record has a second half, SCOTCH_stratSave() on a strategy that is
+# not set: it is the whole of scotch-stratsave-null-strategy, where its
+# test is.
+
+[[case]]
+name = "manual-synopsis"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

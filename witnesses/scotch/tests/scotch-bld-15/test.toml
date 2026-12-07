@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "fbb17391-ee53-4227-b93a-03951caea3ef"
+title    = "test_scotch_mesh_graph exits with a failure status when the graph converted from the mesh is not valid"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+# The script builds src/check/test_scotch_mesh_graph.c of the tree, as it
+# is, over a SCOTCH_meshGraph() which returns a graph with an edge to a
+# vertex that does not exist (faulty_mesh_graph.c), and runs it as "make
+# check" does. SCOTCH_graphCheck() refuses the graph; the program prints
+# "invalid graph converted from mesh" and must exit with a failure status.
+[[case]]
+name = "invalid-graph"
+cmd  = ["sh", "{dir}/../_common/check_test_program_fault.sh", "{tree}", "test_scotch_mesh_graph", "{dir}/faulty_mesh_graph.c", "edge", "{tree}/src/check/data/ship001.msh"]

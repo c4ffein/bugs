@@ -1,0 +1,26 @@
+bug      = "94a254b4-16d0-434c-bfcd-89a68298d307"
+title    = "an object is made again when a header that its source file includes changes"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Each case asks make, in one directory of the built tree, what it would
+# do if one header had just changed (make -q -W: nothing is run or
+# written). One case per Makefile that the record names, on the rule that
+# it gives as an example; the other rules of src/libscotch/Makefile that
+# lack a header are not gone through.
+
+# src/libscotchmetis/Makefile: parmetis_dgraph_dual_f.c includes parmetis.h.
+[[case]]
+name = "parmetis_dgraph_dual_f-when-parmetis.h-changes"
+cmd  = ["sh", "{dir}/../_common/check_make_whatif.sh", "{tree}", "src/libscotchmetis", "rebuilt", "parmetis_dgraph_dual_f_v3.o", "parmetis_dgraph_dual_f.c", "parmetis.h", "SCOTCH_METIS_VERSION=3", "SCOTCH_PARMETIS_VERSION=3"]
+
+# src/libscotch/Makefile: hgraph_order_st.c includes hgraph_order_cc.h.
+[[case]]
+name = "hgraph_order_st-when-hgraph_order_cc.h-changes"
+cmd  = ["sh", "{dir}/../_common/check_make_whatif.sh", "{tree}", "src/libscotch", "rebuilt", "hgraph_order_st.o", "hgraph_order_st.c", "hgraph_order_cc.h"]
+
+# src/scotch/Makefile: gout is compiled from gout_c.c, which includes gout_c.h.
+[[case]]
+name = "gout-when-gout_c.h-changes"
+cmd  = ["sh", "{dir}/../_common/check_make_whatif.sh", "{tree}", "src/scotch", "rebuilt", "gout", "gout_c.c", "gout_c.h"]

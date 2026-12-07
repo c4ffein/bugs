@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0371f897-54a5-4d8f-aee3-98255e671f0c"
+title    = "with the deterministic option, recursive bipartitioning computes the same partition whatever the number of threads"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_part_deterministic.c"]
+
+# With two threads or more, each level of the recursion splits its context
+# in two, and the second half gets a pseudo-random generator of its own:
+# the methods that draw numbers do not draw the same ones as with one
+# thread. Neither of the two routines looks at the deterministic option
+# before splitting.
+
+# Partition with overlap, wgraphPartRb2() (wgraph_part_rb.c:377). The vertex
+# separation method "f" starts from a greedy graph growing, which draws its
+# seed vertices.
+[[case]]
+name = "overlap-grid-2-threads"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "ovl", "2", "r{sep=f}"]
+
+[[case]]
+name = "overlap-bump-2-threads"
+cmd  = ["{test}", "{tree}/src/check/data/bump.grf", "9", "ovl", "2", "r{sep=f}"]
+
+[[case]]
+name = "overlap-bump-4-threads"
+cmd  = ["{test}", "{tree}/src/check/data/bump.grf", "9", "ovl", "4", "r{sep=f}"]
+
+# Partition without overlap, kgraphMapRbPart2() (kgraph_map_rb_part.c:316).
+# The only bipartitioning methods that draw numbers, "h" and "a", depend on
+# the number of threads by themselves (another defect: with several threads
+# "h" shares its passes between them and keeps the best one). On a complete
+# graph every bipartition costs the same, and with one pass the result of
+# "h" is the one of its first thread, as with one thread: what differs is
+# left to the context split alone.
+[[case]]
+name = "map-complete-2-threads"
+cmd  = ["{test}", "{dir}/complete16.grf", "8", "map", "2", "r{sep=h{pass=1}}"]
+
+[[case]]
+name = "map-complete-4-threads"
+cmd  = ["{test}", "{dir}/complete16.grf", "8", "map", "4", "r{sep=h{pass=1}}"]

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "14af2aec-a93f-4b2e-90dd-8628be3c2e3b"
+title    = "bgraphBipartSt compiled with SCOTCH_DEBUG_BGRAPH2 rejects a condition whose test result is not a logical value"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+sources  = ["test_bgraph_bipart_st_debug.c"]
+internal = true
+
+# The test of the result is in the source, under the macro of another module
+# (SCOTCH_DEBUG_VGRAPH2): check.sh compiles bgraph_bipart_st.c with
+# SCOTCH_DEBUG_BGRAPH2 and loads it over the library of the tree.
+[[case]]
+name = "debug-bgraph2"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}"]

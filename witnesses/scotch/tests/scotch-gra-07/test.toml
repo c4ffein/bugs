@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "661af686-cbc0-4c49-9e3f-9cbd442c8de8"
+title    = "a Matrix Market file loads into a consistent graph whatever the base value given to SCOTCH_graphGeomLoadMmkt()"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_graph_geom_load.c"]
+
+# The loop that closes the vertex array compares a based vertex index with
+# the unbased number of rows: it is right for base 1 only.
+[[case]]
+name = "base-1"
+cmd  = ["{test}", "mmkt", "{dir}/path5_base1.mtx", "1", "1", "5", "8"]
+
+# Base 0: one entry is written past the end of the vertex array.  The matrix
+# has 5 rows on purpose: the library allocates (size | 8) bytes, and with 4
+# rows the entry falls in the spare bytes, where no sanitizer sees it.
+[[case]]
+name = "base-0"
+cmd  = ["{test}", "mmkt", "{dir}/path5_base0.mtx", "0", "0", "5", "8"]
+
+# Base 2: the last entry of the vertex array is never set, and the graph does
+# not pass SCOTCH_graphCheck().
+[[case]]
+name = "base-2"
+cmd  = ["{test}", "mmkt", "{dir}/edge1_of_6_base2.mtx", "2", "2", "6", "2"]

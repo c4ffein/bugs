@@ -1,0 +1,12 @@
+bug      = "c33e0575-b2d3-43d2-ad7c-13d9f7dbd2f3"
+title    = "the C compiler accepts the CFLAGS of the x86-64 FreeBSD Makefile.inc template"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# No FreeBSD is needed: the flags of the template are an option of the
+# language standard, -fPIC and definitions. They are given to the C
+# compiler of this machine with a one-line file.
+[[case]]
+name = "x86-64_pc_freebsd"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "Makefile.inc.x86-64_pc_freebsd"]

@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a5a15dc4-f726-4bd3-b4f4-9787d001f585"
+title    = "the fold of a distributed halo graph fails on every process when one of them cannot allocate what it needs before the fold communications"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_dgraph_fold_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 4
+internal = true
+timeout  = 10
+
+# Four processes fold onto the first two. Before any message of the fold is
+# sent, each process allocates its share of the folded graph and its folding
+# data; a process that cannot do so gives up and returns 1 (the "fail1"
+# label of hdgraph_fold.c, where the processes agree on the outcome in debug
+# builds only). The others wait forever for its messages.
+
+# A receiver cannot allocate the private arrays of the folded graph, its
+# first allocation ("hdgraphFold2: out of memory (1)").
+[[case]]
+name = "receiver-private-arrays"
+cmd  = ["{test}", "hdgraph", "0", "0", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FOR = "hdgraphFold2", FI_NTH = "0", FI_RANK = "0" }
+
+# A receiver cannot allocate the description of the fold communications
+# ("dgraphFoldComm: out of memory (1)").
+[[case]]
+name = "receiver-fold-communications"
+cmd  = ["{test}", "hdgraph", "0", "0", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FOR = "dgraphFoldComm", FI_NTH = "0", FI_RANK = "0" }
+
+# A sender cannot allocate its folding data, its first allocation
+# ("hdgraphFold2: out of memory (5)").
+[[case]]
+name = "sender-folding-data"
+cmd  = ["{test}", "hdgraph", "0", "0", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FOR = "hdgraphFold2", FI_NTH = "0", FI_RANK = "3" }

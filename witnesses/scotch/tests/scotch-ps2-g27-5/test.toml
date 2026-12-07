@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "73c2bcec-6e35-4110-8ae3-98217195da3b"
+title    = "the manual page and the usage text of gout list every output file type that option -O accepts"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Each case reads the output types of the O_outList table of
+# src/scotch/gout_o.c and looks for each of them in a text of the tree.
+
+# The manual page, and the text that txt2man makes it from.
+[[case]]
+name = "gout.1"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "man"]
+
+[[case]]
+name = "gout.1.txt"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "txt"]
+
+# The usage text of src/scotch/gout_c.c. It has -Ov in 7.0.18: this case is
+# there to keep it so.
+[[case]]
+name = "usage"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "usage"]

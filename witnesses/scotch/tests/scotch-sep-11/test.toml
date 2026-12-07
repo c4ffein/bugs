@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0f20276b-0544-486f-bd4f-9e77e599eeaf"
+title    = "of the bipartitions of equal cut computed by its threads, greedy graph growing keeps the best balanced one"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_graph_part_gg_balance.c"]
+
+# bgraphBipartGg() compares the load imbalances of its threads with their
+# sign (bgraph_bipart_gg.c:375-377): on equal cut it keeps the most
+# negative one, the lightest part 0, where bgraphBipartGg2() keeps the
+# smallest absolute value among the passes of one thread. As soon as one
+# of the 24 threads ends with a part 0 of load 59, which it does one time
+# in four, that bipartition is kept instead of a 60 / 60 one.
+
+[[case]]
+name = "edgeless-24-threads"
+cmd  = ["{test}"]

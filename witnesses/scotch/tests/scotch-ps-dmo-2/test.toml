@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "04e0c55b-142a-4da1-8a20-ac20bda8b509"
+title    = "a parallel nested dissection strategy that does not give its sequential ordering strategy (osq) yields an ordering"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["../_common/test_dgraph_order_strat.c"]
+mpi      = 3
+
+# The "n" method has four strategy parameters (sep, ole, ose, osq). The
+# strategy below gives the first three: the fourth must then have a default
+# value, as the other three have when they are the ones left out.
+[[case]]
+name = "nd-without-osq"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "{tmp}/m16x16.ord", "n{sep=d{pass=3},ole=s,ose=s}"]
+
+# The same strategy with the parameter: it has always worked.
+[[case]]
+name = "nd-with-osq"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "{tmp}/m16x16.ord", "n{sep=d{pass=3},ole=s,ose=s,osq=s}"]

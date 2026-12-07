@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1aaf7696-2f5a-4555-8e87-674ae816dbdc"
+title    = "the k-way FM refinement frees the mapping strategy that it builds when it must fight imbalance from a mapping with no frontier"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_graph_map_fm_unbalanced.c"]
+leaks    = true
+
+# The leak is the one thing of the record that an input shows. That the
+# result of stratInit() is not checked, and that of kgraphMapSt() dropped,
+# would need an allocation to fail inside this block and nowhere before.
+[[case]]
+name = "unbalanced-no-frontier"
+cmd  = ["{test}"]

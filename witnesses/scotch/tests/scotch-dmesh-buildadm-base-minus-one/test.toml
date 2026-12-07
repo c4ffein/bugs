@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "3eabaf3c-7752-46f4-86ae-79ad7277fa9a"
+title    = "SCOTCH_dmeshBuildAdm() accepts the base values 0 and 1 and rejects every other one"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_dmesh_build_adm_base.c"]
+mpi      = 1
+
+[[case]]
+name = "base-0"
+cmd  = ["{test}", "0"]
+
+[[case]]
+name = "base-1"
+cmd  = ["{test}", "1"]
+
+[[case]]
+name = "base-2"
+cmd  = ["{test}", "2"]
+
+[[case]]
+name = "base-minus-2"
+cmd  = ["{test}", "-2"]
+
+# The test of the routine is the one of the load routines, for which -1
+# means "the base value of the file".
+[[case]]
+name = "base-minus-1"
+cmd  = ["{test}", "-1"]

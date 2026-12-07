@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c81acf0e-3511-4d53-85aa-d4175582999a"
+title    = "threads that each work on their own gain table do not write to the same memory"
+tree     = "tsan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+internal = true
+sources  = ["test_gain_thread.c"]
+
+# The empty slots of every gain table point to one file-static link,
+# gainLinkDummy (gain.c:76), and linking a vertex into an empty slot, or
+# unlinking the last vertex of a slot, writes its "prev" field (gain.c:311,
+# gain.c:257, the gainTablDel macro of gain.h). The value written is never
+# read, so that without ThreadSanitizer the test passes.
+
+[[case]]
+name = "four-threads-own-tables"
+cmd  = ["{test}"]

@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "844d3b57-cafa-4673-be97-97d3d492da8f"
+title    = "the MeTiS compatibility partitioning routines take ubvec for what MeTiS says it is, a ratio above 1: parts stay within it, and a ratio below 1 is an error"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 2                                      # For the last case; the others run one process, without mpirun 
+libs     = ["scotchmetisv5", "ptscotchparmetisv3"]
+
+[program]
+seq = ["../_common/test_libmetis_part_balance.c"]
+par = ["../_common/test_libparmetis_part_balance.c"]
+
+# Every case runs the library on one thread (SCOTCH_PTHREAD_NUMBER): the
+# partition, and the figures of a failure message, are then the same from
+# one run to the next. (Without it the figures moved between runs, never
+# the verdicts.)
+
+# What 7.0.18 fixed: 7.0.17 took the ratio 1.05 for a tolerance of 105 %, and
+# one part of four could hold half of the load.
+[[case]]
+name = "kway-ratio-1.05"
+mpi  = 0
+cmd  = ["{seq}", "kway", "1", "1.05"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "recursive-ratio-1.05"
+mpi  = 0
+cmd  = ["{seq}", "recursive", "1", "1.05"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# What 7.0.18 leaves. A ratio below 1 becomes a negative tolerance, and the
+# routine returns METIS_OK.
+[[case]]
+name = "kway-ratio-below-1"
+mpi  = 0
+cmd  = ["{seq}", "kway", "1", "0.5"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "recursive-ratio-below-1"
+mpi  = 0
+cmd  = ["{seq}", "recursive", "1", "0.5"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# ParMETIS_V3_PartKway() does not read ubvec at all. Only an invalid ratio
+# tells it reliably: with a valid one, its default strategy leaves this grid
+# within 1 % of the targets whatever is asked (1.0091 on one thread, less
+# than 1.001 on several), which no reasonable bound separates from a ratio
+# that was read.
+[[case]]
+name = "parmetis-ratio-below-1"
+cmd  = ["{par}", "1", "0.5"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }

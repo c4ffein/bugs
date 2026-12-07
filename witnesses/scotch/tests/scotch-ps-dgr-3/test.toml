@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "416496a6-5332-4f1d-90ae-10d2f5ac80be"
+title    = "SCOTCH_dgraphInducePart() yields a consistent graph, or an error, when its edge array cannot be shrunk"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_induce_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+timeout  = 10
+
+# dgraph_induce.c, dgraphInduce2(): once the induced edges are known, the edge
+# array is shrunk with memRealloc(), the result of which is based and stored
+# without being tested.  When it is NULL, the graph is returned as valid with
+# an edge array at address -baseval, which SCOTCH_dgraphData() gives as NULL
+# and that the first routine to read it cannot use, and the block that could
+# not be shrunk is lost.  On an "asan" tree the first report is the one of
+# UBSan on the based NULL pointer, at dgraph_induce.c:240 or :245.
+#
+# FI_FROM counts the allocations that dgraphInduce2() makes itself: the
+# first one is this memRealloc(), on the last process.
+
+# With edge loads: the array holds edges and loads (dgraph_induce.c:239).
+[[case]]
+name = "with-edge-loads"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1_ev.grf"]
+env  = { FI_FROM = "dgraphInduce2", FI_NTH = "0", FI_RANK = "2" }
+
+# Without edge loads (dgraph_induce.c:244).
+[[case]]
+name = "without-edge-loads"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1.grf"]
+env  = { FI_FROM = "dgraphInduce2", FI_NTH = "0", FI_RANK = "2" }

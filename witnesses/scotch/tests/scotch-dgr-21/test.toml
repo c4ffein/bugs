@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "9b4897b4-2bbb-451f-a7ba-cd42a20dd2c0"
+title    = "dgraphMatchCheck() refuses a matching whose last local vertex is not mated, whatever the base value"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_dgraph_match_check.c"]
+mpi      = 1
+internal = true
+
+# dgraph_match_check.c: up to 7.0.17 the scan for unmated vertices went from
+# baseval to vertlocnbr, a count, so that with a base value of 1 the last
+# local vertex was never looked at.  7.0.18 scans up to vertlocnnd.
+# dgraphMatchCheck() is only called under SCOTCH_DEBUG_DGRAPH2: the test
+# calls it itself, on a matching that it writes.
+[[case]]
+name = "base-1"
+cmd  = ["{test}", "1"]

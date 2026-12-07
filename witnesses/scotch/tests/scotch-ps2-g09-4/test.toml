@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "56c39f5e-70cc-45a7-8946-160cedf9eea8"
+title    = "the threads of the k-way diffusion method end together when one of them gives up during the setup"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+internal = true
+timeout  = 10
+preload  = ["../_common/fishim.c"]
+
+[program]
+part  = ["../_common/test_graph_part_strat.c"]
+alloc = ["test_kgraph_map_alloc.c"]
+
+# A thread of kgraphMapDfLoop () that gives up during the setup jumps to
+# the end of the body of the pass loop ("goto fail"), past the two barriers
+# of the setup where the other threads wait for it: it leaves the routine
+# two barriers before them. kgraphMapDf () then returns while threads are
+# still in it, or never returns, according to which thread gave up.
+
+# The first two cases need no shim: SCOTCH_graphPart () and a strategy that
+# runs the method on the whole graph. The method takes the last vertices of
+# the graph, one per part, as its anchors. In grid8x8_isolated.grf the last
+# vertex has no edge: the thread in charge of this anchor finds that the
+# "graph is too small to have any usable anchors" and gives up. With four
+# threads the routine never returns.
+[[case]]
+name    = "isolated-anchor-four-threads"
+cmd     = ["{part}", "{dir}/grid8x8_isolated.grf", "4", "r{sep=h{pass=1}}d{pass=10}", "4"]
+timeout = 8
+
+[[case]]
+name = "isolated-anchor-one-thread"
+cmd  = ["{part}", "{dir}/grid8x8_isolated.grf", "4", "r{sep=h{pass=1}}d{pass=10}", "1"]
+
+# The other way to give up: a thread cannot allocate its sort array. A
+# 16 x 16 grid is mapped onto four parts by recursive bipartitioning, then
+# the method runs on that mapping with four threads, and each of its
+# allocations fails in turn: the group of kgraphMapDf (), then the sort
+# array of each thread.
+[[case]]
+name = "thread-allocation-fails"
+cmd  = ["{alloc}", "{tree}/src/check/data/m16x16.grf", "4", "r{sep=h{pass=1}}", "d{pass=10}", "4"]

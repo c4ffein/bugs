@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "99818259-0e0e-4756-bc18-90e89245dd3a"
+title    = "the 64-bit pseudo-random values and seeds are 64-bit wide when INT is 32-bit wide"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+internal = true
+sources  = ["test_common_random_wide.c"]
+
+# intRandVal2 () returns a UINT64, cast from a UINT: with a 32-bit INT its
+# upper half is always zero.
+[[case]]
+name = "value-upper-half"
+cmd  = ["{test}", "value"]
+
+# intRandSpawn () takes a 64-bit seed from the state of the old generator
+# and casts it to INT: with a 32-bit INT, the upper half of the state does
+# not count.
+[[case]]
+name = "spawn-seed-upper-half"
+cmd  = ["{test}", "spawn"]

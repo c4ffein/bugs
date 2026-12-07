@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5a4811d1-9b50-4a38-b015-3583a2261fff"
+title    = "bdgraphBipartMlCoarsen() handles every value of the folding parameter, in debug and in release builds"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The switch on the folding type has a default case ("invalid parameter",
+# return 1) that is compiled under a debug macro only.  Without it the
+# routine goes on to dgraphCoarsen() with a flag that was never set.  No
+# strategy string gives the parameter another value than 0, 1 or 2 and the
+# method falls back to its "low" strategy when coarsening fails, so no run
+# shows the difference: the check is the compiler's, which warns at -O2
+# that 'foldval' may be used uninitialized when the default case is absent.
+
+# With the debug macro of the distributed module.  Up to 7.0.17 the default
+# case was under SCOTCH_DEBUG_BGRAPH2, the macro of the sequential module.
+[[case]]
+name = "debug-build"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "debug"]
+
+# As the libraries are built: the default case is still not compiled.
+[[case]]
+name = "release-build"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "release"]

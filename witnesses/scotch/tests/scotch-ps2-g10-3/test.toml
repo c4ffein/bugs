@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c61a58a8-07e6-4e7b-bbd6-db620d1b4a1d"
+title    = "a mesh with element loads and its nodes numbered first is ordered with its own element loads once compressed"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_scotch_mesh_order_built.c"]
+
+# Meshes of 30 x 30 quadrangles in which every node is present twice, so
+# that the default strategy compresses them, with nodes numbered before
+# elements. Without element loads: has always worked.
+[[case]]
+name = "nodes-first-no-loads"
+cmd  = ["{test}", "quaddup", "30", "0", "none", "order"]
+
+# hmeshOrderCp() numbers the elements of the compressed mesh first and
+# gives it the element load array of the original mesh as it is: the load
+# of element i is read where the original mesh has that of vertex i, which
+# is before the array. The first to read it is the matching routine of
+# meshCoarsen().
+[[case]]
+name = "nodes-first-element-loads"
+cmd  = ["{test}", "quaddup", "30", "0", "elem", "same"]
+
+[[case]]
+name = "nodes-first-element-loads-base-1"
+cmd  = ["{test}", "quaddup", "30", "1", "elem", "same"]

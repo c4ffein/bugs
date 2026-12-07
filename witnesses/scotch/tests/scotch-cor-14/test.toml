@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d20ecd91-3d7d-4b5d-8c38-5c0e2f982912"
+title    = "the distance between two processors of a meshXD architecture is the sum of their coordinate differences, without wrap-around"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_arch_meshx_dist.c"]
+
+# In 7.0.16 the distance routine of meshXD was the one of torusXD: along a
+# dimension of size n, two processors more than n / 2 apart were given the
+# distance through a link from the last processor back to the first, which a
+# mesh does not have. The first pair that shows it is reported: terminals 0
+# and 5 of the 8 x 8 mesh, five links apart, were at distance 3.
+
+# The sizes of the kit of the record: even, odd, three dimensions.
+[[case]]
+name = "mesh-8x8"
+cmd  = ["{test}", "8", "8"]
+
+[[case]]
+name = "mesh-7x9"
+cmd  = ["{test}", "7", "9"]
+
+[[case]]
+name = "mesh-4x4x4"
+cmd  = ["{test}", "4", "4", "4"]

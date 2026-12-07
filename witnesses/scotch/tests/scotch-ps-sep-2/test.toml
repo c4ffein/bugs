@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "3a74fb90-8019-4e5e-9569-d1e1fe91d8e0"
+title    = "vmeshSeparateFm() grows its hash tables when they are full, and leaves a valid separator"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_vmesh_separate_fm.c"]
+internal = true
+
+# vmeshSeparateFm() sizes its tables from the frontier and from the number
+# of moves it is allowed, then calls vmeshSeparateFmResize() when one is
+# full.  In 7.0.18 that routine is not finished: it reads the old node
+# table through a wrongly computed pointer (vmesh_separate_fm.c:142), then
+# prints "hertnum no longer valid !" and calls exit (1) (:154-156).
+# With at most 10 useless moves and a frontier of one node, the tables hold
+# 1024 elements and 1024 nodes.
+
+# The separator walks along a chain of 2400 elements: the element table is
+# full after about 1020 moves (resize called at :754).
+[[case]]
+name = "element-table-full-in-a-move"
+cmd  = ["{test}", "chain", "2400", "separate", "10"]
+
+# The same with one more node per element: the node table is full first
+# (resize called at :650).
+[[case]]
+name = "node-table-full-in-a-move"
+cmd  = ["{test}", "comb", "1400", "separate", "10"]
+
+# Through SCOTCH_meshOrder(): one level of nested dissection, greedy
+# growing then "f" with 10 moves, on 1100 elements around one node.  The
+# node is the separator, and its elements fill the table as the initial
+# gains are computed (resize called at :439).
+[[case]]
+name = "library-hub-of-1100-elements"
+cmd  = ["{test}", "star", "1100", "order", "n{sep=/(levl<1)?hf{move=10,bal=0.1}:;,ole=s,ose=s}"]
+
+[[case]]
+name = "library-wheel-of-1100-triangles"
+cmd  = ["{test}", "wheel", "1100", "order", "n{sep=/(levl<1)?hf{move=10,bal=0.1}:;,ole=s,ose=s}"]
+
+# Control: the same meshes, small enough for the tables.
+[[case]]
+name = "tables-large-enough"
+cmd  = ["{test}", "chain", "600", "separate", "10"]

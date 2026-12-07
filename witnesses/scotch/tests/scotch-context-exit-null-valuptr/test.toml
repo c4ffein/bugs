@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "bac48830-a6d9-4545-af4f-a871412f2089"
+title    = "a context that SCOTCH_contextInit() could not initialize, for lack of memory, can be given to SCOTCH_contextExit()"
+tree     = "plain"
+shows    = "signal"
+upstream = "needs-shim"
+sources  = ["test_scotch_context_init_alloc.c"]
+preload  = ["../_common/fishim.c"]
+
+# SCOTCH_contextInit() makes one allocation, that of the option array
+# (contextValuesInit(), "out of memory"). When it fails the context is left
+# with a null option array pointer, which contextExit() only compares with
+# the address of the default array before it reads through it
+# (common_context.c:99-100).
+[[case]]
+name = "init-fails-then-exit"
+cmd  = ["{test}"]

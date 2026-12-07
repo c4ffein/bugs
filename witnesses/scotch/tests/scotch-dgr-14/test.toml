@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f206c7be-2f6d-4b80-846b-58abcc6493fe"
+title    = "the debug check of dgraphRedist2() that two memory areas do not overlap compares the whole of their distance"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Under SCOTCH_DEBUG_DGRAPH2, the distance between the edge array being
+# filled and the receive buffer, a difference of pointers, was passed to the
+# abs() of the C library, which keeps its lowest 32 bits: two areas that
+# are a multiple of 2^32 cells apart, give or take a vertex degree, would be
+# said to overlap ("dgraphRedist2: internal error"). No run shows it without
+# placing the two blocks at such addresses: the check asks the compiler,
+# which reports a call of abs() on a wider type.
+[[case]]
+name = "dgraph_redist-debug-overlap-check"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/dgraph_redist.c", "-DSCOTCH_PTSCOTCH", "-DSCOTCH_DEBUG_DGRAPH2"]

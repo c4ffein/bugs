@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "e1c8b231-2619-402a-95db-3703bf8d2b88"
+title    = "a strategy, even an empty one, is rejected as the value of an integer, floating-point or switch parameter"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_strat_reject.c"]
+
+# The grammar takes a strategy as the value of a parameter of any type, and
+# an empty string is a strategy: "vert=" is accepted, and the pointer to the
+# strategy read is written where the integer, the double or the switch is
+# kept. One case per type of parameter, and one for a strategy that is not
+# empty.
+
+[[case]]
+name = "integer-empty"
+cmd  = ["{test}", "map", "r{sep=m{vert=}}"]
+
+[[case]]
+name = "integer-empty-group"
+cmd  = ["{test}", "map", "r{sep=m{vert=()}}"]
+
+[[case]]
+name = "integer-conditional-strategy"
+cmd  = ["{test}", "order", "n{sep=m{vert=/(vert>1)?f;g}}"]
+
+[[case]]
+name = "double-empty"
+cmd  = ["{test}", "map", "f{bal=}"]
+
+[[case]]
+name = "switch-empty"
+cmd  = ["{test}", "map", "r{job=,bal=0.05,map=t,poli=S,sep=m}"]

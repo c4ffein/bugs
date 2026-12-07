@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5bfb029d-44a2-45a4-9b0e-da295a014e4d"
+title    = "a program that calls SCOTCH_archLtleaf() compiles with the declarations of scotch.h alone"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# A script, because a test program that does not compile is an error of
+# the test for the runner, not a red. test_scotch_arch_ltleaf.c itself
+# could sit in src/check/ as it is.
+[[case]]
+name = "prototype-in-scotch-h"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "db3640cf-3a04-42bd-aa89-38b196107b4a"
+title    = "k-way FM refines the mapping that its rebalancing fallback computed, however many parts the fallback added"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_graph_map_fm_rebalance.c"]
+
+# kgraphMapFm (kgraph_map_fm.c:1005) keeps the number of domains it had on
+# entry. When the mapping has no frontier and is not balanced, it calls
+# recursive bipartitioning (:1048), which adds domains; the load arrays are
+# then reallocated and read with the old count.
+
+# A 32x32 grid onto 4 parts: "r" then "f" with a balance that "r" cannot meet.
+[[case]]
+name = "grid-rf-tight-balance"
+cmd  = ["{test}", "32", "32", "4", "rf{bal=0.00001}"]
+
+# The path 0-1-2 onto 2 parts, with the strategy of SCOTCH_stratGraphMapBuild
+# (SCOTCH_STRATBALANCE, 2, 0.67).
+[[case]]
+name = "path-default-balance"
+cmd  = ["{test}", "3", "1", "2", "-b", "0.67"]

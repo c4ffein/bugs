@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "28627286-31c0-4e51-870e-a459d2954d63"
+title    = "the distributed bipartitioning and separation routines do not pass a load imbalance to the int-width abs() of the C library"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# With 64-bit SCOTCH_Num, an imbalance of global loads above 2^31 was cut
+# to its lowest 32 bits before being compared: an imbalance of 2^32 counted
+# as none. It takes vertex loads that large to see a wrong partition, on a
+# 64-bit build; the check asks the compiler instead, which reports a call of
+# abs() on a wider type when the file is compiled with 64-bit integers. One
+# case per file of the record.
+
+# bdgraphBipartEx(): "nothing to do" test and imbalance to reduce.
+[[case]]
+name = "bdgraph_bipart_ex"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/bdgraph_bipart_ex.c", "-DSCOTCH_PTSCOTCH"]
+
+# bdgraphBipartSt(): choice between the two bipartitions of a selection.
+[[case]]
+name = "bdgraph_bipart_st"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/bdgraph_bipart_st.c", "-DSCOTCH_PTSCOTCH"]
+
+# vdgraphSeparateSt(): choice between the two separators of a selection.
+[[case]]
+name = "vdgraph_separate_st"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/vdgraph_separate_st.c", "-DSCOTCH_PTSCOTCH"]

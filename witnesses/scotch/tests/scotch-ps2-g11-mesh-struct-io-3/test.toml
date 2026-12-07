@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "55570159-0c2f-4dab-8611-27d937f307fe"
+title    = "a mesh loaded with a base value other than the one of its file is consistent"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_mesh_load_check.c"]
+
+# small2.msh is in base 0, small2_b1.msh is the same mesh written in base 1,
+# cube_8.msh is in base 1 with its nodes first.
+
+[[case]]
+name = "base-0-kept"
+cmd  = ["{test}", "{tree}/src/check/data/small2.msh", "-1"]
+
+[[case]]
+name = "base-0-asked-0"
+cmd  = ["{test}", "{tree}/src/check/data/small2.msh", "0"]
+
+[[case]]
+name = "base-1-kept"
+cmd  = ["{test}", "{dir}/small2_b1.msh", "-1"]
+
+# When the base changes, SCOTCH_meshLoad() moves the vertex indices to the
+# new base but leaves the arc ends in the old one (mesh_io.c:266).
+[[case]]
+name = "base-0-asked-1"
+cmd  = ["{test}", "{tree}/src/check/data/small2.msh", "1"]
+
+[[case]]
+name = "base-1-asked-0"
+cmd  = ["{test}", "{dir}/small2_b1.msh", "0"]
+
+[[case]]
+name = "base-1-nodes-first-asked-0"
+cmd  = ["{test}", "{tree}/src/check/data/cube_8.msh", "0"]

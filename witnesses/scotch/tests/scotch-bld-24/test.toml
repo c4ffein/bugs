@@ -1,0 +1,31 @@
+bug      = "863b247a-4772-4cbd-986b-3ab6fa0d6e7c"
+title    = "the scotch target exported to CMake users does not carry the macros that configure Scotch's own build"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 180
+
+# The text of src/libscotch/CMakeLists.txt: a PUBLIC or INTERFACE compile
+# definition of the target scotch goes to every program that links with the
+# installed SCOTCH::scotch, unless it is in $<BUILD_INTERFACE:...>.
+
+# The default configuration, SCOTCH_DETERMINISTIC=FIXED_SEED.
+[[case]]
+name = "random-fixed-seed"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "text", "COMMON_RANDOM_FIXED_SEED"]
+
+# SCOTCH_DETERMINISTIC=FULL.
+[[case]]
+name = "deterministic"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "text", "SCOTCH_DETERMINISTIC"]
+
+# FreeBSD.
+[[case]]
+name = "freebsd"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "text", "cpu_set_t", "__BSD_VISIBLE"]
+
+# The scotchTargets.cmake that CMake writes for the installation, for
+# SCOTCH_DETERMINISTIC=FIXED_SEED and FULL. Needs cmake.
+[[case]]
+name = "scotchTargets.cmake"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "cmake"]

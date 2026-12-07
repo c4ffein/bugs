@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "23549c96-5b3f-4852-9c7d-2de14862cbe5"
+title    = "SCOTCH_archBuild0() returns an error when the architecture it computed cannot be built"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_scotch_arch_build0_alloc.c"]
+preload  = ["../_common/fishim.c"]
+
+# archDecoArchBuild() calls archDecoArchBuild2() to allocate and fill the
+# architecture, drops what it returns and returns 0
+# (src/libscotch/arch_deco_build.c:354 and :360). Without the debugging
+# checks of SCOTCH_DEBUG_ARCH1, which the trees are not built with,
+# archDecoArchBuild2() fails on its allocation only ("archDecoArchBuild2:
+# out of memory"): it is the last allocation of the call, and the one
+# that the test makes fail.
+#
+# Not every allocation in turn: in 7.0.18, a failure of the first one of
+# the call ("contextValuesInit: out of memory") is not reported either,
+# and one in the routine that builds the default strategy ends in a
+# segmentation fault. Both are other defects.
+
+[[case]]
+name = "last-allocation-fails"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf"]

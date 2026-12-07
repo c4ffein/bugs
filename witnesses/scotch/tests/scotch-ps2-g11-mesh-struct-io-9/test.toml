@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d797ecb9-a70c-411b-8705-f6d009345d2b"
+title    = "the Fortran interfaces of the Harwell-Boeing loaders read the matrix whose rank their string argument gives, as the manual says"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_geom_load_habo_f.c"]
+
+# Each file holds two matrices of different sizes. The test loads each of
+# them with the C routine, then asks the Fortran interface for the same rank
+# and compares what was loaded.
+
+# scotchfgraphgeomloadhabo
+[[case]]
+name = "graph"
+cmd  = ["{test}", "graph", "{dir}/two_graphs.hb"]
+
+# scotchfmeshgeomloadhabo. The wrapper hands NULL over in place of the
+# string, and SCOTCH_meshGeomLoadHabo() reads it without a check
+# (scotch-api-08): in 7.0.18 this case ends in a crash, not in a wrong mesh.
+[[case]]
+name = "mesh"
+cmd  = ["{test}", "mesh", "{dir}/two_meshes.hb"]

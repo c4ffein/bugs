@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "7f27d8f1-8e67-4253-ab3c-86f5123b6b31"
+title    = "kgraphMapRb() returns an error as soon as an allocation of its recursion fails"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+internal = true
+sources  = ["test_kgraph_map_rb_alloc.c"]
+preload  = ["../_common/fishim.c"]
+timeout  = 20
+
+# When kgraphMapRbPart() or kgraphMapRbMap() fails, kgraphMapRb() keeps the
+# error code for its last line and goes on (kgraph_map_rb.c:170-205): it
+# merges the fixed vertices, then computes the frontier and the cost of a
+# mapping that was not computed.
+#
+# The routine is called directly: through SCOTCH_graphMap() the same failure
+# then meets graphMapCompute2() copying back the mapping of a strategy that
+# failed (library_graph_map.c:295), which is another bug.
+
+# Complete graph: when the first bipartition graph cannot be allocated
+# ("bgraphInit: out of memory", "kgraphMapRbPart2: cannot create bipartition
+# graph"), no vertex has a part yet: kgraphCost(), called at
+# kgraph_map_rb.c:189, reads the domain of part -1 (kgraph_cost.c:115) and
+# the program dies. A sanitizer build is needed for it to die at every run.
+[[case]]
+name = "cmplt-4"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "cmplt", "4"]
+
+# Hypercube: the same failures in kgraphMapRbMap(). The frontier and the
+# cost are computed all the same, on what the recursion left; with this
+# graph nothing is read out of bounds and the error code comes back in the
+# end. This one has always passed.
+[[case]]
+name = "hcub-2"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "hcub", "2"]

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "6004a861-daa9-471b-bcae-d6288d3dcc1c"
+title    = "a weighted complete graph target file with a missing or invalid weight is rejected without leaking the weight array"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+leaks    = true
+sources  = ["../_common/test_arch_load_reject.c"]
+
+# "cmpltw 3" announces three vertex weights. The loader allocates its weight
+# array, then reads the weights one by one: each case stops it at the second
+# one ("bad input (2)").
+
+# The file ends before the second weight.
+[[case]]
+name = "weight-missing"
+cmd  = ["{test}", "{dir}/cmpltw_weight_missing.tgt"]
+
+# The second weight is zero: weights are strictly positive.
+[[case]]
+name = "weight-zero"
+cmd  = ["{test}", "{dir}/cmpltw_weight_zero.tgt"]

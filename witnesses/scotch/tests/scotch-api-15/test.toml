@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "17b1d41e-fef3-47b7-94ed-862bd30a0846"
+title    = "SCOTCH_dgraphCoarsen() with folding fills the multinode array of the user only on the processes that hold a folded multinode array"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_dgraph_coarsen_fold_mult.c"]
+mpi      = 2
+
+# Fixed by 7.0.18: in 7.0.17 the three cases copy from a NULL pointer at
+# library_dgraph_coarsen.c:163, which UBSan reports.  The first and the
+# third copy nothing; the second copies the size of the unfolded coarse
+# graph, which the record of the bug saw crash on a build without sanitizer.
+
+# The graph is coarsened and folded onto the first process: the second one
+# holds no coarse vertex and no folded multinode array.
+[[case]]
+name = "folded-away-process"
+cmd  = ["{test}", "ring", "0", "2", "0.8", "0"]
+
+# 17 vertices cannot be matched into 8 coarse vertices or less: the matching
+# is computed, then given up.
+[[case]]
+name = "ratio-not-met"
+cmd  = ["{test}", "path", "1", "2", "0.51", "1"]
+
+# More coarse vertices are asked for than the graph has vertices.
+[[case]]
+name = "too-few-vertices"
+cmd  = ["{test}", "path", "0", "1000", "0.8", "1"]

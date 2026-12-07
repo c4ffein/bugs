@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5a99fb8a-9dc2-449e-8191-3e4ff9b6ebb9"
+title    = "the k-way band method rejects a band strategy that changes the number of parts, and leaves nothing allocated when it fails"
+tree     = "asan"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_kgraph_map_bd.c"]
+preload  = ["../_common/fishim.c"]
+internal = true
+leaks    = true
+
+# kgraphMapBd () copies the number of domains of the band graph into the
+# original graph (kgraph_map_bd.c:181) before comparing the two (:191): the
+# test is never true, and a band strategy that maps the band graph onto
+# another number of domains is accepted.
+[[case]]
+name = "part-count-changed"
+cmd  = ["{test}", "parts"]
+
+# When the flag array cannot be allocated ("out of memory (2)", :268), the
+# band graph and its vertex number array are not freed, where the two
+# earlier error returns free them.
+[[case]]
+name = "allocation-failures"
+cmd  = ["{test}", "alloc"]

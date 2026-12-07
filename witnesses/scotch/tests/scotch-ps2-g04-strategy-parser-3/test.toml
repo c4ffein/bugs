@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "449172ec-8413-45fd-8a54-0b88db9644f5"
+title    = "a method that is not given all of its strategy parameters can be saved and applied"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["test_strat_param_unset.c"]
+mpi      = 1
+
+# "mpi" is there for the program to be linked with libptscotch, which has
+# the parallel strategies. It calls no MPI routine: every case has
+# "mpi = 0" and runs without mpirun, as check_strat_par does in src/check.
+
+# A strategy parameter that is not given is the empty strategy, by the
+# table of default values of its method. Three of these tables have one
+# value less than their method has strategy parameters: the last one is a
+# null pointer, which the parser warns about ("not set") and which then
+# goes to whoever reads the strategy.
+
+# Sequential band bipartitioning method, parameter "org"
+# (bgraph_bipart_st.c): saving the strategy, then using it.
+[[case]]
+name = "bgraph-band-save"
+cmd  = ["{test}", "map", "r{sep=m{asc=b,low=b}}"]
+mpi  = 0
+
+[[case]]
+name = "bgraph-band-apply"
+cmd  = ["{test}", "map", "r{sep=m{asc=b,low=b}}", "{tree}/src/check/data/bump.grf"]
+mpi  = 0
+
+# Parallel band bipartitioning method, parameter "org" (bdgraph_bipart_st.c).
+[[case]]
+name = "bdgraph-band-save"
+cmd  = ["{test}", "dmap", "r{sep=b}"]
+mpi  = 0
+
+# Parallel nested dissection method, parameter "osq" (hdgraph_order_st.c).
+[[case]]
+name = "hdgraph-nested-dissection-save"
+cmd  = ["{test}", "dorder", "n"]
+mpi  = 0

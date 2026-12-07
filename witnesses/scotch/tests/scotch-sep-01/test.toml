@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0205e3ba-37e8-4a14-a0a3-1e4744d55c2b"
+title    = "a partition with overlap is computed when a vertex separation leaves one of its two parts empty"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["../_common/test_scotch_graph_part_ovl_cover.c"]
+timeout  = 10
+
+# The separation method "z" puts every vertex in part 0: part 1 is empty at
+# each level of the recursion. wgraphPartRb2() then recurses on the part
+# that is not empty, but under its own number, 0, and with no part array:
+# as soon as the target domain it is left with is terminal, the callee
+# takes the branch of the small part and reads the part array it was not
+# given. On a build with sanitizers the reports are at wgraph_part_rb.c:108
+# (wgraphPartRb3Fron, called from wgraphPartRb2 at :299) and :207
+# (wgraphPartRb3One).
+
+[[case]]
+name = "path-6-vertices-3-parts"
+cmd  = ["{test}", "3", "{dir}/path6.grf", "r{sep=z}"]
+
+[[case]]
+name = "path-7-vertices-3-parts"
+cmd  = ["{test}", "3", "{dir}/path7.grf", "r{sep=z}"]
+
+[[case]]
+name = "grid-16x16-3-parts"
+cmd  = ["{test}", "3", "{tree}/src/check/data/m16x16.grf", "r{sep=z}"]
+
+# With 4 parts the domain left to the non-empty part is never terminal when
+# the recursion is called on part 0: this one has always worked.
+[[case]]
+name = "path-6-vertices-4-parts"
+cmd  = ["{test}", "4", "{dir}/path6.grf", "r{sep=z}"]

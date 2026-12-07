@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "59ea5e15-b301-4ee7-a453-633a8611da1c"
+title    = "bdgraphBipartMlUncoarsen() counts the external gain of the part 0 vertices that it receives from other processes"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_bdgraph_bipart_veex.c"]
+mpi      = 3
+internal = true
+
+# The code is latent: bdgraphInit() never sets external gains, the test
+# program attaches some.  When a coarse vertex and one of its fine
+# vertices are on different processes, the owner of the coarse vertex
+# sends the fine vertex number to its owner, in a sub-array per part and
+# frontier state.  For the vertices of part 0 the receiver sets the part
+# and forgets the external gain: the external gain of the uncoarsened
+# graph is short of theirs ("bdgraphCheck: invalid global communication
+# gains").
+#
+# The run keeps clear of the three other defects of the external gains
+# that a multilevel run meets first in 7.0.18:
+# - gains are uniform, in an array that spans the whole graph, and there is
+#   one level of coarsening only (vert=200 for 256 vertices), because the
+#   coarsening reads fine gains at global numbers (scotch-dmo-19);
+# - the coarsest graph is bipartitioned twice, because the first "q" does
+#   not gather the gains (scotch-ps2-g22-2) and works on uninitialized
+#   ones; the second one has them, and greedy graph growing computes its
+#   bipartition and its loads from scratch;
+# - no exactifier (scotch-dmo-19).
+[[case]]
+name = "one-level"
+cmd  = ["{test}", "bipart", "{tree}/src/check/data/m16x16.grf", "uniform", "",
+        "m{asc=/(levl<0)?z;,low=q{strat=h}q{strat=h},seq=q{strat=h}q{strat=h},fold=n,dvert=100000,vert=200}"]

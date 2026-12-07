@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c124f23a-3189-4ae1-8aed-3e7ba051be10"
+title    = "the k-way diffusion method yields the parts computed by its last pass"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_kgraph_map_df_pass.c"]
+internal = true
+
+# kgraphMapDfLoop () swaps its two diffusion arrays at the end of every pass
+# (kgraph_map_df.c:525-527), then copies the parts from the one that the
+# last pass read, not from the one it wrote (:539): the result is that of
+# the pass before.
+
+# No vertex changes parts during the first pass.
+[[case]]
+name = "one-pass"
+cmd  = ["{test}", "1"]
+
+# Vertex 1 changes parts during the second pass.
+[[case]]
+name = "two-passes"
+cmd  = ["{test}", "2"]
+
+# Nothing changes afterwards.
+[[case]]
+name = "three-passes"
+cmd  = ["{test}", "3"]

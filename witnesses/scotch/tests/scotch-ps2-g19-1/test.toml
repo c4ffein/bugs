@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1097e8f7-8687-4b6e-8350-289990a3f05f"
+title    = "SCOTCH_dgraphBuildGrid3D() returns an error on every process when one of them cannot allocate the arrays of the grid"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_build_grid3d_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 2
+timeout  = 10
+
+# dgraph_build_grid3d.c, dgraphBuildGrid3D(): the process that cannot
+# allocate its vertex arrays ("out of memory (1)") or its edge arrays ("(2)")
+# returns at once.  The other one goes on to dgraphBuild2() and waits in its
+# MPI_Allgather() for the process that returned.
+#
+# incrval is 1: vertices bear no label, and dgraphBuild3(), the failure of
+# which is another bug, has nothing to allocate.  The allocations made to
+# fail in turn on the second process are the two of the grid builder, then
+# the private arrays of the graph in dgraphBuild2(), which is reported to
+# all.
+[[case]]
+name = "every-allocation-second-process"
+cmd  = ["{test}", "1", "1"]

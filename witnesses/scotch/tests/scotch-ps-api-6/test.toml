@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d629ad86-9af7-42bf-8e3f-c4c572f5e1bc"
+title    = "the Fortran synopsis of scotchfdgraphmapstat lists its arguments in the order the wrapper takes them"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Reads doc/src/ptscotch/p_l.tex and src/libscotch/library_dgraph_map_stat_f.c
+# of the tree and compares the two argument lists.
+[[case]]
+name = "synopsis-order"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

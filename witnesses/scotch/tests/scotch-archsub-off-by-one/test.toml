@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d534518d-56dc-4d32-96ed-85e582e37333"
+title    = "SCOTCH_archSub() builds the sub-architecture of a single terminal, whichever terminal it is"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_arch_sub.c"]
+
+# Sub-architectures of the complete graph of 4 vertices.
+
+# These have always worked: terminal 0 alone, and several terminals.
+[[case]]
+name = "terminal-0"
+cmd  = ["{test}", "ok", "0"]
+
+[[case]]
+name = "terminals-1-and-3"
+cmd  = ["{test}", "ok", "1", "3"]
+
+# One terminal other than 0. archSubArchBuild() gives archSubArchBuild2()
+# the number of kept terminals (1) where the number of terminals of the
+# original architecture is wanted, so that the only domain of the tree is
+# taken for the terminal of number 0. In 7.0.17 the terminal array was then
+# written far out of its bounds (archSubArchBuild3(), a crash); 7.0.18
+# detects the inconsistency and refuses to build the sub-architecture
+# ("archSubArchBuild: internal error (2)"): the two cases are red in both
+# releases, by a crash in the former and by the test's own check in the
+# latter. (The same sub-architecture read from a file, "sub 1 3 cmplt 4", is
+# a case of scotch-ps2-g01-arch-sub-dist-1.)
+[[case]]
+name = "terminal-1"
+cmd  = ["{test}", "ok", "1"]
+
+[[case]]
+name = "terminal-2"
+cmd  = ["{test}", "ok", "2"]

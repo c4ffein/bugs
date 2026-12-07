@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "648e04cc-b6b3-4662-8758-440730668747"
+title    = "bdgraphGatherAll() gathers the external gains of a distributed graph that has no part array yet"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_bdgraph_bipart_veex.c"]
+mpi      = 3
+internal = true
+
+# The code is latent: bdgraphInit() never sets external gains, the test
+# program attaches some to the initial state (all vertices in part 0, no
+# part array), which is how the first "q" method of a strategy finds the
+# graph.  bdgraphGatherAll() allocates the external gain array of the
+# centralized graph, then returns through bgraphZero() before the
+# gathering: the sequential strategy works on uninitialized gains.
+[[case]]
+name = "no-part-array"
+cmd  = ["{test}", "gather", "{tree}/src/check/data/m16x16.grf", "mixed", ""]

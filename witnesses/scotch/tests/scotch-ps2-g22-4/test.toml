@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "8cb6f4af-8e79-4846-a2c9-6ded3e5967bc"
+title    = "the error messages of vdgraphCheck name vdgraphCheck, not the sequential vgraphCheck"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_vdgraph_check_name.c"]
+mpi      = 2
+internal = true
+
+# One case per message that carries the sequential name in 7.0.18
+# (vdgraph_check.c:239, :246, :274).  Each makes one field of a consistent
+# separator graph wrong and reads what vdgraphCheck prints.
+[[case]]
+name = "local-part-sizes"
+cmd  = ["{test}", "locsize", "{tree}/src/check/data/m16x16.grf"]
+
+[[case]]
+name = "local-part-loads"
+cmd  = ["{test}", "locload", "{tree}/src/check/data/m16x16.grf"]
+
+[[case]]
+name = "global-part-sizes"
+cmd  = ["{test}", "glbsize", "{tree}/src/check/data/m16x16.grf"]

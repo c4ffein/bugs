@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f5b752b8-9243-4d6f-b980-bb9742e08fde"
+title    = "a program that (de)compresses a file with a child process frees the data buffer it allocated for it"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "no"
+leaks    = true
+timeout  = 60
+
+# The defect is in the code used when Scotch is built without threads
+# (COMMON_PTHREAD_FILE not defined). The trees are built with threads:
+# ../_common/file_tasks_fork.sh compiles the three source files of the tree
+# again without them, with ../_common/test_common_file_tasks.c, and runs it
+# with LeakSanitizer: the child process frees its copy of the buffer of
+# fileCompress() or fileDecompress(), the program never frees its own.
+
+[[case]]
+name = "compressed-output"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "one-output"]
+
+[[case]]
+name = "compressed-input"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "one-input"]

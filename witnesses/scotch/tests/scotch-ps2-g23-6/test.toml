@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "384dcd21-44f0-422a-bada-158d7d92c0d0"
+title    = "the diffusion separator fails on every process when a halo exchange cannot be prepared on one of them"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_vdgraph_separate_df_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+internal = true
+timeout  = 10
+
+# m16x16.grf: the 16x16 grid, numbered row by row; row 8 is the separator.
+# After its own arrays (allocation 0, which is scotch-dmo-04 and its test),
+# vdgraphSeparateDf() allocates nothing: with three passes, the next four
+# allocations are those of the four halo exchanges it asks for, one each.
+# The process on which dgraphHaloSync() cannot allocate its buffers returns
+# an error without exchanging anything; vdgraphSeparateDf() returns there,
+# and the two other processes wait for it in the exchange for ever.
+
+# The exchange of the initial diffusion values ("cannot propagate diffusion
+# data (1)").
+[[case]]
+name = "initial-exchange"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "16", "8"]
+env  = { FI_RANK = "1", FI_NTH = "1" }
+
+# The exchange between two passes ("cannot propagate diffusion data (2)").
+[[case]]
+name = "exchange-between-passes"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "16", "8"]
+env  = { FI_RANK = "1", FI_NTH = "2" }
+
+# The exchange of the parts, once the diffusion arrays are freed ("cannot
+# propagate part data").
+[[case]]
+name = "part-exchange"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "16", "8"]
+env  = { FI_RANK = "1", FI_NTH = "4" }

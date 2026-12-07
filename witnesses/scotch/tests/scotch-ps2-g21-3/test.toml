@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "84a0006d-6530-4510-b327-4256df07ff0f"
+title    = "a routine that cannot allocate the options of its own execution context returns an error"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_scotch_dgraph_context_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 1
+
+# CONTEXTINIT() (context.h:113-118), with which the routines of the library
+# create a context for an object that has none, calls contextOptionsInit()
+# and drops its result.  When the option values cannot be allocated
+# ("contextValuesInit: out of memory"), the routine goes on with the default
+# ones and returns 0: SCOTCH_DETERMINISTIC and SCOTCH_RANDOM_FIXED_SEED are
+# not read.  One case for each of the three routines of the record; every
+# routine that uses the macro does the same.
+#
+# One process: with several, a routine that fails here, before any
+# communication, leaves the others waiting, which is another defect.
+[[case]]
+name = "band"
+cmd  = ["{test}", "band"]
+env  = { FI_FROM = "contextValuesInit", FI_NTH = "0" }
+
+[[case]]
+name = "grow"
+cmd  = ["{test}", "grow"]
+env  = { FI_FROM = "contextValuesInit", FI_NTH = "0" }
+
+[[case]]
+name = "coarsen"
+cmd  = ["{test}", "coarsen"]
+env  = { FI_FROM = "contextValuesInit", FI_NTH = "0" }

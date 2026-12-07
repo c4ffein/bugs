@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0348df54-de56-4bd5-a269-35c711d2f7f5"
+title    = "mcv fails, and writes no mesh, when its input file cannot be loaded"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# mcv calls the loader of the input format and saves the mesh whatever the
+# loader returned (mcv.c:178,183).  As shipped it is linked with
+# libscotcherrexit and the first error message ends it; the check runs it
+# with libscotcherr, whose SCOTCH_errorPrint() returns.
+
+# A file that is not a mesh: mcv writes an empty mesh and exits with 0.
+[[case]]
+name = "not-a-mesh"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "garbage"]
+
+# src/check/data/small2.msh cut after 8 lines: the loader frees the arrays
+# it allocated, and mcv saves the mesh from them.
+[[case]]
+name = "truncated-mesh"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "short"]

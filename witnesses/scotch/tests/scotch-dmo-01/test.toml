@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "dfc72ee0-978d-460c-ba49-b8778c9f2a72"
+title    = "a folded distributed halo graph has the vertex loads of the original graph when a process sends its vertices to several processes"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_hdgraph_fold_velo.c"]
+internal = true
+mpi      = 3
+
+# hdgraphFold2() of 7.0.16 sent to every receiver the loads of the slice of
+# vertices meant for the last one. Nothing shows when a process sends to one
+# process only. The arguments are the numbers of vertices of the processes.
+
+# The third process sends four vertices to each of the two others: the
+# first one gets the loads of the vertices of the second.
+[[case]]
+name = "three-processes-even"
+cmd  = ["{test}", "8", "8", "8"]
+
+# It sends twenty vertices to the first one and sixteen to the second:
+# sixteen wrong loads, and four that are never received.
+[[case]]
+name = "three-processes-last-heavy"
+cmd  = ["{test}", "4", "8", "36"]
+
+# Two senders for three receivers: one of them receives more loads than
+# it has room for, which MPI refuses (MPI_ERR_TRUNCATE).
+[[case]]
+name = "five-processes-even"
+cmd  = ["{test}", "8", "8", "8", "8", "8"]
+mpi  = 5

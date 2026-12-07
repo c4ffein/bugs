@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "34e1e444-c096-4a77-b7d0-4f849d5a0bfe"
+title    = "all processes return the same error from a large-count MPI wrapper when one of them cannot take part in it"
+tree     = "asan64"
+shows    = "timeout"
+upstream = "needs-shim"
+internal = true
+mpi      = 3
+timeout  = 6
+sources  = ["test_comm_large_count.c"]
+preload  = ["../_common/fishim.c"]
+
+# Valid counts: have always worked.
+[[case]]
+name = "gather-valid"
+cmd  = ["{test}", "gather", "none"]
+
+[[case]]
+name = "scatter-valid"
+cmd  = ["{test}", "scatter", "none"]
+
+[[case]]
+name = "allgather-valid"
+cmd  = ["{test}", "allgather", "none"]
+
+# commGatherv(): the root process finds a count of 2^33 in its receive
+# count array, or cannot allocate its int arrays, and returns: the other
+# processes wait in MPI_Gatherv() for ever.
+[[case]]
+name = "gather-root-count"
+cmd  = ["{test}", "gather", "table"]
+
+[[case]]
+name = "gather-root-alloc"
+cmd  = ["{test}", "gather", "alloc"]
+env  = { FI_RANK = "0", FI_NTH = "0" }
+
+# Process 1 is to send 2^33 items and returns: the root process waits.
+[[case]]
+name = "gather-sender-count"
+cmd  = ["{test}", "gather", "scalar"]
+
+# commScatterv(): the same on the root process.
+[[case]]
+name = "scatter-root-count"
+cmd  = ["{test}", "scatter", "table"]
+
+[[case]]
+name = "scatter-root-alloc"
+cmd  = ["{test}", "scatter", "alloc"]
+env  = { FI_RANK = "0", FI_NTH = "0" }
+
+# Process 1 is to receive 2^33 items: the count is cast to int unchecked.
+[[case]]
+name = "scatter-receiver-count"
+cmd  = ["{test}", "scatter", "scalar"]
+
+# commAllgatherv(): every process has the arrays.
+[[case]]
+name = "allgather-table-count"
+cmd  = ["{test}", "allgather", "table"]
+
+[[case]]
+name = "allgather-alloc"
+cmd  = ["{test}", "allgather", "alloc"]
+env  = { FI_RANK = "1", FI_NTH = "0" }
+
+# Process 1 is to send 2^33 items: the count is cast to int unchecked,
+# nothing is sent and no process gets an error.
+[[case]]
+name = "allgather-sender-count"
+cmd  = ["{test}", "allgather", "scalar"]

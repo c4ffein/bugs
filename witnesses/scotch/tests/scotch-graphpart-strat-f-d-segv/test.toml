@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5f94dd6a-6ae5-4751-9b98-ce7355f79901"
+title    = "SCOTCH_graphPart() returns, with a partition or with an error, when its strategy is a single refinement method"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["test_scotch_graph_part_refine_only.c"]
+
+# The strategy strings "f" and "d" are accepted by SCOTCH_stratGraphMap().
+# graphMapCompute2() then runs the method on a mapping the part array of
+# which no method has allocated: a read through a null pointer, in
+# kgraphCost() (kgraph_cost.c:104) for "f", called by kgraphMapFm(), and in
+# kgraphMapDfLoop() (kgraph_map_df.c:246) for "d".
+# (SCOTCH_graphMap() with the same methods and parameters is
+# scotch-ps2-g12-2: the same missing allocation.)
+
+[[case]]
+name = "fm"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "2", "f"]
+
+[[case]]
+name = "diffusion"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "2", "d"]
+
+# The smallest request of the record: one vertex, one part.
+[[case]]
+name = "fm-one-vertex-one-part"
+cmd  = ["{test}", "{dir}/one.grf", "1", "f"]
+
+[[case]]
+name = "diffusion-one-vertex-one-part"
+cmd  = ["{test}", "{dir}/one.grf", "1", "d"]
+
+# A strategy that computes a partition before it refines it has always worked.
+[[case]]
+name = "bipartition-then-fm"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "2", "r{sep=h}f"]

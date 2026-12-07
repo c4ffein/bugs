@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f4bc9a55-115f-4a44-b59b-0f8977dea1b5"
+title    = "a syntax error within the strategy given as value of a method parameter is reported as an invalid strategy string"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["../_common/test_strat_reject.c"]
+
+# In each string the syntax error is inside a strategy that is itself the
+# value of a parameter ("asc", "low") of an enclosing method. The parser has
+# set aside the method and the parameter it was reading while it reads the
+# nested strategy; the error action of the parameter value then reports with
+# them as they are, null: the program dies instead of getting an error code.
+# On a build with sanitizers the report is at parser_yy.y:485, in yyparse().
+
+# The method of the nested strategy has its parameter list begin with ':'.
+[[case]]
+name = "nested-parameter-list"
+cmd  = ["{test}", "map", "r{sep=m{asc=b{:width=3}}}"]
+
+# The nested strategy ends with the string, within a group and a selection.
+[[case]]
+name = "nested-group-unterminated"
+cmd  = ["{test}", "map", "r{sep=m{asc=(f{move=80}|"]
+
+# The error is in the second strategy parameter, after a first one was read.
+[[case]]
+name = "second-strategy-parameter"
+cmd  = ["{test}", "map", "r{sep=m{asc=b{bnd=f,org=f},low=h{:}}}"]

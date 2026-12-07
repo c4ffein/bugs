@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ef1a4f2d-d0d5-4315-90b1-2c1d036e1c68"
+title    = "the SCOTCH_DEBUG_DGRAPH2 checks of the growth routines accept a valid growth and name their routine in their messages"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+sources  = ["test_scotch_dgraph_grow_ring.c"]
+mpi      = 2
+timeout  = 60
+
+# The checks are compiled under SCOTCH_DEBUG_DGRAPH2 only, which the trees
+# are not built with: check.sh compiles the tree's library_dgraph_grow.c
+# with the macro (it holds dgraphGrow2Coll() and dgraphGrow2Ptop(), made
+# from dgraph_band_grow.c) and starts the processes itself: hence mpi = 0.
+
+# Fixed by 7.0.18.  In 7.0.17 the check of the send buffer of
+# dgraphGrow2Coll() (dgraph_band_grow.c:239) forgot that the growth sends
+# two values per vertex, and refused a sweep that reaches half the ghost
+# vertices of a neighbor: "dgraphGrow2Coll: internal error (1)".
+[[case]]
+name = "coll-send-buffer-bound"
+mpi  = 0
+cmd  = ["sh", "{dir}/check.sh", "bound", "{tree}", "{test}"]
+
+# Left in 7.0.18: one message of the point-to-point routine is written with
+# a whole routine name after the name of the instance
+# (dgraph_band_grow.c:558), and reads "dgraphGrow2dgraphBandPtop: internal
+# error (3)".  It tells of a vertex number received out of range, which no
+# input produces: the messages are read from the preprocessed source.
+[[case]]
+name = "ptop-message-name"
+mpi  = 0
+cmd  = ["sh", "{dir}/check.sh", "name", "{tree}"]

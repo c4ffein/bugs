@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "9e925a3a-fdeb-4fc2-b92a-7a8d72dc38fd"
+title    = "the diffusion method reports the failure of an allocation of one of its threads, and its threads end together after such a failure or an overflow"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+internal = true
+timeout  = 30
+preload  = ["../_common/fishim.c"]
+
+[program]
+alloc    = ["../_common/test_bgraph_bipart_alloc.c"]
+overflow = ["../_common/test_bgraph_bipart_df_overflow.c"]
+
+# band8x8.grf is a band graph as the band method builds them: an 8 x 8 grid
+# and two anchor vertices, one linked to the first row, one to the last.
+# The diffusion method runs on it with four threads.
+
+# Each allocation of the method fails in turn: the group of
+# bgraphBipartDf (), then the private array of each thread in
+# bgraphBipartDfLoop (). When the array of a thread cannot be allocated,
+# all threads leave, and bgraphBipartDf () takes the frontier size, the
+# loads and the gains from thread slots that nobody wrote: no error is
+# returned.
+[[case]]
+name = "thread-allocation-fails"
+cmd  = ["{alloc}", "{dir}/band8x8.grf", "h{pass=1}", "d{pass=40}", "4", "0", "1"]
+
+# With external gains, the thread that failed also skips the reduction of
+# the sums of external gains that the others perform: it is no longer at
+# the same synchronization point as them. A bgraphBipartDf () that only
+# returned an error would leave this case red.
+[[case]]
+name = "thread-allocation-fails-external-gains"
+cmd  = ["{alloc}", "{dir}/band8x8.grf", "h{pass=1}", "d{pass=40}", "4", "2", "1"]
+
+# The same on overflow: with external gains, the thread whose values
+# overflow leaves its loop past the point where the others reduce the
+# anchor contributions. No graph is known that makes the values overflow:
+# the script compiles the bgraph_bipart_df.c of the tree with its overflow
+# test made true in thread 0 at the first vertex of the first pass. Thread 0
+# leaves each barrier 100 ms after the others, so that they have all read
+# the abort flag of the setup before it raises it: what happens when they
+# have not is scotch-ps2-g09-5.
+[[case]]
+name = "overflow-external-gains"
+cmd  = ["sh", "{dir}/../_common/bgraph_bipart_df_overflow.sh", "{tree}", "{overflow}", "{dir}/band8x8.grf", "4", "2", "main", "100"]

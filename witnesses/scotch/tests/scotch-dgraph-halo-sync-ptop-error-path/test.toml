@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "379fd4fc-235e-454f-bcb9-7d461098e30c"
+title    = "a halo exchange refused by the debug check of dgraphHaloSync2() leaves no memory allocated"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The leak is in code compiled under SCOTCH_DEBUG_DGRAPH2 only, which the
+# trees are not built with: check.sh compiles the tree's dgraph_halo.c with
+# that macro, links it into the test program, where it takes the place of
+# the library's dgraphHaloSync(), and runs the program on 2 processes with
+# the allocation shim preloaded.  The program makes the MPI_Alltoall() of
+# dgraphHaloCheck() report an error; the shim counts the blocks that the
+# Scotch libraries did not free (LeakSanitizer is of no use under Open MPI,
+# which leaks by itself).
+#
+# The other half of the record (sends posted after a failed MPI_Irecv() in
+# the point-to-point exchange) is not tested: it leaks nothing and blocks
+# nobody.
+[[case]]
+name    = "debug-halo-check-fails"
+cmd     = ["sh", "{dir}/check.sh", "{tree}", "{tree}/src/check/data/m4x4.grf"]
+timeout = 60

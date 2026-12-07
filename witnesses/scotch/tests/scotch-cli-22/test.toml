@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b044bd1e-80f9-43e2-b106-4de95e563fde"
+title    = "the test program of libesmumps fails when ESMUMPSF returns an error status, and reports that status"
+tree     = "asan64"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+# esmumps() returns 1 on error, and so does ESMUMPSF in ncmpa: the program
+# tests ncmpa < 0 (src/esmumps/test_esmumps.c:146).
+[[case]]
+name = "error-status-1"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "error"]
+
+# The status is an INT, printed with "%d" (:147): with 64-bit integers a
+# status that the program does take for an error is reported as another one.
+[[case]]
+name = "status-printed"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "print"]

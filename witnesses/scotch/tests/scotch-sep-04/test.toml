@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ba027568-73ad-4d1b-aef9-dbe9ce06c079"
+title    = "the genetic bipartitioning method accepts a graph of two vertices"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["../_common/test_graph_part_strat.c"]
+
+# With two vertices, the crossover point is drawn in a range of
+# (vertnbr - 2) = 0 values: an integer division by zero in intRandVal (),
+# called from bgraphBipartGaLoop ().
+
+# A path of two vertices, bipartitioned.
+[[case]]
+name = "two-vertices"
+cmd  = ["{test}", "{dir}/p2.grf", "2", "r{sep=a}", "1"]
+
+# The command the record gives, "gpart 4 p2-p2.grf -Mr{sep=a}": two such
+# paths, which recursive bipartitioning hands to the method one by one.
+[[case]]
+name = "two-paths-four-parts"
+cmd  = ["{test}", "{tree}/src/check/data/p2-p2.grf", "4", "r{sep=a}", "1"]
+
+# Three vertices have always worked.
+[[case]]
+name = "three-vertices"
+cmd  = ["{test}", "{dir}/p3.grf", "2", "r{sep=a}", "1"]

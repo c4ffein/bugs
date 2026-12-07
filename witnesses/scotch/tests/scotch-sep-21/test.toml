@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a847ac84-0a28-4264-a2a6-cc99c2868555"
+title    = "hmeshMesh() builds a consistent mesh from a halo mesh that has its nodes numbered first"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+internal = true
+sources  = ["test_hmesh_mesh.c"]
+
+# The vertex end array of the mesh: the copy that had the wrong size until
+# 7.0.16 and that 7.0.17 fixed.
+[[case]]
+name = "vertex-end-array"
+cmd  = ["{test}", "vend"]
+
+# What 7.0.17 and 7.0.18 leave: the halo node becomes an element without
+# nodes, which hmeshMesh() adds to the number of elements but neither to the
+# number of isolated elements nor to the sum of the element loads
+# (hmesh_mesh.c:87,94,133).  meshCheck() refuses the mesh.
+[[case]]
+name = "mesh-check"
+cmd  = ["{test}", "check"]

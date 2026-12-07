@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "bb46f2c8-c416-46bb-b441-e63d56eba72d"
+title    = "gmap and gord free their execution context when they only print their usage or their version"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+leaks    = true
+
+# The programs of the tree, run as they are. Both initialize their
+# execution context before they read their options (gmap.c:192,
+# gord.c:144) and return from main() at "-h" and "-V" without
+# SCOTCH_contextExit(): LeakSanitizer reports the 56 bytes of the context
+# values, allocated from SCOTCH_contextInit(), and the status is 1.
+#
+# dgmap and dgord do the same; they have no case, since under Open MPI
+# LeakSanitizer finds leaks of the MPI library in every run.
+
+# gmap.c:262.
+[[case]]
+name = "gmap-usage"
+cmd  = ["{tree}/bin/gmap", "-h"]
+
+# gmap.c:330.
+[[case]]
+name = "gmap-version"
+cmd  = ["{tree}/bin/gmap", "-V"]
+
+# gord.c:193.
+[[case]]
+name = "gord-usage"
+cmd  = ["{tree}/bin/gord", "-h"]
+
+# gord.c:217.
+[[case]]
+name = "gord-version"
+cmd  = ["{tree}/bin/gord", "-V"]

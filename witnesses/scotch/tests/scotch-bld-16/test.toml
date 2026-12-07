@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d3787ac4-287a-41f1-9512-88e728a9ef7a"
+title    = "test_scotch_graph_map exits with a failure status when a mapping leaves vertices unmapped, uses a terminal number that the architecture does not have, or moves a fixed vertex"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+# The script builds src/check/test_scotch_graph_map.c of the tree, as it
+# is, over mapping routines which return 0 and a mapping that is not valid
+# (faulty_graph_map.c), and runs it as "make check" does. The checkMap()
+# routine of the test program is the only check of the mappings: the
+# program must exit with a failure status.
+
+# The one fault that checkMap() has always seen: part 5 of the complete
+# graph of 5 vertices, "invalid mapping (2)".
+[[case]]
+name = "terminal-of-fixed-size-arch"
+cmd  = ["sh", "{dir}/../_common/check_test_program_fault.sh", "{tree}", "test_scotch_graph_map", "{dir}/faulty_graph_map.c", "terminal-fixed", "{tree}/src/check/data/m4x4.grf"]
+
+# Every vertex left at -1: checkMap() skips the vertices which are not
+# mapped ("if (partval == -1) continue;").
+[[case]]
+name = "all-unmapped"
+cmd  = ["sh", "{dir}/../_common/check_test_program_fault.sh", "{tree}", "test_scotch_graph_map", "{dir}/faulty_graph_map.c", "unmapped", "{tree}/src/check/data/m4x4.grf"]
+
+# Terminal 0 in the variable-sized hypercube, the terminal domains of which
+# are numbered from 1: checkMap() bounds nothing on such an architecture.
+# The program goes on, and fails two mappings later, when the library
+# refuses this mapping as the old mapping of a remapping ("mapBuild3:
+# invalid part array"): an accident of what comes next, not a check.
+[[case]]
+name = "terminal-of-variable-arch"
+cmd  = ["sh", "{dir}/../_common/check_test_program_fault.sh", "{tree}", "test_scotch_graph_map", "{dir}/faulty_graph_map.c", "terminal-variable", "{tree}/src/check/data/m4x4.grf"]
+
+# A fixed vertex moved to another part by the mapping with fixed vertices:
+# checkMap() is not given the parts of the fixed vertices.
+[[case]]
+name = "fixed-vertex-moved"
+cmd  = ["sh", "{dir}/../_common/check_test_program_fault.sh", "{tree}", "test_scotch_graph_map", "{dir}/faulty_graph_map.c", "fixed-moved", "{tree}/src/check/data/m4x4.grf"]

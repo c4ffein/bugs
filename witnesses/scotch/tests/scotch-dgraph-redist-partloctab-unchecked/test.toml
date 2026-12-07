@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "2f8297c1-f3a4-4402-9a45-5854445f1926"
+title    = "SCOTCH_dgraphRedist() rejects a part array that holds a number which is not the rank of a process"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+mpi      = 2
+timeout  = 10
+sources  = ["test_scotch_dgraph_redist_part.c"]
+
+# A valid part array: the first vertex of process 0 goes to process 1.
+[[case]]
+name = "part-of-other-process"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "1"]
+
+# dgraphRedist() counts the vertices of each process in
+# vadjloctab[partloctab[v]], an array of as many cells as processes, without
+# looking at the number (dgraph_redist.c:146).
+[[case]]
+name = "part-1000"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "1000"]
+
+# One before the first process: the count is written in the last cell of the
+# array before, and dgraphRedist2() then uses the number as an index too
+# (dgraph_redist.c:293-295).
+[[case]]
+name = "part-minus-1"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "-1"]
+
+# One past the last process: the counts written belong to the next arrays
+# of the same memory blocks, and it is the exchange of the vertex data that
+# overflows its buffer (MPI_Alltoallv() at dgraph_redist.c:418).
+[[case]]
+name = "part-number-of-processes"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "2"]

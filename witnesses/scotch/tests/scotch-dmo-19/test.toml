@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "10081d12-c50d-4b5a-9912-1146cbbb240e"
+title    = "the distributed multilevel and exactifier methods keep the external gains of the active graph consistent"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_bdgraph_bipart_veex.c"]
+mpi      = 3
+internal = true
+
+# The code is latent: bdgraphInit() never sets external gains, the test
+# program attaches some.  Two of the four defects of the record have their
+# own bug and test: the gains that bdgraphGatherAll() does not gather
+# (scotch-ps2-g22-2) and those that the uncoarsening does not count
+# (scotch-ps2-g22-3).
+
+# bdgraphBipartMlCoarsen() adds the external gains of the two fine
+# vertices of each coarse vertex, and reads them in the local external
+# gain array at the global numbers that the multinode array holds: beyond
+# the end of the array on every process but the first, and at the number
+# of another vertex for a mate on another process.
+[[case]]
+name = "coarsening"
+cmd  = ["{test}", "bipart", "{tree}/src/check/data/m16x16.grf", "mixed", "",
+        "m{asc=x{bal=0},low=q{strat=f},seq=q{strat=f},fold=n,dvert=100000,vert=100}"]
+
+# bdgraphBipartEx() sends twice the external gain of the vertices it
+# moved, adds it in full to the communication load and takes it in full
+# from the external gain.  Gains are attached to an unbalanced bipartition
+# (sequential FM, then five passes of diffusion), which the exactifier
+# then balances.
+# The graph is small on purpose: with more than 31 vertices on a process
+# the exactifier first stops, on this kind of tree, on the undefined shift
+# of its flag arrays, which is another bug.
+[[case]]
+name = "exactifier"
+cmd  = ["{test}", "bipart", "{tree}/src/check/data/m4x4.grf", "mixed", "q{strat=f}d{pass=5}", "x{bal=0}"]

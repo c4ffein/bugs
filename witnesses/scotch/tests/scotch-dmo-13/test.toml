@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "74d6746a-c00b-4144-9744-22d4a9f553cb"
+title    = "SCOTCH_dgraphOrderSaveBlock() frees what it allocates and returns an error when a write fails"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_scotch_dgraph_order_save.c"]
+mpi      = 2
+leaks    = true
+
+# Both halves were fixed in 7.0.18: this is the regression test of the fix.
+
+# 7.0.17 never freed the range array of dorderSaveBlock2().  What Open MPI
+# leaves allocated is suppressed, so that the report is the one of Scotch.
+[[case]]
+name = "nothing-left-allocated"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "block", "{tmp}/m16x16.blk"]
+env  = { LSAN_OPTIONS = "suppressions={dir}/../_common/lsan_openmpi.supp:print_suppressions=0:fast_unwind_on_malloc=0" }
+
+# The ordering is written to /dev/full through a 256-byte buffer: writes fail
+# on the way.  7.0.17 kept the status of the last number of each array only,
+# which fits in the emptied buffer, and returned 0.  Leaks are not looked
+# for here: in 7.0.17 they would hide the return value.
+[[case]]
+name = "write-error-returned"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "block", "full"]
+env  = { ASAN_OPTIONS = "detect_leaks=0" }

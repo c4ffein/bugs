@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "49c3d0ce-5fd3-427b-b0bb-f4df830f9500"
+title    = "test_scotch_arch run without its file argument fails without passing a null file name to fopen"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Builds src/check/test_scotch_arch.c of the tree in {tmp} and runs it with
+# and without argument under fopennull.c, which the script builds and
+# preloads: fopen (NULL, ...) only returns NULL in this C library, so that
+# the program ends with "cannot open file (1)" as if the file were missing.
+[[case]]
+name = "no-argument"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

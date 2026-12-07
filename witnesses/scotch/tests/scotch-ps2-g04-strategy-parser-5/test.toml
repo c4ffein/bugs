@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "48a81846-0aad-4abd-a57b-1e48bb1da9cf"
+title    = "a floating-point constant of a strategy condition keeps its value when the strategy is saved"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_strat_save_reparse.c"]
+
+# The graph has 16 vertices: the condition is true as written, and false
+# once the constant is saved with six decimals, as 16.000000. The two
+# branches order the graph differently.
+
+[[case]]
+name = "seven-decimals"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "/(vert>15.9999999)?s:g;"]

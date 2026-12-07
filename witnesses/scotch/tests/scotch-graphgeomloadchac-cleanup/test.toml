@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "3bd2eaf9-6465-4c85-8165-f96a35351ef4"
+title    = "a Chaco file with more arcs than its header declares is rejected by SCOTCH_graphGeomLoadChac() before anything is written past the edge array"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_graph_load_reject.c"]
+
+# One edge declared, three listed.  The file is rejected ("bad input (5)") in
+# the end, but the bound of the test is one arc too far: the third arc is
+# written past the edge array first.
+#
+# The header must declare an odd number of edges for a 32-bit ASan build to
+# see the write: the library allocates (size | 8) bytes, which leaves room for
+# two more integers after an edge array of an even number of edges.  For the
+# same reason the other half of the record, the edge load read into its array
+# before the test is made, writes in that spare room on this build and is not
+# a case here.
+[[case]]
+name = "more-arcs-than-declared"
+cmd  = ["{test}", "chaco", "{dir}/arcs_over.chac"]

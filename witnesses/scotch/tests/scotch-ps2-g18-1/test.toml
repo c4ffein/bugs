@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "914b0694-f7ab-4a58-9026-2a7746b756ef"
+title    = "SCOTCH_dgraphOrderCompute() copes with an induced subgraph whose edge array could not be shrunk"
+tree     = "plain"
+shows    = "signal"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_order_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 4
+timeout  = 10
+
+# The only block that hdgraphInduceList() allocates by itself is the
+# reallocation which shrinks the edge array of the induced subgraph to its
+# final size (FI_FROM counts the direct allocations of the routine).  Its
+# result is stored without being tested: when it fails on the first
+# process, for the first separated part, the subgraph has no edge array,
+# and hdgraphFold2() reads through the null pointer when it folds the part
+# onto the first two processes.  A reallocation that cannot shrink leaves
+# the original block valid: the ordering can be computed all the same, or
+# fail on every process.
+[[case]]
+name = "induced-edge-array-not-shrunk"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "hdgraphInduceList", FI_NTH = "0", FI_RANK = "0" }

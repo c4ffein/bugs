@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a65dab06-bf0c-4923-ad33-95e7b09fd0a8"
+title    = "gout leaves nothing allocated when the graph has no edge to draw"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+leaks    = true
+
+# gout itself is the test: it draws a graph of one vertex and no edge,
+# and LeakSanitizer says what it did not free. Both writers allocate their
+# index array, find no line to write, and return without freeing it
+# (src/scotch/gout_o.c:366 and :1153).
+
+[[case]]
+name = "inventor"
+cmd  = ["{tree}/bin/gout", "{dir}/one_vertex.grf", "{dir}/one_vertex.xyz", "/dev/null", "{tmp}/one_vertex.iv", "-mn", "-Oi"]
+
+[[case]]
+name = "vtk"
+cmd  = ["{tree}/bin/gout", "{dir}/one_vertex.grf", "{dir}/one_vertex.xyz", "/dev/null", "{tmp}/one_vertex.vtk", "-mn", "-Ov"]

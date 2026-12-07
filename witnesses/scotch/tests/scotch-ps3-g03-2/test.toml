@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "31c6320a-360c-4690-832b-4ef98de9361f"
+title    = "dummysizes reads and writes the files it is given when their names are one character long"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# 858ea2bc turned "is not the name -" from "(name[0] != '-') || (name[1]
+# != '\0')" into "... && ...": any one-character name is now taken for a
+# standard stream. "dummysizes h o" reads the standard input and writes to
+# the standard output; "o" is never created and the command succeeds.
+
+[[case]]
+name = "files-h-and-o"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "feff51f4-3d31-47be-9d7d-592fedee1e8e"
+title    = "every process gets the permutation of a nested dissection ordering of which a leaf is a distributed graph, with dorderPerm() compiled under SCOTCH_DEBUG_DORDER2"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The defect shows in code compiled under SCOTCH_DEBUG_DORDER2 only, which
+# the trees are not built with: check.sh compiles the tree's dorder_perm.c
+# with that macro and links it into ../_common/test_dgraph_order_strat.c,
+# where it takes the place of the library's dorderPerm().
+#
+# The strategy separates the graph once ("q{strat=g}" at level 0), then
+# refuses to ("z"): each part that is folded onto 2 processes or more
+# becomes a leaf of the nested dissection while it is still distributed.
+# The leaf is ordered by the first of these processes; up to 7.0.13 the
+# others kept its column block, of no type, which the debug check of
+# dorderPerm() refuses, on these processes only and before the collective
+# call that the first ones go on to wait in.
+[[case]]
+name    = "leaf-on-2-of-3-processes"
+cmd     = ["sh", "{dir}/check.sh", "{tree}", "{tree}/src/check/data/m16x16.grf", "3",
+           "n{sep=/(levl=0)?q{strat=g}:z;,ole=q{strat=s},ose=s,osq=s}"]
+timeout = 60
+
+[[case]]
+name    = "leaves-on-2-and-2-of-4-processes"
+cmd     = ["sh", "{dir}/check.sh", "{tree}", "{tree}/src/check/data/m16x16.grf", "4",
+           "n{sep=/(levl=0)?q{strat=g}:z;,ole=q{strat=s},ose=s,osq=s}"]
+timeout = 60

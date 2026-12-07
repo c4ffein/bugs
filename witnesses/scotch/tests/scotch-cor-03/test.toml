@@ -1,0 +1,29 @@
+bug      = "c9390adf-3127-423a-bde1-b0d966a1032b"
+title    = "a sub-architecture whose terminal list is not valid is rejected"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+
+[program]
+reject = ["../_common/test_arch_load_reject.c"]
+sub    = ["../_common/test_arch_sub.c"]
+
+# Fixed in 7.0.18.  The other two lists it now detects, a terminal out of
+# range and a terminal given twice, are cases of scotch-ps3-g01-1: 7.0.18
+# rejects them, then frees the terminal array twice.
+[[case]]
+name = "more-terminals-than-vertices"
+cmd  = ["{reject}", "{dir}/sub_toomany.tgt"]
+
+[[case]]
+name = "negative-count"
+cmd  = ["{reject}", "{dir}/sub_neg.tgt"]
+
+# What 7.0.18 leaves: an empty list is taken for a valid one.
+[[case]]
+name = "empty-list-file"
+cmd  = ["{reject}", "{dir}/sub_zero.tgt"]
+
+[[case]]
+name = "empty-list-api"
+cmd  = ["{sub}", "fail"]

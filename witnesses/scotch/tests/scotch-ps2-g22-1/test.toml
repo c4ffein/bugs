@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c3a1f0f7-f838-4bfc-a5db-c058203c9a02"
+title    = "bdgraphGatherAll() fails on every process when one of them cannot allocate the arrays of its centralized graph"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_bdgraph_bipart_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+internal = true
+timeout  = 8
+
+# The "q" method calls bdgraphGatherAll() on every process to get as many
+# centralized copies of the active graph.  The second of three processes
+# cannot allocate one of the arrays of its copy.  In a build without
+# SCOTCH_DEBUG_BDGRAPH1 it frees the copy and returns 1 at once, and the
+# agreement between processes is compiled out: the other two go on and
+# wait for it in the collective communications that follow.
+
+# The frontier array ("bdgraphGatherAll: out of memory (1)").
+[[case]]
+name = "frontier-array"
+cmd  = ["{test}", "0", "{tree}/src/check/data/m16x16.grf", "q{strat=f}"]
+env  = { FI_FROM = "bdgraphGatherAll", FI_NTH = "0", FI_RANK = "1" }
+
+# The part array ("out of memory (2)").
+[[case]]
+name = "part-array"
+cmd  = ["{test}", "0", "{tree}/src/check/data/m16x16.grf", "q{strat=f}"]
+env  = { FI_FROM = "bdgraphGatherAll", FI_NTH = "1", FI_RANK = "1" }
+
+# The count and displacement arrays of the gathering of the frontiers
+# ("out of memory (4)"): the fourth grouped allocation of the call, after
+# the three of dgraphGatherAll2().
+[[case]]
+name = "frontier-count-arrays"
+cmd  = ["{test}", "0", "{tree}/src/check/data/m16x16.grf", "q{strat=f}"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "3", FI_RANK = "1" }

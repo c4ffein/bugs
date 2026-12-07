@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a2ef0b31-06da-407e-9be3-b1a5717f483b"
+title    = "SCOTCH_dgraphCoarsen() gives a consistent coarse graph, or an error on every process, when an array cannot be shrunk"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_alloc_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 2
+
+# Once the coarse graph is built, dgraphCoarsenBuild() shrinks its edge array
+# and its edge load array to their real size, and dgraphCoarsen() the
+# multinode array that it allocated, with memRealloc() calls of which the
+# result is not tested (dgraph_coarsen.c:1269-1272 and 1434-1437).  The second
+# process cannot perform one of them.
+
+# The two shrinks of dgraphCoarsenBuild() are the last two allocations of a
+# coarsening without folding (the routine is static, it cannot be named to
+# the shim: the program counts the allocations of a first call).  One thread
+# per process, so that the count is the same from one call to the next.
+
+# The edge array: the coarse graph has none on the second process, and the
+# job aborts in the communication that builds its ghost edge array.
+[[case]]
+name = "edge-array"
+cmd  = ["{test}", "coarsen", "ring", "0", "8", "-2"]
+env  = { FI_RANK = "1", SCOTCH_PTHREAD_NUMBER = "1" }
+
+# The edge load array: SCOTCH_dgraphCoarsen() returns 0 on both processes,
+# with a coarse graph that has edge loads on one and none on the other.
+[[case]]
+name = "edge-load-array"
+cmd  = ["{test}", "coarsen", "ring", "0", "8", "-1"]
+env  = { FI_RANK = "1", SCOTCH_PTHREAD_NUMBER = "1" }
+
+# The multinode array, when the graph is folded (the only memRealloc() of
+# dgraphCoarsen() itself): it is read from a NULL pointer when the coarse
+# graph is built (dgraph_coarsen.c:908).
+[[case]]
+name = "multinode-array"
+cmd  = ["{test}", "coarsenfold", "ring", "1", "8"]
+env  = { FI_RANK = "1", FI_FROM = "_SCOTCHdgraphCoarsen", FI_NTH = "0" }

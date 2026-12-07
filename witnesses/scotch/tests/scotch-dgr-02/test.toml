@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "98cbc7a5-1428-4e44-ba7f-599e8dbaf8d0"
+title    = "a fold that fails frees the half-built folded graph with the base value of its arrays"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+sources  = ["../_common/test_dgraph_fold_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 1
+internal = true
+
+# The graph is loaded with base value 1 and folded by a single process,
+# which is its own receiver: the error path is the one of any receiver, and
+# no other process is there to wait for the one that fails (the hangs are
+# the tests of scotch-dgr-01 and scotch-ps-dgr-4).  FI_FROM counts the
+# blocks that the fold routine allocates by itself: the edge array for
+# dgraphFold2(); the halo index array, then the edge array, for
+# hdgraphFold2().  When one fails, the folded graph is freed: its arrays
+# are based, and the base value of the structure must already be set.
+
+# Fixed by 7.0.18: dgraphFold2() sets the base value before it allocates.
+[[case]]
+name = "dgraph-base-1"
+cmd  = ["{test}", "dgraph", "0", "1", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "dgraphFold2", FI_NTH = "0", FI_RANK = "0" }
+
+# What 7.0.18 leaves: hdgraphFold2() sets it at the very end, after its two
+# calls to hdgraphExit() on error, before and after the communications.
+[[case]]
+name = "hdgraph-base-1-before-communication"
+cmd  = ["{test}", "hdgraph", "0", "1", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "hdgraphFold2", FI_NTH = "0", FI_RANK = "0" }
+
+[[case]]
+name = "hdgraph-base-1-edge-array"
+cmd  = ["{test}", "hdgraph", "0", "1", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "hdgraphFold2", FI_NTH = "1", FI_RANK = "0" }

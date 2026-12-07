@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c623687b-b909-4075-bc5a-56a2e05f4e6b"
+title    = "the MeTiS v5 partitioning routines yield the value of the objective that the option array asks for, edge cut or communication volume"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_libmetis_part_objtype.c"]
+libs     = ["scotchmetisv5"]
+
+# The wrappers choose the objective from the presence of vsize and never
+# read options[METIS_OPTION_OBJTYPE]: the two combinations where the two
+# disagree. (The two where they agree, the cut without vsize and the volume
+# with it, pass.)
+
+# Every case runs the library on one thread (SCOTCH_PTHREAD_NUMBER): the
+# partition, and the figures of a failure message, are then the same from
+# one run to the next. (Without it the figures moved between runs, never
+# the verdicts.)
+
+[[case]]
+name = "kway-volume-without-vsize"
+cmd  = ["{test}", "kway", "vol", "novsize"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "kway-cut-with-vsize"
+cmd  = ["{test}", "kway", "cut", "vsize"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "recursive-volume-without-vsize"
+cmd  = ["{test}", "recursive", "vol", "novsize"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+[[case]]
+name = "recursive-cut-with-vsize"
+cmd  = ["{test}", "recursive", "cut", "vsize"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }

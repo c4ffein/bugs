@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f7d4255e-b78f-4c8b-a00d-3da1a0d9c78a"
+title    = "a distributed mesh loaded with SCOTCH_dmeshLoad() leaves nothing allocated once freed"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_dmesh_load_free.c"]
+mpi      = 1
+leaks    = true
+
+# Fixed by 7.0.18.  In 7.0.17 dmeshLoadAdm() allocated the element
+# distribution array without recording that the mesh owns it.
+#
+# Open MPI leaves blocks of its own allocated at exit, which LeakSanitizer
+# reports too: the suppression file names the MPI libraries, and only them.
+[[case]]
+name = "load-then-exit"
+cmd  = ["{test}", "{dir}/two_elements.adm"]
+env  = { LSAN_OPTIONS = "suppressions={dir}/../_common/lsan_openmpi.supp:print_suppressions=0:fast_unwind_on_malloc=0" }

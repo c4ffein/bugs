@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "02cd6850-43c6-48fe-8423-bed6105388eb"
+title    = "dgpart runs the mapping strategy given with -m"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# check.sh starts dgpart on 3 processes itself. dgmap is the same source
+# file, src/scotch/dgmap.c, which builds the default strategy over the one
+# it parsed. No case for dgmap: on more than one process it stops before
+# that, on "target architecture file not provided", which is another bug.
+
+[[case]]
+name = "dgpart"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

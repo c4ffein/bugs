@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0311f7f4-ff86-4270-9d29-046a4ad6b23d"
+title    = "k-way FM leaves nothing allocated when one of its allocations fails"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+sources  = ["../_common/test_kgraph_map_fm_alloc.c"]
+preload  = ["../_common/fishim.c"]
+internal = true
+leaks    = true
+
+# Every allocation of kgraphMapFm () fails in turn, on a 16x16 grid in two
+# parts. The failures are all reported; what the routine had allocated
+# before is not freed: the load arrays (kgraph_map_fm.c:1022), and the hash
+# table, the save array and the extended edge array (:1093-1095).
+
+# The two parts are the halves of the grid. Failures of the gain table
+# ("internal error (1)", :1088), of the three arrays ("out of memory (4)",
+# :1096) and of the growth of the hash table during a pass ("out of memory
+# (7)", :1483).
+[[case]]
+name = "halves"
+cmd  = ["{test}", "16", "halves", "200"]
+
+# The parts are stripes: all the vertices are in the frontier and the hash
+# table grows before the first pass ("out of memory (5)", :1107).
+[[case]]
+name = "stripes"
+cmd  = ["{test}", "16", "stripes", "200"]

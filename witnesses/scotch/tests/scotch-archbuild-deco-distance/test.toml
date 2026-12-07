@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d375db39-fd03-451a-849b-c0945ac2dcda"
+title    = "the distance between two terminals of an architecture built by SCOTCH_archBuild0() is the length of the shortest path between their vertices in the target graph"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_arch_build0_dist.c"]
+
+# Without edge loads every edge counts for 1, and the breadth-first search
+# of archDecoArchBuild() gives shortest paths: these have always been right.
+[[case]]
+name = "grid-no-edge-loads"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf"]
+
+# With edge loads, the distance of a vertex is set once and for all when the
+# search first reaches it, by whichever edge comes first.
+# A triangle, one edge of load 10 and two of load 1: its two ends are at
+# distance 2 through the third vertex.
+[[case]]
+name = "triangle-one-heavy-edge"
+cmd  = ["{test}", "{dir}/triangle_w.grf"]
+
+# A ring of four vertices, one edge of load 5 and three of load 1: its two
+# ends are at distance 3, the other way round.
+[[case]]
+name = "ring-one-heavy-edge"
+cmd  = ["{test}", "{dir}/square_w.grf"]

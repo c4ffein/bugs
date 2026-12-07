@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ee2130a8-d801-40fa-837c-d4bd9fdfdfdf"
+title    = "what src/check/test_libparmetis.c holds for version 5 of the MeTiS interface compiles, and its imbalance ratio is a ratio"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The defect is in a test of src/check/, in code that no Makefile target
+# compiles: declarations under "#if (SCOTCH_METIS_VERSION == 5)" which use
+# METIS_NOPTIONS (of metis.h, not included), while "tpwgtab", used whatever
+# the version, is declared for version 3 only. The script compiles the file
+# of the tree for version 5 without linking it.
+[[case]]
+name = "v5-compiles"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "compiles"]
+
+# The same block declares the ubvec of a v5 call as { 0.05 }: a tolerance,
+# where the MeTiS v5 interface wants a ratio such as 1.05.
+[[case]]
+name = "v5-imbalance-ratio"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "ratio"]

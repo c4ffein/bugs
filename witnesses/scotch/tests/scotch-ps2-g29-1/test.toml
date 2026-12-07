@@ -1,0 +1,14 @@
+bug      = "d1c9304a-48e6-453f-89bd-f20438211645"
+title    = "the CMake build of libscotch compiles no file that defines symbols outside of Scotch's name space"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Reads SCOTCH_C_SOURCES in src/libscotch/CMakeLists.txt and LIBSCOTCHDEPS
+# in src/libscotch/Makefile, compiles each C file that only CMake builds
+# with the definitions of src/CMakeLists.txt (-Drestrict=__restrict
+# -DSCOTCH_RENAME) and reads its global symbols with nm: no CMake is
+# needed.
+[[case]]
+name = "libscotch"
+cmd  = ["sh", "{dir}/../_common/check_cmake_source_list.sh", "{tree}", "libscotch", "foreign"]

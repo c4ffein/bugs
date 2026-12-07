@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d964e11d-5c48-41bb-9244-a975e69ee905"
+title    = "SCOTCH_meshGeomLoadScot() gives every node the coordinates that the geometry file has for it, and the geometry its dimension"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_mesh_geom_load_scot.c"]
+
+# A mesh without labels that has its nodes first, in base 0: the numbers of
+# the nodes are their ranks, and the loader has always found them.
+[[case]]
+name = "nodes-first"
+cmd  = ["{test}", "nodes_first", "coordinates", "{dir}/nodes_from_0.xyz"]
+
+# The loader keeps the dimension of the file to itself: the geometry says 0,
+# and SCOTCH_meshGeomSaveScot() then writes a header and no coordinate.
+[[case]]
+name = "nodes-first-dimension"
+cmd  = ["{test}", "nodes_first", "dimension", "{dir}/nodes_from_0.xyz"]
+
+# Without labels and with the elements first, the nodes are numbered from 2,
+# which is how SCOTCH_meshGeomSaveScot() names them: the loader looks for 0
+# to 3 (mesh_io_scot.c:179-181).
+[[case]]
+name = "elements-first"
+cmd  = ["{test}", "elements_first", "coordinates", "{dir}/nodes_from_2.xyz"]
+
+# With labels, the loader reads those of the first four vertices of the
+# mesh, two elements and two nodes, in place of those of the four nodes
+# (mesh_io_scot.c:169).
+[[case]]
+name = "labels"
+cmd  = ["{test}", "labels", "coordinates", "{dir}/nodes_from_200.xyz"]

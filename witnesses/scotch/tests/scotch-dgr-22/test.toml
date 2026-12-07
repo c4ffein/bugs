@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "8dcd96d1-9802-45c3-9b43-8a6f6dbbe19c"
+title    = "SCOTCH_dgraphRedist() refuses a graph whose data do not fit in the int counts of MPI"
+tree     = "asan64"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_dgraph_redist_range.c"]
+mpi      = 2
+
+# dgraph_redist.c: each process holds 3 vertices of degree 2^30, the edge
+# array of which is address space only (never read on this path).  The
+# number of arcs to send is accumulated in an int.
+#
+# The other sites of the record, the message sizes of dgraphFold2() and
+# hdgraphFold2(), are not exercised: they need more than 2^31 edges that
+# exist, in several arrays of 16 GB.
+[[case]]
+name = "redist-edge-count-above-int-max"
+cmd  = ["{test}"]

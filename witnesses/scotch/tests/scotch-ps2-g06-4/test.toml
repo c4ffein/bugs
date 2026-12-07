@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b0cff953-287a-415d-8d49-9ecdfc038312"
+title    = "a context never has the deterministic option set without the fixed random seed option"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_context_option_implication.c"]
+
+# Setting the deterministic option sets the fixed seed option too: in this
+# order, the implication holds.
+[[case]]
+name = "parse-r-d"
+cmd  = ["{test}", "parse:r,d"]
+
+# In the other order it does not: asking for a variable seed afterwards is
+# accepted and leaves a deterministic context with a variable seed, by the
+# option string of the "-C" option of the programs or by the setter itself.
+[[case]]
+name = "parse-d-r"
+cmd  = ["{test}", "parse:d,r"]
+
+[[case]]
+name = "setnum-deterministic-then-variable-seed"
+cmd  = ["{test}", "det=1", "seed=0"]
+
+# The initial values, read from the environment, are not bound by the
+# implication at all. SCOTCH_RANDOM_FIXED_SEED=0 is what a library compiled
+# without -DCOMMON_RANDOM_FIXED_SEED starts from: there, SCOTCH_DETERMINISTIC=1
+# alone gives this state.
+[[case]]
+name = "env-deterministic-variable-seed"
+cmd  = ["{test}"]
+env  = { SCOTCH_DETERMINISTIC = "1", SCOTCH_RANDOM_FIXED_SEED = "0" }

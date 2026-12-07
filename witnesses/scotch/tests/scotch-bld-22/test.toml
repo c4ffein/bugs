@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f5698809-228b-49f7-94b0-8ba39f734c1a"
+title    = "every option that the usage text of a program lists has an entry in its manual page and in its section of the user's manual"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+# check.sh runs "<program> -h" (under mpirun for the parallel programs) and
+# looks for each option of the usage text in the OPTIONS section of the
+# source of the manual page (man/man1/*.1.txt), or in the option list of
+# the section of the user's manual. One case per document.
+
+# gmap(1), for gmap and gpart: no -C, -f, -o, -ro, -rr, -rv, -s.
+[[case]]
+name = "man-gmap"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "man", "gmap", "gmap", "gpart"]
+
+# gord(1): no -C.
+[[case]]
+name = "man-gord"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "man", "gord", "gord"]
+
+# dgmap(1), for dgmap and dgpart: no -C, -s.
+[[case]]
+name = "man-dgmap"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "man", "dgmap", "dgmap", "dgpart"]
+
+# dgord(1): no -b, -C.
+[[case]]
+name = "man-dgord"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "man", "dgord", "dgord"]
+
+# gmtst(1): no -o.
+[[case]]
+name = "man-gmtst"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "man", "gmtst", "gmtst"]
+
+# gmk_hy(1), which is also the page of gmk_m2, gmk_m3 and gmk_ub2: no -y.
+[[case]]
+name = "man-gmk_hy"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "man", "gmk_hy", "gmk_hy", "gmk_m2", "gmk_m3", "gmk_ub2"]
+
+# gout(1) has its -h entry twice, at the head of the list and in its place.
+[[case]]
+name = "man-gout-entry-twice"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "once", "gout"]
+
+# dgscat(1): "\textit{nbr}" in the entry of -i.
+[[case]]
+name = "man-dgscat-latex"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "markup", "dgscat"]
+
+# Scotch user's manual, amk_grf: -2 is in the text, not in the options.
+[[case]]
+name = "manual-amk_grf"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "manual", "doc/src/scotch/s_p.tex", "amk_grf", "amk_grf"]
+
+# Scotch user's manual, gmap and gpart: no -f, -ro, -rr, -rv.
+[[case]]
+name = "manual-gmap"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "manual", "doc/src/scotch/s_p.tex", "gmap", "gmap", "gpart"]
+
+# Scotch user's manual, gmtst: no -o.
+[[case]]
+name = "manual-gmtst"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "manual", "doc/src/scotch/s_p.tex", "gmtst", "gmtst"]
+
+# PT-Scotch user's manual, dgmap and dgpart: no -C, -q.
+[[case]]
+name = "manual-dgmap"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "manual", "doc/src/ptscotch/p_p.tex", "dgmap", "dgmap", "dgpart"]
+
+# PT-Scotch user's manual, dgord: no -b, -C.
+[[case]]
+name = "manual-dgord"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "manual", "doc/src/ptscotch/p_p.tex", "dgord", "dgord"]

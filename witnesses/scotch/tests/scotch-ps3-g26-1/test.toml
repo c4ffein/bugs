@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "6b493f36-7d1b-484c-978f-25034c9aca85"
+title    = "a graph or mesh file with a vertex degree that is negative, or too large for the arc count, is rejected by its loader without an integer overflow"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+
+[program]
+graph = ["../_common/test_graph_load_reject.c"]
+mesh  = ["../_common/test_mesh_load_reject.c"]
+
+# A degree of 2147483647 after one arc. graphLoad() rejects the file, but by
+# the sign of a sum that has already overflowed ("degrval += edgenum", then
+# "degrval < 0", graph_io.c:224-226): undefined behaviour, which a build with
+# 32-bit integers and UBSan sees.
+[[case]]
+name = "graph-degree-overflows"
+cmd  = ["{graph}", "scotch", "{dir}/degree_overflow.grf"]
+
+# A degree of -1 in the middle of the file: the sum stays positive and the
+# file is loaded, as a graph in which that vertex has no neighbor (with a
+# degree of 0 the file is a valid graph).
+[[case]]
+name = "graph-degree-negative"
+cmd  = ["{graph}", "scotch", "{dir}/degree_negative.grf"]
+
+# meshLoad() makes the same sum and does not even test its sign
+# (mesh_io.c:246-247): a node of degree 2147483647 after one arc...
+[[case]]
+name = "mesh-degree-overflows"
+cmd  = ["{mesh}", "{dir}/degree_overflow.msh"]
+
+# ...and a last node of degree -1, which is loaded as a node that belongs to
+# no element (with a degree of 0 the file is a valid mesh).
+[[case]]
+name = "mesh-degree-negative"
+cmd  = ["{mesh}", "{dir}/degree_negative.msh"]

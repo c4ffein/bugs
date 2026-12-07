@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "27bfe51c-868d-4524-931e-5cfb185e91f1"
+title    = "SCOTCH_graphMap() returns, with a mapping or with an error, when its strategy has refinement methods only"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["test_scotch_graph_map_refine_only.c"]
+
+# One case per refinement method that reads the part array of a mapping
+# which no method before it created.
+
+[[case]]
+name = "fm"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "f{bal=0.05}"]
+
+[[case]]
+name = "band"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "b{width=3,bnd=f,org=f}"]
+
+[[case]]
+name = "diffusion"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "d{pass=10}"]

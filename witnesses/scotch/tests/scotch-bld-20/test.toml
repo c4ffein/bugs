@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "496eb59f-75e4-4bee-9702-067ffce0bd80"
+title    = "upstream's Fortran test of METIS_PartMeshDual fails when the routine yields an invalid objective value or partition"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The defect is in a test of src/check/, not in the library: the test calls
+# METIS_PartMeshDual and ends without looking at what it yields. The script
+# builds that test from the tree as its Makefile does, with a module linked
+# in that hands it the result of the library with one value spoiled. One
+# case per result the test must look at.
+
+[[case]]
+name = "objval-negative"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "objval"]
+
+[[case]]
+name = "epart-out-of-range"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "epart"]
+
+[[case]]
+name = "npart-out-of-range"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "npart"]

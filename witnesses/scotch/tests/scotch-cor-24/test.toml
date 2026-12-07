@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "42ff58cb-a1f4-4fa7-b80a-ed90a47c6e49"
+title    = "threads spawned with explicit core numbers are bound to the cores of these ranks among the cores of the process"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_scotch_context_thread_core.c"]
+
+# Fixed by 7.0.18. The program restricts itself to the last two cores of its
+# affinity mask, then spawns four threads on the cores of ranks 0 and 1. In
+# 7.0.17 the core numbers of the table were used as system core numbers, and
+# the threads were bound to cores 0 and 1 of the machine, outside of the
+# cores of the process.
+
+[[case]]
+name = "cores-0-1-1-0"
+cmd  = ["{test}", "0", "1", "1", "0"]
+
+[[case]]
+name = "cores-1-0-0-1"
+cmd  = ["{test}", "1", "0", "0", "1"]

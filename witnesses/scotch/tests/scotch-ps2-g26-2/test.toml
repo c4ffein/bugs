@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ea475664-5745-48b5-9a46-61d44b0bd751"
+title    = "the strategy parser returns an error, and does not exit the process, when its lexical analyzer cannot allocate memory"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_strat_parse_alloc.c"]
+preload  = ["../_common/fishim.c"]
+timeout  = 10
+
+# The allocations made through yyalloc(): the state of the lexer, whose
+# failure yylex_init() reports, then the copy of the strategy string, its
+# buffer descriptor and the buffer stack, on which the code that flex
+# generates calls yy_fatal_error(), that is, exit (2).
+[[case]]
+name = "lexer-allocations"
+cmd  = ["{test}"]
+env  = { FI_FROM = "yyalloc" }

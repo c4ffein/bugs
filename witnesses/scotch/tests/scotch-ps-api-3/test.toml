@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1b34db3d-6b8e-43bf-948e-5a5bd026cc13"
+title    = "SCOTCH_archHcub() rejects a dimension that is not positive or that the integer type cannot hold"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_arch_build_reject.c"]
+
+# Fixed in 7.0.18: more dimensions than SCOTCH_Num has bits, whatever its size.
+[[case]]
+name = "dimension-70"
+cmd  = ["{test}", "keep", "hcub", "70"]
+
+# What 7.0.18 leaves: no lower bound, where archHcubArchLoad() has one.
+[[case]]
+name = "dimension-0"
+cmd  = ["{test}", "keep", "hcub", "0"]
+
+[[case]]
+name = "dimension-negative"
+cmd  = ["{test}", "keep", "hcub", "-1"]
+
+# Dimensions 31 to 62 are valid or not according to the size of
+# SCOTCH_Num: what a 64-bit build makes of them is the test of
+# scotch-cor-19.

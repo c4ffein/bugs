@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "3955f9c5-e477-4a0f-b483-83b58f3f6a2e"
+title    = "a thread spawned with the core number -1 is not bound to a core"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_scotch_context_thread_core.c"]
+
+# The program restricts itself to the last two cores of its affinity mask,
+# then spawns four threads, all with the core number -1 that the manual
+# documents as "not bound". In 7.0.18 every one of them, the calling thread
+# first, is bound to core 0 of the machine, which is not even a core of the
+# process. 7.0.17 left them unbound.
+
+[[case]]
+name = "all-unbound"
+cmd  = ["{test}", "-1", "-1", "-1", "-1"]

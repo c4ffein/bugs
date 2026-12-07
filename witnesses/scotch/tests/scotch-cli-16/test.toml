@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c8f14911-3718-43f3-98f1-4902ce17556c"
+title    = "asked for a mesh without geometry, every writer of gout says so and fails, whatever the base value of the graph"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "no"
+
+# One case per writer of src/scotch/gout_o.c. Each starts by computing
+# "geomptr->coortab - baseval", which with no geometry and a graph
+# numbered from 1 subtracts from a null pointer.
+
+# outDrawTulMesh() then tests that pointer, not the array, against NULL
+# (gout_o.c:921 and :924): the test does not hold, and the coordinates
+# are read through it. Without a sanitizer, gout is killed by a
+# segmentation fault.
+[[case]]
+name = "tulip"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "t"]
+
+# The three others test the array, and refuse to draw: of the defect,
+# only the pointer arithmetic is left (gout_o.c:281, :570, :1068), which
+# a build without sanitizer does not show.
+[[case]]
+name = "inventor"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "i"]
+
+[[case]]
+name = "postscript"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "p"]
+
+[[case]]
+name = "vtk"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "v"]

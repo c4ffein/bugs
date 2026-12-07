@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "14ffc400-fb23-416a-95b4-1d696d6eaf35"
+title    = "the greedy graph growing method compiled with SCOTCH_DEBUG_BGRAPH2 returns an error when the bipartition graph it leaves fails bgraphCheck()"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+sources  = ["test_bgraph_bipart_gg_check.c"]
+internal = true
+
+# With the macro, bgraphBipartGg() ends with a call to bgraphCheck(). In
+# 7.0.16 the error that it set when the check failed was overwritten by the
+# "o = 0" that followed. check.sh compiles bgraph_bipart_gg.c with the macro
+# and loads it before the library of the tree. The test program gives the
+# method a bipartition graph with a wrong sum of external gains, from which
+# the method computes the communication gain of its result: bgraphCheck()
+# then says "invalid communication gains", bgraphBipartGg() "inconsistent
+# graph data", and the method must not return 0. Without the macro it
+# returns 0 in every release (check.sh ... nodebug).
+[[case]]
+name = "debug-bgraph2"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}", "{tree}/src/check/data/m16x16.grf"]

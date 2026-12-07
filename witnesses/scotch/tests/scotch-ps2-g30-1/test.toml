@@ -1,0 +1,17 @@
+bug      = "dcfea823-b3eb-413d-b775-fef03da8fae0"
+title    = "a shared library that is made again after one source file changed is linked from all its objects"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The trees are built with shared libraries (AR = gcc, ARFLAGS = -shared
+# -o). Each case asks make, in one directory of the built tree, what it
+# would run after one source file has changed (make -n -W: nothing is run
+# or written), and reads the command that links the library.
+[[case]]
+name = "libscotch-after-graph.c-changes"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "src/libscotch", "libscotch", "graph.c"]
+
+[[case]]
+name = "libesmumps-after-order.c-changes"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "src/esmumps", "libesmumps", "order.c"]

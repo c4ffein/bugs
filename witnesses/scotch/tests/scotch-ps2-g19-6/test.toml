@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "9c4d0068-1328-4dd2-8e59-c9ba9f021429"
+title    = "SCOTCH_graphInduceList() returns a valid graph, or an error, when its edge array cannot be shrunk"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_scotch_graph_induce_fail.c"]
+preload  = ["allocshim.c"]
+
+# The shim makes the only allocation of graphInduce3() fail: the
+# re-allocation that shrinks the edge array of the induced graph to its
+# final size.  The other sites of the record (hgraph_induce.c,
+# hmesh_induce.c, graph_io_mmkt.c...) are not exercised.
+
+# graph_induce.c:367, graph without edge loads.
+[[case]]
+name = "no-edge-loads"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf"]
+env  = { FI_FUNC = "graphInduce3", FI_NTH = "0" }
+
+# graph_induce.c:362, graph with edge loads.
+[[case]]
+name = "edge-loads"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1_ev.grf"]
+env  = { FI_FUNC = "graphInduce3", FI_NTH = "0" }

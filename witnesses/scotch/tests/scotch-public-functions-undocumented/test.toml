@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b1a40384-0fcb-4f4b-9463-53ff9cdad847"
+title    = "the public functions of scotch.h that the record names each have their section or synopsis in a user's guide"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# One case per function of the record. Each looks the declaration up in
+# src/libscotch/library.h and library_pt.h, then the section or the C
+# synopsis of the function in doc/src/scotch/s_l.tex and
+# doc/src/ptscotch/p_l.tex.
+
+# The two that 7.0.18 documents.
+[[case]]
+name = "SCOTCH_archBuild"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "SCOTCH_archBuild"]
+
+[[case]]
+name = "SCOTCH_graphPartOvlView"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "SCOTCH_graphPartOvlView"]
+
+# The six that it does not.
+[[case]]
+name = "SCOTCH_archVar"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "SCOTCH_archVar"]
+
+[[case]]
+name = "SCOTCH_graphGeomLoadMmkt"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "SCOTCH_graphGeomLoadMmkt"]
+
+[[case]]
+name = "SCOTCH_graphGeomSaveMmkt"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "SCOTCH_graphGeomSaveMmkt"]
+
+[[case]]
+name = "SCOTCH_graphOrderList"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "SCOTCH_graphOrderList"]
+
+[[case]]
+name = "SCOTCH_randomLoad"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "SCOTCH_randomLoad"]
+
+[[case]]
+name = "SCOTCH_randomSave"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "SCOTCH_randomSave"]

@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "52c1f911-b530-4b7c-9a3f-8ab1b544e4d0"
+title    = "the saved ordering of a mesh with vertex labels names its nodes by their labels"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_mesh_order_save_label.c"]
+
+# The three routines hand the label array of the mesh over to the ordering
+# output routines, which index it by node rank from the base value: in a
+# mesh that has its elements first, these are the labels of the elements
+# (library_mesh_order.c:147,164,181).
+
+[[case]]
+name = "order-save"
+cmd  = ["{test}", "save"]
+
+[[case]]
+name = "order-save-map"
+cmd  = ["{test}", "save_map"]
+
+[[case]]
+name = "order-save-tree"
+cmd  = ["{test}", "save_tree"]

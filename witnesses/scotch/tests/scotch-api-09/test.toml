@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b69926c1-5bc3-4421-a571-4c9a282e3b0f"
+title    = "the Fortran routine scotchfdgraphstat exists under its lower-case names and yields the statistics of SCOTCH_dgraphStat()"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_dgraph_stat_f.c"]
+mpi      = 2
+
+# 7.0.17 exported the lower-case names as scotchfDgraphstat, with a capital
+# D that no Fortran compiler produces: a Fortran program that called the
+# documented routine did not link. The test refers to the names weakly, so
+# that it links with such a library and reports the missing name itself.
+[[case]]
+name = "lower-case-names"
+cmd  = ["{test}"]

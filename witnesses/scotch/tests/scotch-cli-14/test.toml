@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "aab6c7e9-390a-4e0d-b8f8-4e997f9c64f0"
+title    = "gcv and mcv refuse a letter after -o that is no output format, as they do after -i"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# One case per converter: each has its own copy of the option loop. After
+# looking for the letter in the table of output formats, the loop tests
+# the end of the table of input formats, at the index where the search
+# stopped (src/scotch/gcv.c:187, src/scotch/mcv.c:160). That table is the
+# longer one in both programs, so the test never holds: the unknown letter
+# is accepted and the default output format is written.
+
+[[case]]
+name = "gcv"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "gcv"]
+
+[[case]]
+name = "mcv"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "mcv"]

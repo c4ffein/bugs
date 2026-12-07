@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d6bd5507-fd02-4a75-8a88-a596d087d61e"
+title    = "SCOTCH_dgraphOrderCompute() fails on every process when the column block of a separator cannot be allocated"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_order_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+
+# dorderNew() allocates one block per column block and agrees on the result:
+# when a process cannot allocate it, it returns NULL on all of them. The
+# first block that it allocates in an ordering is the root column block, the
+# second one the separator of the first dissection: the shim makes this one
+# fail on the first process. Up to 7.0.17, hdgraphOrderNd2() wrote into the
+# separator block without looking at it (hdgraph_order_nd.c:363), on every
+# process. On a build without sanitizer the same run ends by a segmentation
+# fault.
+[[case]]
+name = "separator-column-block"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "dorderNew", FI_NTH = "1", FI_RANK = "0" }

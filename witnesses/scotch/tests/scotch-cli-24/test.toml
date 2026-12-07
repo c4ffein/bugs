@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "dff003ba-7e47-46cf-b952-06fc2e2b1c35"
+title    = "the architecture and graph generators refuse a dimension the vertices of which no SCOTCH_Num can number"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# One case per generator: each has its own "1 << dimension". The dimension
+# is 31 (63 with a 64-bit SCOTCH_Num). Instead of refusing it, a generator
+# writes a file for -2147483648 vertices and succeeds, or writes without
+# end (check.sh stops it after 2 MB). On a sanitized tree, the same check
+# fails on the report of the shift itself.
+
+[[case]]
+name = "amk_ccc"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "amk_ccc"]
+
+[[case]]
+name = "amk_fft2"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "amk_fft2"]
+
+[[case]]
+name = "amk_hy"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "amk_hy"]
+
+[[case]]
+name = "gmk_hy"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "gmk_hy"]
+
+[[case]]
+name = "gmk_ub2"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "gmk_ub2"]

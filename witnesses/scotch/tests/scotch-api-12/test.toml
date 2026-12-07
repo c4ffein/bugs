@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "8880a5d4-c839-4c4e-b1b1-6b3d5f2173ca"
+title    = "the routines that build or dump a graph act on the graph when given its context-bound handle"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 2                                      # For the last case; the others run one process, without mpirun
+
+[program]
+seq = ["test_scotch_context_mesh_graph.c"]
+par = ["test_scotch_context_dmesh_dgraph_dual.c"]
+
+# The four routines that 7.0.17 and 7.0.18 leave taking the bound handle for
+# the graph (SCOTCH_dgraphGather() has unwrapped both of its handles since
+# 7.0.16).  The builders build the graph over the handle and leave the graph
+# empty; the dump reads the handle as a graph.
+
+[[case]]
+name = "mesh-graph"
+mpi  = 0
+cmd  = ["{seq}", "mesh_graph", "{tree}/src/check/data/small2.msh"]
+
+[[case]]
+name = "mesh-graph-dual"
+mpi  = 0
+cmd  = ["{seq}", "mesh_graph_dual", "{tree}/src/check/data/small2.msh"]
+
+[[case]]
+name = "graph-dump"
+mpi  = 0
+cmd  = ["{seq}", "graph_dump", "{tree}/src/check/data/small2.msh"]
+
+[[case]]
+name = "dmesh-dgraph-dual"
+cmd  = ["{par}"]

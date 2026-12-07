@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5fe1cf33-3ef0-4fea-ad3b-fdb9fa9d1504"
+title    = "the Fortran routine scotchfstratgraphorderbuild builds the strategy that SCOTCH_stratGraphOrderBuild() builds from the same flags and level count"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_strat_graph_order_build_f.c"]
+
+# 7.0.16 passed the level count as the flags and the flags as the level
+# count: SCOTCH_STRATLEVELMAX with 7 levels became flags 0x7 (quality, speed,
+# balance) and 4096 levels, with no level test at all in the strategy.
+[[case]]
+name = "levelmax-7-levels"
+cmd  = ["{test}"]

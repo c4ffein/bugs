@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "771e32d7-f9b8-4dbf-b9e8-3e7a95bb3888"
+title    = "hdgraphGather() frees only what it allocated when an allocation of the root process fails"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+sources  = ["test_hdgraph_gather_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+internal = true
+
+# The root process allocates three blocks for the centralized graph, in this
+# order: the vertex arrays, the edge array, the arrays of the gathering.
+# When one of them cannot be allocated, all the processes agree to fail, and
+# the root frees the centralized graph with hgraphExit() (the error block of
+# hdgraph_gather.c) before its edge array pointer and its base value were
+# set: what its caller left in the structure is freed. The callers do not
+# initialize it (a local variable of hdgraphOrderSq(), a field of a local
+# variable of hdgraphOrderNd2()): the test program fills it with a pattern.
+# Through SCOTCH_dgraphOrderCompute() the same failures crash or not
+# depending on what the stack held (strategy "q" on a build without
+# sanitizer: segmentation fault in the free() of hdgraph_gather.c:205,
+# where the halo array pointer is not initialized either).
+
+[[case]]
+name = "root-vertex-arrays"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_NTH = "0", FI_RANK = "0" }
+
+[[case]]
+name = "root-edge-array"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_NTH = "1", FI_RANK = "0" }
+
+[[case]]
+name = "root-gather-arrays"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_NTH = "2", FI_RANK = "0" }

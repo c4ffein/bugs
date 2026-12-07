@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "90bead10-d6a3-4e02-9a5e-4dc8a3026ad1"
+title    = "SCOTCH_dgraphOrderSave() does no arithmetic on the label array pointer of the processes that do not write"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_scotch_dgraph_order_save.c"]
+mpi      = 3
+
+# m4x4_b1_elv.grf: 16 vertices, base 1, labels.  The fix of 7.0.18 for the
+# labels of dorderSave() (scotch-dmo-02) bases the label array on every
+# process, when only the process that writes has allocated one: on the two
+# others the pointer was never set, and UBSan sees a non-zero offset applied
+# to a null pointer where the stack happens to hold zero.  Nothing reads the
+# based pointer there: the saved ordering is the right one.  (On 7.0.17 the
+# same case is red for the reason of scotch-dmo-02: wrong labels.)
+[[case]]
+name = "order-labels-base-1"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1_elv.grf", "order", "{tmp}/m4x4.ord"]

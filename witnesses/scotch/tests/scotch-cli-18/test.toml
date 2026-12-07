@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "6121eb63-a711-481f-b0f0-41d705c93444"
+title    = "gmk_m2 -e -t writes a valid graph file for a torus of any size: the arcs of its header are the arcs of its vertex lines"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The header of an 8-neighbour torus takes 6 arcs off per vertex for each
+# dimension smaller than 3 (src/scotch/gmk_m2.c:198). When both dimensions
+# are, the diagonal arcs are among the arcs taken off for one dimension
+# and among those taken off for the other, and are subtracted twice; the
+# vertex lines, written from a mask of neighbours, are right. The file
+# does not load ("graphLoad: invalid number of edges" for a negative
+# count, "invalid arc count (1)" for the 2 x 2 torus).
+
+[[case]]
+name = "torus-1x1"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "1", "1"]
+
+[[case]]
+name = "torus-1x2"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "1", "2"]
+
+[[case]]
+name = "torus-2x1"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "2", "1"]
+
+[[case]]
+name = "torus-2x2"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "2", "2"]
+
+# One dimension smaller than 3, or none: these have always been right.
+[[case]]
+name = "torus-2x3"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "2", "3"]
+
+[[case]]
+name = "torus-1x4"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "1", "4"]
+
+[[case]]
+name = "torus-3x3"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "3", "3"]

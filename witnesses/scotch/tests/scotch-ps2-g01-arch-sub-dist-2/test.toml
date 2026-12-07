@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "fd87ba48-320b-43e8-92eb-7876f543e949"
+title    = "the builder of the \"dist\" architecture, archDistArchBuild, is called from somewhere, or is no longer there"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Dead code cannot be run: the script reads the sources of the tree.
+[[case]]
+name = "builder-has-a-caller"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

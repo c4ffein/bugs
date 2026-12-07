@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c6df31da-94e7-4ad4-93fd-85ee8f98c66d"
+title    = "the shared libscotch names the libraries that provide the symbols it uses, so that it can be loaded alone"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The Makefiles link a shared library with "$(AR) $(ARFLAGS)", that is
+# "gcc -shared -o", and its objects only: LDFLAGS (-lz -lm -lrt -pthread)
+# goes to the executables. The script lists, with ldd -r, the symbols of
+# lib/libscotch.so that the libraries it names do not provide.
+[[case]]
+name = "libscotch-so"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

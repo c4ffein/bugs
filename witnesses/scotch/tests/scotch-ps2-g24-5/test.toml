@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "164cb412-a37a-4e9a-ba5f-a657d4738a29"
+title    = "SCOTCH_dgraphMap() returns on every process, and fails on all of them, when one of them cannot map its part of the graph"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_map_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+timeout  = 10
+
+# Parallel recursive bipartitioning (kdgraph_map_rb_part.c) ends on each
+# process by work that the process does alone: the sequential mapping of the
+# subgraph that was centralized on it, or the recording of the vertices of a
+# part whose domain is one vertex of the target. When this fails, the
+# process returns an error and the others, which do not know, go on to
+# dmapTerm() (library_dgraph_map.c), where they wait for it forever.
+
+# The mapping graph of the centralized subgraph cannot be allocated, on a
+# process of the first part ("kdgraphMapRbPartSequ: cannot initialize
+# centralized graph").
+[[case]]
+name = "sequential-mapping-first-part"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "5", "status"]
+env  = { FI_FROM = "kgraphInit", FI_NTH = "0", FI_RANK = "0" }
+
+# The same on the process that got the second part for itself.
+[[case]]
+name = "sequential-mapping-second-part"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "5", "status"]
+env  = { FI_FROM = "kgraphInit", FI_NTH = "0", FI_RANK = "2" }
+
+# The mapping fragment of a part that is not bipartitioned further cannot
+# be allocated ("kdgraphMapRbAdd2: out of memory (1)").
+[[case]]
+name = "terminal-part-fragment"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "5", "status"]
+env  = { FI_FROM = "kdgraphMapRbAdd2", FI_NTH = "0", FI_RANK = "0" }

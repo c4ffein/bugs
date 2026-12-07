@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c1100a72-43c3-4bb5-adb7-c7249d33d1b5"
+title    = "k-way FM reads the domains of the mapping that its rebalancing fallback computed, even when the fallback had to grow the domain array"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_kgraph_map_fm_var.c"]
+internal = true
+
+# kgraphMapFm (kgraph_map_fm.c:1006) keeps the address of the domain array it
+# had on entry. Its fallback (:1048, recursive bipartitioning) reallocates
+# the array when a variable-sized target gets more than 1024 domains
+# (kgraph_map_rb_part.c:119, mapResize); the distances of :1424, :1664,
+# :1783 and :1822 are then computed from the freed array.
+
+# 30x30 = 900 vertices: the domain array does not grow.
+[[case]]
+name = "array-not-grown"
+cmd  = ["{test}", "30", "0"]
+
+# 40x40 = 1600 vertices, no move allowed: only the final computation of the
+# frontier and of the communication load reads the domains (:1783).
+[[case]]
+name = "array-grown"
+cmd  = ["{test}", "40", "0"]

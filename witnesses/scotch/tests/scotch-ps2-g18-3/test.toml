@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "9fda560c-aed2-4667-90f2-7507b81eaa3a"
+title    = "SCOTCH_dgraphOrderCompute() returns the same value on every process when the ordering of one folded half fails"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_order_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 4
+timeout  = 10
+
+# Four processes: after the first dissection, each separated part is folded
+# onto two of them, which go on by themselves.  In the first half, the next
+# dissection gathers each part on one process, to order it sequentially;
+# the edge array of the centralized graph of the first process is the only
+# block that hdgraphGather() allocates by itself (FI_FROM counts the direct
+# allocations of the routine).  When it fails, hdgraphGather() makes the two
+# processes of the half agree on the error and they return 1; nothing tells
+# the two processes of the other half, which return 0.
+[[case]]
+name = "gather-in-first-half"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "hdgraphGather", FI_NTH = "0", FI_RANK = "0" }

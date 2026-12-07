@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4d726ba7-d629-4606-9c5a-a94e8408037d"
+title    = "the halo minimum degree method orders a graph whose isolated vertices have a load above one"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+
+[program]
+test = ["test_graph_order_isolated.c"]
+mesh = ["../_common/test_scotch_mesh_order_built.c"]
+
+# Three isolated vertices of load 1: has always worked.
+[[case]]
+name = "hd-isolated-load-1"
+cmd  = ["{test}", "{dir}/iso_w1.grf", "d"]
+
+# The same graph with loads of 2: hallOrderHdR2Halmd() counts each
+# vertex once where the total it waits for is weighted, runs out of
+# pivots and fails with "internal error (2)".
+[[case]]
+name = "hd-isolated-load-2"
+cmd  = ["{test}", "{dir}/iso_w2.grf", "d"]
+
+# One isolated vertex of load 2 beside an edge.
+[[case]]
+name = "hd-isolated-beside-edge"
+cmd  = ["{test}", "{dir}/iso_w2_edge.grf", "d"]
+
+# Four isolated vertices of loads 2, 3, 1, 5 beside a path.
+[[case]]
+name = "hd-isolated-beside-path"
+cmd  = ["{test}", "{dir}/isolated_v.grf", "d"]
+
+# The halo minimum fill method counts the loads: has always worked.
+[[case]]
+name = "hf-isolated-load-2"
+cmd  = ["{test}", "{dir}/iso_w2.grf", "f"]
+
+# The default mesh ordering strategy on 30 triangles without a common
+# node: the three nodes of each triangle are compressed into one of load 3,
+# without neighbor, and the leaf is ordered by the same routine.
+[[case]]
+name = "mesh-default-strategy"
+cmd  = ["{mesh}", "tria", "30", "1", "none", "order"]

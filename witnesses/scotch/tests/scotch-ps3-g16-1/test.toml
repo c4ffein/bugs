@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "539b267a-b4ef-449d-a05c-fe32c62f91b3"
+title    = "the distributed mapping view prints the CommDelta of the centralized view for a graph without edge loads"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 2
+sources  = ["../_common/test_scotch_dgraph_map_view.c"]
+
+# A 4x4 grid without edge loads, mapped onto four parts: the expansion is
+# the dilation and their ratio is 1, which is what 7.0.17 printed. Since the
+# formula was rewritten in 7.0.18 with the number of arcs where the sums
+# count edges, SCOTCH_dgraphMapView(), hence dgmap -v, prints 2. The same
+# line for a graph with edge loads, which was already wrong in 7.0.17, is
+# the test of scotch-api-18; one correction closes both.
+[[case]]
+name = "grid-without-edge-loads"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1.grf", "4", "CommDelta="]

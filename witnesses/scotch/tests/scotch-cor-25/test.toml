@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b335ed32-7d01-4081-878b-d537ffe2ecad"
+title    = "the line of a strategy string error counts the line breaks of the white space before it, wherever they are in it"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_strat_error_location.c"]
+
+# The parameter name "x" is not valid. To count the lines of a run of white
+# space, 7.0.16 looked at its first character once per character of the run
+# instead of looking at each character. Only the line is checked here: the
+# column of an error after a line break is the test of
+# scotch-ps2-g04-strategy-parser-2.
+
+# A run that starts with a blank: its line break was not seen, and the
+# error was reported at line 1.
+[[case]]
+name = "space-before-line-break"
+cmd  = ["{test}", "r{ \nsep=m{asc=b{x}}}", "2"]
+
+# A run that starts with a line break: each of its characters was a line
+# break. (Line 5 and not 3 in 7.0.16, which also counted white space twice:
+# scotch-cor-12.)
+[[case]]
+name = "space-after-line-break"
+cmd  = ["{test}", "r{\n sep=m{asc=b{x}}}", "2"]
+
+# The recorded input: line 9 in 7.0.16, for the same two reasons.
+[[case]]
+name = "three-line-breaks"
+cmd  = ["{test}", "r{\n\n sep=m{asc=\nb{x}}}", "4"]

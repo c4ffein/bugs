@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "26eb6224-fb9b-4fa4-a92f-23ce1d7b75c1"
+title    = "SCOTCH_stratSave() returns when the strategy has been initialized and not set"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["test_strat_save_init.c"]
+
+# A strategy that is not set holds a null pointer, which the computation
+# routines replace by their default strategy and which SCOTCH_stratSave()
+# gives to stratSave() as it is (library_parser.c:135): the type of the
+# strategy node is read through it (parser.c:195). No sanitizer is needed
+# to see a read at address 0. A strategy that SCOTCH_stratFree() has freed
+# is in the same state.
+
+[[case]]
+name = "initialized-not-set"
+cmd  = ["{test}"]

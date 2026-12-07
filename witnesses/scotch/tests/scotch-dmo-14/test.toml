@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "d899dc55-be3e-4eff-84b4-bd28de3f0342"
+title    = "SCOTCH_dgraphOrderCblkDist() returns a negative value, not a number of column blocks, when its communication fails"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 3
+sources  = ["test_scotch_dgraph_order_cblk_dist_fail.c"]
+
+# A grid of 16 by 16 vertices ordered on 3 processes. The program wraps
+# MPI_Allreduce() (MPI profiling interface) and makes the one of
+# SCOTCH_dgraphOrderCblkDist() report an error.
+[[case]]
+name = "allreduce-fails"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf"]

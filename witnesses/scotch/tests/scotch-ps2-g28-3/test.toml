@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "9fb971ae-cc92-41c3-8e45-f1ea6eaec5c1"
+title    = "the Scotch user's manual names the decomposition type that amk_grf writes, and lists the -V option of gmap once"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# check.sh looks at doc/src/scotch/s_p.tex.
+
+# The section of amk_grf says that -2 gives a "deco~2" decomposition
+# "rather than a deco~0 one" (line 306) and that -b selects the strategy
+# "to build the deco~0 decomposition" (line 335): amk_grf writes "deco 1"
+# by default.
+[[case]]
+name = "amk_grf-deco-type"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "deco"]
+
+# The option list of gmap and gpart has "\iteme[\texttt{-V}]" at line 589,
+# in its place, and again at line 605, after -v.
+[[case]]
+name = "gmap-option-once"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "once", "gmap"]

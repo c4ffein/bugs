@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "654bbb1f-9ec0-48aa-bd28-e6ce5284fde3"
+title    = "the error messages of hmeshMesh() name hmeshMesh"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The two "out of memory" messages of hmeshMesh() start with "hmeshHgraph:",
+# the name of the routine of hmesh_hgraph.c, which has messages with the
+# same numbers. check.sh reads the source file of the tree.
+[[case]]
+name = "messages-name-the-routine"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

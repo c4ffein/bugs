@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1fd973a4-4248-4582-974f-8549d37de8e4"
+title    = "a distributed ordering of a graph with labels and a non-zero base is saved without writing past the gathered label array"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_scotch_dgraph_order_save.c"]
+mpi      = 3
+
+# path14_b1_lbl.grf: a path of 14 vertices, base 1, labels 101 to 114.  The
+# writers gather the labels on the process that writes, at the displacements
+# of the processes in the global numbering, which start at the base value:
+# the array they gather into has to be based too, or the last label is
+# written past its end.  14 vertices, because memAlloc() rounds sizes up
+# (size | 8): with 12 or 16 vertices of 32 bits the label that overflows
+# falls into the padding and nothing shows.
+
+# Fixed in 7.0.18 for SCOTCH_dgraphOrderSave(): 7.0.17 wrote one label past
+# the end of the array, and saved every vertex under the label of the vertex
+# before it.  On one process: on several, 7.0.18 bases a null pointer on the
+# processes that do not write, which is scotch-ps3-g23-1 and its test.
+[[case]]
+name = "order-one-process"
+mpi  = 1
+cmd  = ["{test}", "{dir}/path14_b1_lbl.grf", "order", "{tmp}/path14.ord"]
+
+# What 7.0.18 leaves: dorderSaveTree2(), the routine shared by the three
+# other writers, still gathers into an array that is not based, and hands it
+# over as a based one.  The labels come out right (they are read where they
+# were written), one element past the end of the array.
+[[case]]
+name = "tree"
+cmd  = ["{test}", "{dir}/path14_b1_lbl.grf", "tree", "{tmp}/path14.tree"]

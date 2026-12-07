@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "bfddb4f9-1725-41a2-aa6e-54152d8c5019"
+title    = "a distributed mapping that SCOTCH_dgraphMapCompute() says it computed can be saved, and maps every vertex"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["test_scotch_dgraph_map_save.c"]
+mpi      = 3
+
+# A strategy whose parallel bipartitioning is only a sequential refinement
+# ("q{strat=f}"), with nothing to compute the bipartition that is refined:
+# SCOTCH_dgraphMapCompute() returns 0 and leaves mapping fragments with no
+# part array, which SCOTCH_dgraphMapSave() then reads.
+[[case]]
+name = "refinement-only-bipartitioning"
+cmd  = ["{test}", "{tree}/src/check/data/bump.grf", "9", "r{sep=q{strat=f}}", "{tmp}/bump.map"]

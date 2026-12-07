@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "eaaabe45-31f6-4212-9771-08a6c5258076"
+title    = "a MeTiS v5 partitioning routine that fails sets the objective value to -1, for the communication volume as for the edge cut"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_libmetis_part_error.c"]
+libs     = ["scotchmetisv5"]
+
+# The edge cut path already does it (metis_graph_part.c:351): the reference.
+[[case]]
+name = "kway-cut"
+cmd  = ["{test}", "kway", "cut"]
+
+# The communication volume path, _SCOTCH_METIS_PartGraph_Volume(): its
+# error return after the partitioning failed (metis_graph_part.c:431).
+[[case]]
+name = "kway-volume"
+cmd  = ["{test}", "kway", "vol"]
+
+[[case]]
+name = "recursive-volume"
+cmd  = ["{test}", "recursive", "vol"]

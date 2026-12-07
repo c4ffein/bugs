@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "79d2e1ad-5f92-44fd-86d3-a0d1e9978f25"
+title    = "an ordering file whose lines are not sorted by vertex is loaded, unless the manual no longer says that its lines can come in any order"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+sources  = ["../_common/test_graph_order_load.c"]
+
+# shuffled.ord is the valid ordering of sorted.ord with its first two lines
+# exchanged. The script is green on either fix: orderLoad() taking the
+# vertex of each line as the index (order_io.c:112), or the sentence of
+# s_f.tex removed.
+[[case]]
+name = "lines-not-sorted"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}", "{dir}"]

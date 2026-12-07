@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "464514be-57a5-490c-a069-48c0ae9bcfc5"
+title    = "a labeled tree-leaf architecture file whose permutation spans no whole number of subtrees is rejected without reading before the level array"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_arch_load_reject.c"]
+
+# What 7.0.18 leaves. 7.0.17 accepted these files; 7.0.18 looks for the
+# level the permutation size is the size of, and reads the size of level
+# -1 when there is none.
+[[case]]
+name = "permutation-3-on-4-leaves"
+cmd  = ["{test}", "{dir}/ltleaf_perm_3_of_4.tgt"]
+
+[[case]]
+name = "permutation-3-on-4x2-leaves"
+cmd  = ["{test}", "{dir}/ltleaf_perm_3_of_4x2.tgt"]
+
+[[case]]
+name = "permutation-8-on-4-leaves"
+cmd  = ["{test}", "{dir}/ltleaf_perm_8_of_4.tgt"]
+
+# What 7.0.18 fixed, a repeated or out-of-range permutation index being
+# rejected, has no case here: 7.0.18 rejects such a file, then frees the
+# level array twice, so that the case is red there for the reason of
+# scotch-ps3-g02-1, the test of which has it ("ltleaf-index-repeated").

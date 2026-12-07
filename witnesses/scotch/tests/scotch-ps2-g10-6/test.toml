@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "818f209e-98b7-4ec8-87a2-b1cecf04a4c7"
+title    = "a mesh ordering that fails on the compressed mesh frees the column block tree it had started to build"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_scotch_mesh_order_cp_fail.c"]
+leaks    = true
+
+# A chain of 16 elements in which neighbors share two twin nodes: the
+# compression method "c" merges the twins and orders the compressed mesh
+# with "cpr".  There, nested dissection splits the chain (and allocates
+# the column blocks of the split), then fails on a leaf, because "b"
+# refuses a minimum block size of 0.  hmeshOrderCp() then returns without
+# freeing the ordering of the compressed mesh (hmesh_order_cp.c:385-388).
+[[case]]
+name = "nested-dissection-fails-on-leaf"
+cmd  = ["{test}", "c{rat=0.7,cpr=n{sep=h{pass=5},ole=b{cmin=0,strat=s},ose=s},unc=s}"]

@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f4c659aa-cf85-4008-8254-ad5927732c79"
+title    = "SCOTCH_contextOptionSetNum() sets the option of the number it is given, and a fixed random seed set through it is used"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+[program]
+option = ["test_scotch_context_option.c"]
+seed   = ["../_common/test_scotch_context_fixed_seed.c"]
+
+# What upstream fixed before 7.0.17: the setter looked at the value of the
+# option where it meant its number. This case is green on 7.0.17 and 7.0.18;
+# it is a plain C test that fits src/check/.
+[[case]]
+name = "setter-acts-on-option-number"
+cmd  = ["{option}"]
+
+# What is left: the fixed random seed option that the setter stores, by
+# itself or with the deterministic option, is read by nothing. The seed is
+# the time of the launch unless the library was compiled with
+# -DCOMMON_RANDOM_FIXED_SEED, as the trees are: the script compiles the two
+# library files that use this flag without it, loads them over the library,
+# and has the program partition bump.grf at two different times of a clock it
+# controls. The same option given by the environment is the test of
+# scotch-ps2-g06-1.
+[[case]]
+name = "fixed-seed-set-is-used"
+cmd  = ["sh", "{dir}/../_common/check_context_fixed_seed.sh", "{tree}", "{seed}", "{tree}/src/check/data/bump.grf", "seed"]
+
+[[case]]
+name = "deterministic-set-fixes-seed"
+cmd  = ["sh", "{dir}/../_common/check_context_fixed_seed.sh", "{tree}", "{seed}", "{tree}/src/check/data/bump.grf", "deterministic"]

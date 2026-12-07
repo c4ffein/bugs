@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a826ccbe-a00d-4131-8b66-af686c825514"
+title    = "a strategy with a condition, saved and parsed again, is the strategy that was saved"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_strat_save_reparse.c"]
+
+# The graph has 16 vertices. Each condition is true with the parentheses as
+# written and false when they are dropped, or the reverse, and its branches
+# order the graph differently (in its natural order, or by the Gibbs, Poole
+# and Stockmeyer method).
+
+# What 7.0.18 fixed: an operand of lower priority than its operator was
+# written without its parentheses.
+[[case]]
+name = "sum-in-product"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "/(vert>(2+2)*5)?s:g;"]
+
+[[case]]
+name = "sum-in-difference"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "/(vert>20-(2+3))?s:g;"]
+
+[[case]]
+name = "or-in-and"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "/((vert>1|vert>2)&vert>100)?s:g;"]
+
+# What 7.0.18 leaves, and did not do before: a right operand of the same
+# priority as its operator is written without its parentheses, so that
+# 20-(2-3) is saved as 20-2-3.
+[[case]]
+name = "difference-in-difference"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "/(vert>20-(2-3))?s:g;"]
+
+[[case]]
+name = "modulus-in-modulus"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "/(vert%(12%8)>0)?s:g;"]
+
+# The value is the same here, but '+' is taken to be of lower priority than
+# '-': the strategy that is saved as 10+20-3 is saved as (10+20)-3 when
+# parsed again.
+[[case]]
+name = "difference-in-sum"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "/(vert>10+(20-3))?s:g;"]

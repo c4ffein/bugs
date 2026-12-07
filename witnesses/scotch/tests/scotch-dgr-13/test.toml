@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "3c89ef66-0961-4fc7-aaa3-a1dcf7729a96"
+title    = "SCOTCH_dgraphCoarsen() returns an error on every process when one of them cannot allocate memory for the matching or for the coarse graph"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_alloc_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 2
+timeout  = 8
+
+# The second process cannot allocate memory and returns an error before a
+# collective communication that the first process then waits in forever.
+# The last line printed is the message of the allocation that failed.
+#
+# The routines of dgraph_coarsen.c are static: they cannot be named to the
+# shim.  Their allocations are told by their rank among the group
+# allocations of the call (FI_FROM = memAllocGroup: three of
+# dgraphCoarsenInit(), one of dgraphMatchInit(), one of dgraphHaloSync(),
+# then those of dgraphCoarsenBuild()), or among all of them, with a set
+# number of threads.  These ranks are those of 7.0.18.
+
+# The communication arrays of dgraphMatchSyncColl()
+# (dgraph_match_sync_coll.c:121).  A fix that no longer allocates them there
+# makes this case skip.
+[[case]]
+name = "matching-buffers"
+cmd  = ["{test}", "coarsen", "ring", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "dgraphMatchSyncColl", FI_NTH = "0" }
+
+# The thread array of dgraphCoarsenBuild(), "out of memory (1)"
+# (dgraph_coarsen.c:883): its own first allocation, the twelfth of the call
+# with one thread per process.
+[[case]]
+name = "build-thread-array"
+cmd  = ["{test}", "coarsen", "ring", "0", "8"]
+env  = { FI_RANK = "1", FI_NTH = "11", SCOTCH_PTHREAD_NUMBER = "1" }
+
+# The arrays of the coarse graph, "out of memory (2)" (dgraph_coarsen.c:1072):
+# the failure is only told to the other processes in a library compiled with
+# SCOTCH_DEBUG_DGRAPH1.
+[[case]]
+name = "build-coarse-arrays"
+cmd  = ["{test}", "coarsen", "ring", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "memAllocGroup", FI_NTH = "5", SCOTCH_PTHREAD_NUMBER = "1" }
+
+# The hash table of a thread of dgraphCoarsenBuildThr(), "could not compute
+# adjacency (1)" (dgraph_coarsen.c:1251), with two threads per process.
+[[case]]
+name = "build-adjacency"
+cmd  = ["{test}", "coarsen", "ring", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "memAllocGroup", FI_NTH = "7", SCOTCH_PTHREAD_NUMBER = "2" }

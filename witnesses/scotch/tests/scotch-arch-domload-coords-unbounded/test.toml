@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "73c81d22-0659-4b51-932b-cc9bd1e625c9"
+title    = "archDomLoad rejects a domain that lies outside its tree-leaf or mesh architecture"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+internal = true
+sources  = ["test_arch_dom_load.c"]
+
+# archDomLoad() has no public entry point: the test calls it directly.  Each
+# run first saves and reloads every domain of the architecture, which must
+# be accepted, then loads the domain of the second file, which must not.
+
+# archTleafDomLoad(), which also serves "ltleaf".
+[[case]]
+name = "tleaf-index-beyond-level"
+cmd  = ["{test}", "{dir}/tleaf.tgt", "{dir}/tleaf_index_beyond.dom"]
+
+[[case]]
+name = "tleaf-count-beyond-level"
+cmd  = ["{test}", "{dir}/tleaf.tgt", "{dir}/tleaf_count_beyond.dom"]
+
+[[case]]
+name = "tleaf-index-negative"
+cmd  = ["{test}", "{dir}/tleaf.tgt", "{dir}/tleaf_index_negative.dom"]
+
+[[case]]
+name = "ltleaf-index-beyond-level"
+cmd  = ["{test}", "{dir}/ltleaf.tgt", "{dir}/ltleaf_index_beyond.dom"]
+
+# archMeshXDomLoad(), which also serves the 2D and 3D meshes and the tori.
+[[case]]
+name = "mesh2D-upper-beyond-size"
+cmd  = ["{test}", "{dir}/mesh2.tgt", "{dir}/mesh2_upper_beyond.dom"]
+
+[[case]]
+name = "meshXD-upper-beyond-size"
+cmd  = ["{test}", "{dir}/meshx.tgt", "{dir}/meshx_upper_beyond.dom"]
+
+[[case]]
+name = "torus3D-upper-beyond-size"
+cmd  = ["{test}", "{dir}/torus3.tgt", "{dir}/torus3_upper_beyond.dom"]

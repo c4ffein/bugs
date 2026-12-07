@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "af62eb5c-bb80-4bb2-95f8-2f44bd6baafb"
+title    = "SCOTCH_graphOrderCheck() accepts the ordering that SCOTCH_graphOrderCompute() computes with the strategy \"o\" on a graph of more than two connected components"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_graph_order_block.c"]
+
+# The method "o" orders the connected components of a graph one after the
+# other, under one node of the separator tree that has as many sons as the
+# graph has components. The graphs are disjoint paths.
+
+# Two components, two paths of 4 vertices: has always passed the check.
+[[case]]
+name = "two-components"
+cmd  = ["{test}", "{dir}/paths_2x4.grf", "o"]
+
+# Three paths of 4 vertices.
+[[case]]
+name = "three-components"
+cmd  = ["{test}", "{dir}/paths_3x4.grf", "o"]
+
+# Five paths of 3 vertices.
+[[case]]
+name = "five-components"
+cmd  = ["{test}", "{dir}/paths_5x3.grf", "o"]

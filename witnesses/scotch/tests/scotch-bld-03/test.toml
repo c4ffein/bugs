@@ -1,0 +1,15 @@
+bug      = "6cffa1c5-996a-4294-8faf-8ea08a5bfe08"
+title    = "no file that the scotch_sonar job archives holds the token of the SonarQube server"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# Runs ci/analysis.sh of the tree in a scratch directory with a made-up
+# SONARQUBE_LOGIN (gcovr, cppcheck and rats replaced by programs that do
+# nothing), then looks for that value in the files named by the
+# "artifacts: paths:" of the job in .gitlab-ci.yml. The debugging log of
+# the scanner (sonar-scanner -X > sonar.log), which the job archives too,
+# is not looked at: there is no scanner to run here.
+[[case]]
+name = "properties-file"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "59171690-d9b2-4f3b-9396-590a36185f7b"
+title    = "no test program and no tool passes an Anum to the int-width abs() of the C library"
+tree     = "asan64"
+shows    = "exit"
+upstream = "no"
+
+# The values at these places stay small, so no run shows a wrong result: the
+# check asks the compiler of the 64-bit tree (-Wabsolute-value), one case per
+# file of the record.
+[[case]]
+name = "test_arch_deco"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "check/test_arch_deco.c"]
+
+[[case]]
+name = "test_scotch_arch_build"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "check/test_scotch_arch_build.c"]
+
+# Green in 7.0.18: amk_m2.h defines its own abs() macro, which keeps the
+# type of its argument, before C_domnDist() uses it.  Kept so that it stays so.
+[[case]]
+name = "amk_m2"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "scotch/amk_m2.c"]

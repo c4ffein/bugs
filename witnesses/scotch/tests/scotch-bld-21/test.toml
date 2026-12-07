@@ -1,0 +1,36 @@
+bug      = "80ab95fb-77ed-4b5c-a219-caa1eaf23c49"
+title    = "every macro that a Makefile.inc template defines to configure Scotch is a macro that the sources test"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# MinGW: the code tests COMMON_OS_WINDOWS, and has no waitpid() stub of its own.
+[[case]]
+name = "i686_pc_mingw32"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "Makefile.inc.i686_pc_mingw32"]
+
+# Haiku: the code tests COMMON_FILE_COMPRESS_BZ2.
+[[case]]
+name = "i686_pc_haiku.shlib"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "Makefile.inc.i686_pc_haiku.shlib"]
+
+[[case]]
+name = "x86-64_pc_haiku.shlib"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "Makefile.inc.x86-64_pc_haiku.shlib"]
+
+# The parser no longer has anything under SCOTCH_RENAME_PARSER.
+[[case]]
+name = "i686_pc_linux3"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "Makefile.inc.i686_pc_linux3"]
+
+[[case]]
+name = "i686_pc_linux2.c99"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "Makefile.inc.i686_pc_linux2.c99"]
+
+[[case]]
+name = "i686_pc_freebsd"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "Makefile.inc.i686_pc_freebsd"]
+
+[[case]]
+name = "x86-64_pc_freebsd"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "Makefile.inc.x86-64_pc_freebsd"]

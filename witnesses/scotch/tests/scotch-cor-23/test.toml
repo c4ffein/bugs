@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "085a3057-2e75-402d-9935-9b4c7079a45d"
+title    = "a strategy string that is rejected leaves nothing allocated"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_strat_reject.c"]
+leaks    = true
+
+# Every string is rejected, as it must be. What the parser had built before
+# the error is never freed: the strategies and the test expressions that are
+# on its stack when it gives up (there is no %destructor), and the method it
+# was reading the parameters of.
+
+# The recorded input: a second method of a selection, cut within its
+# parameters. The first method is lost.
+[[case]]
+name = "selection-second-method"
+cmd  = ["{test}", "map", "(m{vert=100}|m{vert=)"]
+
+# A parameter name that the method does not have: the action aborts.
+[[case]]
+name = "unknown-parameter-name"
+cmd  = ["{test}", "map", "m{vert=100}m{zzz=1}"]
+
+# A method name that the nested strategy does not have, two methods deep.
+[[case]]
+name = "unknown-nested-method"
+cmd  = ["{test}", "map", "m{asc=f,low=h,type=z}"]
+
+# A group that is not closed: the strategies read so far are on the stack.
+[[case]]
+name = "group-unterminated"
+cmd  = ["{test}", "map", "(mm"]
+
+# A condition that is not finished: its test expression is on the stack.
+[[case]]
+name = "test-unterminated"
+cmd  = ["{test}", "map", "/(vert>1 & "]
+
+[[case]]
+name = "test-operand-missing"
+cmd  = ["{test}", "map", "/(vert>(1+"]

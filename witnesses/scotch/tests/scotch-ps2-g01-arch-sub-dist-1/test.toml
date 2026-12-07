@@ -1,0 +1,31 @@
+bug      = "d85f5902-1571-470a-8a83-6715615a5769"
+title    = "an architecture restricted to a single vertex can be built, whichever vertex it is"
+tree     = "asan"
+shows    = "exit"
+upstream = "fits"
+
+[program]
+load   = ["../_common/test_arch_load_save.c"]
+build2 = ["test_arch_build2_one.c"]
+
+# Vertex 0 has always worked.
+[[case]]
+name = "sub-vertex-0"
+cmd  = ["{load}", "{dir}/sub_one0.tgt", "1"]
+
+[[case]]
+name = "sub-vertex-3-of-cmplt"
+cmd  = ["{load}", "{dir}/sub_one.tgt", "1"]
+
+[[case]]
+name = "sub-vertex-6-of-hcub"
+cmd  = ["{load}", "{dir}/sub_one_hcub.tgt", "1"]
+
+[[case]]
+name = "build2-vertex-0"
+cmd  = ["{build2}", "{tree}/src/check/data/m4x4.grf", "0"]
+
+# The same defect in the type-2 decomposition builder, where it is a crash.
+[[case]]
+name = "build2-vertex-5"
+cmd  = ["{build2}", "{tree}/src/check/data/m4x4.grf", "5"]

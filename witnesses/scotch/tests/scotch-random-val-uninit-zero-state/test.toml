@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b783e9c1-db2e-4bc5-a6d4-2b52aa0fe27b"
+title    = "SCOTCH_randomVal() yields pseudo-random values when it is the first routine called, and after SCOTCH_randomLoad() of any state file it accepts"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_random_start.c"]
+
+[[case]]
+name = "after-reset"
+cmd  = ["{test}", "reset"]
+
+# The state that SCOTCH_randomSave() writes after SCOTCH_randomReset(), on a
+# library built with a fixed random seed.
+[[case]]
+name = "after-load-of-saved-state"
+cmd  = ["{test}", "load", "{dir}/state_saved.txt"]
+
+# No routine has initialized the global generator: its state is all zero,
+# the one state from which a xorshift generator never moves.
+[[case]]
+name = "first-call"
+cmd  = ["{test}", "first"]
+
+# The same all-zero state, read from a file.
+[[case]]
+name = "after-load-of-zero-state"
+cmd  = ["{test}", "load", "{dir}/state_zero.txt"]

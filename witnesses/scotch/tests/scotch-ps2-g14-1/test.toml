@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0a03d0d0-9073-4dea-b7e0-9a375f95bdaa"
+title    = "a graph file whose header sizes, labels or Fortran field widths are out of range is rejected by its loader without an integer overflow or an absurd allocation"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_graph_load_reject.c"]
+
+# Scotch format: a vertex label of 2147483647 makes the size of the label
+# table, "vlblmax + 1", overflow.
+[[case]]
+name = "scotch-label-gnummax"
+cmd  = ["{test}", "scotch", "{dir}/label_gnummax.grf"]
+
+# Chaco and Matrix Market: negative sizes in the header are given to the
+# allocator as they are, as a request for nearly 2^64 bytes.  ASan refuses
+# such a request; the allocator of the C library fails it, and the file is
+# then rejected as "out of memory": these two cases are green on a build
+# without a sanitizer.
+[[case]]
+name = "chaco-size-negative"
+cmd  = ["{test}", "chaco", "{dir}/size_negative.chac"]
+
+[[case]]
+name = "mmkt-size-negative"
+cmd  = ["{test}", "mmkt", "{dir}/size_negative.mtx"]
+
+# Harwell-Boeing: the numbers of a Fortran format are accumulated without a
+# bound, "(9999999999X,10I3)"...
+[[case]]
+name = "habo-format-count-overflow"
+cmd  = ["{test}", "habo", "{dir}/format_count_overflow.rsa"]
+
+# ...and a field wider than what is left of the file, "(10I999999)", is read
+# past the end of the file, every character adding a digit to the value.
+[[case]]
+name = "habo-field-wider-than-file"
+cmd  = ["{test}", "habo", "{dir}/field_wider_than_file.rsa"]
+
+# Chaco again: a number of vertices that does not fit in a 32-bit SCOTCH_Num,
+# 4294967299, is cut down to 3 and the file is loaded as a triangle.  This is
+# the assignment behind the recorded hang (9999999999 vertices become
+# 1410065407, which the loader then runs through at the end of the file),
+# shown without the wait.
+[[case]]
+name = "chaco-size-beyond-int"
+cmd  = ["{test}", "chaco", "{dir}/size_beyond_int.chac"]

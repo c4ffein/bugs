@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c56f7196-5853-4839-b5b5-154ede772573"
+title    = "the sequential partitioning routines do not cut a load difference or a vertex count to the width of an int"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# With 64-bit SCOTCH_Num, load differences above 2^31 were passed to the
+# abs() of the C library, which keeps their lowest 32 bits: an imbalance of
+# 2^32 counted as none. It takes vertex loads that large to see a wrong
+# partition, on a 64-bit build; the check asks the compiler instead, which
+# reports a call of abs() on a wider type when the file is compiled with
+# 64-bit integers. One case per file.
+
+# The files of the record.
+[[case]]
+name = "bgraph_bipart_gg"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/bgraph_bipart_gg.c"]
+
+[[case]]
+name = "bgraph_bipart_ga"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/bgraph_bipart_ga.c"]
+
+[[case]]
+name = "bgraph_bipart_fm"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/bgraph_bipart_fm.c"]
+
+[[case]]
+name = "bgraph_bipart_st"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/bgraph_bipart_st.c"]
+
+[[case]]
+name = "vgraph_separate_fm"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/vgraph_separate_fm.c"]
+
+[[case]]
+name = "vmesh_separate_fm"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/vmesh_separate_fm.c"]
+
+# Number of vertices of the part to split, kept in an int.
+[[case]]
+name = "wgraph_part_rb"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "int", "libscotch/wgraph_part_rb.c"]
+
+# The other sequential partitioners that 7.0.16 wrote in the same way and
+# that the same change of 7.0.17 corrected.
+[[case]]
+name = "kgraph_map_fm"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/kgraph_map_fm.c"]
+
+[[case]]
+name = "kgraph_map_st"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/kgraph_map_st.c"]
+
+[[case]]
+name = "vgraph_separate_gg"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/vgraph_separate_gg.c"]
+
+[[case]]
+name = "vgraph_separate_st"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/vgraph_separate_st.c"]
+
+[[case]]
+name = "vmesh_separate_gg"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/vmesh_separate_gg.c"]
+
+[[case]]
+name = "vmesh_separate_st"
+cmd  = ["sh", "{dir}/../_common/check_wide_integer_cut.sh", "{tree}", "abs", "libscotch/vmesh_separate_st.c"]

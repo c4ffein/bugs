@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1ab619b1-9cfd-473e-a784-fcd16eb103f5"
+title    = "a mesh of more than 32 elements is ordered by nested dissection when SCOTCH_Num is 64-bit wide"
+tree     = "asan64"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_scotch_mesh_order_built.c"]
+
+# 8 x 8 quadrangles: not dissected by the default strategy, has always worked.
+[[case]]
+name = "grid-8x8"
+cmd  = ["{test}", "quad", "8", "0", "none", "order"]
+
+# 32 x 32 quadrangles (the mesh of "mmk_m2 32 32"): meshInduceSepa() flags
+# the elements of the separator in an array of unsigned int that it sizes
+# and indexes as an array of 64-bit words: shifts by 32 to 63 bits, and
+# elements counted wrong.
+[[case]]
+name = "grid-32x32"
+cmd  = ["{test}", "quad", "32", "0", "none", "order"]
+
+[[case]]
+name = "grid-32x32-base-1"
+cmd  = ["{test}", "quad", "32", "1", "none", "order"]

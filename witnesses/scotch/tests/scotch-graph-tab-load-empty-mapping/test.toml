@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "8d6e3af9-4d31-4a4a-951a-5e4df1c99eef"
+title    = "SCOTCH_graphTabLoad() accepts a mapping file of zero pairs, such as the one SCOTCH_graphTabSave() writes for a graph without vertices"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_scotch_graph_tab_save_load.c"]
+
+# A graph with vertices: its part array has always gone through.
+[[case]]
+name = "sixteen-vertices"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf", "-1"]
+
+# A graph without vertices: SCOTCH_graphTabSave() writes "0", the number of
+# pairs, which SCOTCH_graphTabLoad() takes for a bad input.
+[[case]]
+name = "no-vertex"
+cmd  = ["{test}", "{dir}/empty.grf", "-1"]

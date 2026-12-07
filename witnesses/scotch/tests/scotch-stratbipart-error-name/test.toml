@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "61e8443d-906a-4015-8833-3c106291da35"
+title    = "SCOTCH_stratGraphBipart() reports the error of an invalid strategy string under its own name"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_strat_graph_bipart_error.c"]
+
+# The message is built from the name "SCOTCH_stratBipart", which is the
+# name of no routine: not declared in scotch.h, and not in the table that
+# renames the routines of the interface when the library is built with a
+# name suffix.
+[[case]]
+name = "invalid-method"
+cmd  = ["{test}", "y"]

@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5fd668bd-241e-4a36-9d56-044cdf60231c"
+title    = "the MeTiS compatibility partitioning routines accept target weights that are not multiples of a small fraction, and meet them"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+mpi      = 2                                      # For the last case; the other runs one process, without mpirun
+libs     = ["scotchmetisv5", "ptscotchparmetisv3"]
+timeout  = 10
+
+[program]
+seq = ["../_common/test_libmetis_part_balance.c"]
+par = ["../_common/test_libparmetis_part_balance.c"]
+
+# Six target weights with six decimals, which sum to 1. The conversion of
+# the weights into integers multiplies its scaling factor by the inverse of
+# every fractional part it meets: the factor overflows, all six integers come
+# out as the most negative one, and SCOTCH_archCmpltw() refuses them
+# ("archCmpltwArchBuild2: invalid parameters (2)"). In 7.0.18 that refusal
+# then frees the weight array, which the wrapper frees again: the process
+# aborts. Were that second defect (another record) fixed alone, the case
+# would still be red, by "main: cannot partition graph".
+
+# Every case runs the library on one thread (SCOTCH_PTHREAD_NUMBER): the
+# partition, and the figures of a failure message, are then the same from
+# one run to the next. (Without it the figures moved between runs, never
+# the verdicts.)
+
+# _SCOTCH_METIS_doubleToInt(), for the MeTiS v5 routines.
+[[case]]
+name = "metis-six-weights"
+mpi  = 0
+cmd  = ["{seq}", "kway", "1", "1.05", "0.185404", "0.140488", "0.179652", "0.181197", "0.192603", "0.120656"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }
+
+# _SCOTCH_ParMETIS_floatToInt(), its twin for ParMETIS_V3_PartKway().
+[[case]]
+name = "parmetis-six-weights"
+cmd  = ["{par}", "1", "1.05", "0.185404", "0.140488", "0.179652", "0.181197", "0.192603", "0.120656"]
+env  = { SCOTCH_PTHREAD_NUMBER = "1" }

@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b739e9fe-3a10-4a4e-84ef-64d747b38662"
+title    = "the bal variable of distributed bipartitioning strategies is the imbalance ratio of the current bipartition, on every process"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_bdgraph_bipart_bal.c"]
+mpi      = 3
+internal = true
+
+# Up to 7.0.17 only the exactifier, the diffusion and the band methods
+# recomputed the ratio; each case is a place that 7.0.18 fixed.
+
+# bdgraphBipartSq() set the part loads and left the ratio of the initial
+# state, 1, whatever the bipartition it had just built.
+[[case]]
+name = "after-sq"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "q{strat=f}"]
+
+# bdgraphZero() moved all vertices back to part 0 and left the ratio of
+# the bipartition before it (0 here, set by the exactifier).
+[[case]]
+name = "after-zero"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "q{strat=f}x{bal=0.001}z"]
+
+# The multilevel method copied the ratio of the coarser graph.  With
+# folding with duplication each half of the processes holds its own
+# coarser graph, with its own bipartition, of which one is kept: the
+# processes ended with different ratios for the same finer graph.  The
+# diffusion method sets the ratio of each coarsest graph.
+[[case]]
+name = "after-ml-fold-dup"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "m{asc=/(levl<0)?z;,low=q{strat=f}d,seq=q{strat=f}d,fold=d,dvert=100000,vert=100}"]
+mpi  = 4
+
+# bdgraphGatherAll() set the ratio of the centralized graph only for a
+# distributed graph without part array, through bgraphZero(): the
+# sequential strategy of a "q" method that refines an existing
+# bipartition read an uninitialized value for its own bal variable.
+[[case]]
+name = "gathered"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "q{strat=f}", "gather"]

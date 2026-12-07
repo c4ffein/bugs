@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "02bac739-db7f-4ca2-baa1-83f71f22acf9"
+title    = "vmeshSeparateFm computes its permitted imbalance once: no computation of ncmploaddltmat is overwritten before it is used"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# vmesh_separate_fm.c:333-343 take the larger of deltrat * vnlosum + 1 and an
+# edge-density term; :345 then assigns deltrat * vnlosum + 1 again.  Either
+# removal makes the check pass: which bound is meant is upstream's to say.
+[[case]]
+name = "imbalance-bound-computed-once"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

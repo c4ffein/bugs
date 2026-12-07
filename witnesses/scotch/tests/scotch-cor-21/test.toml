@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "df34282c-13db-467b-a13a-55e7caa4b7f0"
+title    = "a target file whose number of vertices or overall weight does not fit in a SCOTCH_Num is rejected"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_arch_load_too_large.c"]
+
+# What 7.0.18 fixed: 7.0.17 had no size test at all in the mesh and torus
+# loaders. @4 times @4, and @2 times @2 times 4, are exactly the range of
+# SCOTCH_Num and wrap to zero ("mesh2D 65536 65536" when it is 32 bits),
+# which the new test "(size * dimension) < size" catches. The torus types
+# are loaded by the same three routines.
+[[case]]
+name = "mesh2D-size-wraps-to-zero"
+cmd  = ["{test}", "mesh2D", "@4", "@4"]
+
+[[case]]
+name = "mesh3D-size-wraps-to-zero"
+cmd  = ["{test}", "mesh3D", "@2", "@2", "4"]
+
+[[case]]
+name = "meshXD-size-wraps-to-zero"
+cmd  = ["{test}", "meshXD", "2", "@4", "@4"]
+
+# What 7.0.18 leaves. The new test only catches a product that wraps below
+# the size it had: these wrap to a quarter of the range and are accepted
+# ("mesh2D 81920 65536" as a mesh of 1073741824 vertices).
+[[case]]
+name = "mesh2D-size-wraps-higher"
+cmd  = ["{test}", "mesh2D", "@5", "@4"]
+
+[[case]]
+name = "mesh3D-size-wraps-higher"
+cmd  = ["{test}", "mesh3D", "@2", "@2", "5"]
+
+[[case]]
+name = "meshXD-size-wraps-higher"
+cmd  = ["{test}", "meshXD", "2", "@5", "@4"]
+
+# The loads of a weighted complete graph are added without a test
+# (arch_cmpltw.c:259); "cmpltws" goes through the same routine.
+[[case]]
+name = "cmpltw-load-sum"
+cmd  = ["{test}", "cmpltw", "2", "@half", "@half"]

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c66c69f0-918e-4131-a1bd-5c4c00651146"
+title    = "hmeshOrderGp frees its queue when its SCOTCH_DEBUG_ORDER2 check rejects a permutation index"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "no"
+sources  = ["test_hmesh_order_gp_debug.c"]
+internal = true
+leaks    = true
+
+# The script compiles src/libscotch/hmesh_order_gp.c of the tree with
+# -DSCOTCH_DEBUG_ORDER2 and preloads it: the trees are built without.
+# A mesh whose node numbers are those of the ordering: nothing leaks.
+[[case]]
+name = "valid-numbers"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}", "valid"]
+
+# A node number beyond the ordering: "hmeshOrderGp: invalid permutation
+# index", and the return of hmesh_order_gp.c:190.
+[[case]]
+name = "invalid-number"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}", "invalid"]

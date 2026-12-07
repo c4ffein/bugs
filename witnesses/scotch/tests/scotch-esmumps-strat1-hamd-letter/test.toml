@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1a98ec3f-9f88-4394-9aef-1f1ea6fcaf4b"
+title    = "the strategy string that esmumps_strat1() builds is a valid ordering strategy for both types of halo ordering"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_esmumps_strat1.c"]
+libs     = ["esmumps"]
+
+# Halo approximate minimum fill: the method "f" of the ordering strategies.
+[[case]]
+name = "hamf"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "1"]
+
+# Halo approximate minimum degree is the method "d", and the string is
+# written with "ole=h{...}": no ordering method bears that name
+# (library_esmumps_strats.c:104).
+[[case]]
+name = "hamd"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "0"]

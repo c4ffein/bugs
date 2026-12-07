@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4e9782be-d50f-47e5-949f-2996c9914e24"
+title    = "vdgraphCheck and bdgraphCheck free their work arrays when the processes do not agree on the graph"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_dgraph_check_free.c"]
+preload  = ["alloccount.c"]
+mpi      = 2
+internal = true
+
+# The error path of vdgraph_check.c:191, and its twin of bdgraph_check.c:193.
+# LeakSanitizer is of no use under Open MPI: alloccount.c counts the blocks
+# that the Scotch libraries allocate and do not free during the call.
+[[case]]
+name = "vdgraph-check"
+cmd  = ["{test}", "vdgraph", "{tree}/src/check/data/m16x16.grf"]
+
+[[case]]
+name = "bdgraph-check"
+cmd  = ["{test}", "bdgraph", "{tree}/src/check/data/m16x16.grf"]

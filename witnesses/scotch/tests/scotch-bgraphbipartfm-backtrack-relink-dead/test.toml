@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0ef8087f-9c80-4629-9709-d6fc6f84823a"
+title    = "the Fiduccia-Mattheyses bipartitioning method ends on a local optimum: no frontier vertex whose move reduces the cut within the balance is left aside"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_part_fm_local.c"]
+
+# f{bal=0.1} and r{bal=0.2} let the two parts of this 15-vertex graph hold 7
+# and 8 vertices either way; the number of passes is not limited.  The first
+# pass undoes two moves, and the frontier vertex 14 they had touched is not
+# put back in the gain table (bgraph_bipart_fm.c:479-484).
+[[case]]
+name = "undone-moves-keep-frontier"
+cmd  = ["{test}", "r{sep=gf{bal=0.1},bal=0.2}"]

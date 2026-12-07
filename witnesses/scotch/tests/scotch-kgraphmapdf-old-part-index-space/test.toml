@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "93b5b822-5ac6-4da0-a9f3-62549058195f"
+title    = "repartitioning by k-way diffusion does not depend on the order in which the old parts are met in the old partition array"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_repart_df.c"]
+
+# Recursive bipartitioning alone compares domains, not indices: the three
+# results are the same.
+[[case]]
+name = "recursive-bipartitioning-alone"
+cmd  = ["{test}", "r{sep=gf}"]
+
+# kgraphMapDf (kgraph_map_df.c:353, :388, :439) compares the index of the old
+# domain of a vertex, numbered by order of first appearance in the old
+# partition array, with the index of a domain of the current mapping.
+[[case]]
+name = "band-diffusion"
+cmd  = ["{test}", "r{sep=gf}b{bnd=d{pass=40}}"]

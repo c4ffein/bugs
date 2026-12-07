@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "452bdd47-fb47-4544-b8b2-ef7dcbcd3934"
+title    = "upstream's Fortran test of SCOTCH_meshBuild frees what it allocates, so that it passes under LeakSanitizer"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "no"
+leaks    = true
+
+# The defect is in a test of src/check/, not in the library: the program
+# allocates its two arrays and ends without deallocating them, which fails
+# "make check" in a build that looks for leaks. The script builds that test
+# from the tree as its Makefile does and runs it under LeakSanitizer.
+[[case]]
+name = "mesh-build-f-under-lsan"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

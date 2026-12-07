@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c578a16e-ed08-4580-888e-034a350021ce"
+title    = "a type-0 decomposition file whose terminal weights add up to more than SCOTCH_NUMMAX is rejected"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_arch_load_too_large.c"]
+
+# Two terminals, domains 2 and 3, each of weight SCOTCH_NUMMAX / 2 + 1, at
+# distance 5: each weight is valid, their sum is the weight of the root
+# domain and does not fit. archDecoArchBuild2() adds them without a test
+# (arch_deco.c:161; a build with -fsanitize=undefined reports the signed
+# integer overflow there) and the file is accepted with a negative weight
+# for the whole architecture.
+
+[[case]]
+name = "two-terminals-of-half-the-range"
+cmd  = ["{test}", "deco", "0", "2", "3", "0", "@half", "2", "1", "@half", "3", "5"]

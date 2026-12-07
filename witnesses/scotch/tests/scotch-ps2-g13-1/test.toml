@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "34c34fe7-31b5-4395-8b06-838f67e0c240"
+title    = "SCOTCH_graphMap() leaves the part array of the caller as it was when the mapping fails"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_map_fail.c"]
+
+# The mapping fails before any mapping exists: the array is filled with -1.
+[[case]]
+name = "fails-with-no-mapping"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "c"]
+
+# The mapping fails after a recursive bipartitioning computed one: the
+# array receives it, from a call that returns an error.
+[[case]]
+name = "fails-after-a-mapping"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "r{sep=h{pass=10}}c"]

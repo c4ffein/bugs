@@ -1,0 +1,20 @@
+bug      = "1586ff70-7496-49d2-9855-2dc7442a7053"
+title    = "the CMake build generates metisf.h once, although two libraries are built from it"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 900
+
+# The text of src/libscotchmetis/CMakeLists.txt: the targets built from
+# metisf.h, the OUTPUT of a custom command, all wait for one custom target
+# that generates it (the target metisf_h of 7.0.17).
+[[case]]
+name = "metisf.h"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "text", "src/libscotchmetis/CMakeLists.txt", "metisf.h"]
+
+# The build itself: Scotch built with CMake (no PT-Scotch, no tests) in the
+# working directory, metisf.h removed, and the runs of dummysizes on it
+# counted under "make -j4". Needs cmake. Minutes, not seconds.
+[[case]]
+name = "parallel-make"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "make", "metisf.h"]

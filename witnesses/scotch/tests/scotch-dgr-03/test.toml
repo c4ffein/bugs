@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a647b0f2-34cc-4dbe-bba3-292bbede9a20"
+title    = "SCOTCH_dgraphLoad() rejects on every process a centralized graph file with an invalid header property or invalid vertex data"
+tree     = "asan"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_scotch_dgraph_load_reject.c"]
+mpi      = 2
+
+# What upstream fixed in 7.0.18: the header error found by the reading
+# process was not broadcast, and every process went on to print the
+# property into a 4-byte buffer (a stack overflow in 7.0.17).
+[[case]]
+name = "header-property-too-large"
+cmd  = ["{test}", "{dir}/header_property_too_large.grf"]
+
+[[case]]
+name = "header-property-negative"
+cmd  = ["{test}", "{dir}/header_property_negative.grf"]
+
+# What 7.0.18 leaves: the values read for each vertex are stored as they
+# are, where SCOTCH_graphLoad() rejects them.  The file is accepted.
+[[case]]
+name = "arc-end-out-of-range"
+cmd  = ["{test}", "{dir}/arc_end_out_of_range.grf"]
+
+[[case]]
+name = "arc-end-negative"
+cmd  = ["{test}", "{dir}/arc_end_negative.grf"]
+
+[[case]]
+name = "degree-negative"
+cmd  = ["{test}", "{dir}/degree_negative.grf"]
+
+[[case]]
+name = "label-negative"
+cmd  = ["{test}", "{dir}/label_negative.grf"]
+
+[[case]]
+name = "edge-load-zero"
+cmd  = ["{test}", "{dir}/edge_load_zero.grf"]
+
+# The same in the loader of distributed graph files ("%r" is the rank of
+# the process): the second fragment names a vertex that does not exist.
+[[case]]
+name = "dist-arc-end-out-of-range"
+cmd  = ["{test}", "{dir}/dist_arc_end_out_of_range-%r.dgr"]

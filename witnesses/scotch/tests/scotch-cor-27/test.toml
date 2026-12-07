@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a6f3b8ac-fa26-40d9-aae3-ee13f61f0a3d"
+title    = "the matching of an odd complete graph does not leave the same vertex alone at two levels in a row"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_arch_cmplt_sub.c"]
+
+# Fixed by 7.0.18 (cdee46d9): this is the regression test of that fix. In
+# 7.0.17 the matcher stored its pass number back unchanged, the last vertex
+# of every odd level stayed alone, and a complete graph of 5 vertices was
+# split into 4 + 1. The test goes through SCOTCH_archSub(), whose domain
+# tree is the image of the matchings; it also fails if a matching loses a
+# vertex, which is what the other branch of the matcher did before the fix.
+
+[[case]]
+name = "cmplt-2-to-40"
+cmd  = ["{test}"]

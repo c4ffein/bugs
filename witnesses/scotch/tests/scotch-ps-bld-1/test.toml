@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1298edcf-5d71-4e67-ab7f-a78978c4030f"
+title    = "SCOTCH_graphOrderCheck() rejects an ordering whose direct permutation array is not the inverse of its inverse permutation array"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_order_check.c"]
+
+# The ordering as SCOTCH_graphOrderCompute() left it. It has always worked.
+[[case]]
+name = "valid"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "valid"]
+
+# SCOTCH_graphOrderCheck() only passes the inverse permutation to
+# orderCheck() (library_graph_order.c:466): it never reads the direct
+# permutation array given to SCOTCH_graphOrderInit().
+[[case]]
+name = "permtab-two-ranks-swapped"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "swapped"]
+
+[[case]]
+name = "permtab-rank-out-of-range"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "range"]

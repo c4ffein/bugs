@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "cb790f7c-abf5-4079-a453-4d5ec075a8ea"
+title    = "bdgraphBipartSq(), like vdgraphSeparateSq(), keeps the best result of the processes on which the sequential method succeeded"
+tree     = "plain"
+shows    = "exit"
+upstream = "needs-shim"
+sources  = ["test_dgraph_sq_method_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 3
+internal = true
+timeout  = 10
+
+# The two "q" methods are twins: gather the graph on every process, run a
+# sequential strategy on every copy, reduce to the best result with an
+# operator that skips the processes on which the strategy failed.  The
+# sequential method (greedy graph growing in both cases) runs out of
+# memory on the second of three processes.
+
+# Bipartitioning: "bgraphBipartGg: out of memory", the fifth grouped
+# allocation of the call, after the three of dgraphGatherAll2() and the
+# one of bdgraphGatherAll().  Since 7.0.18 every process then gives up
+# with "bdgraphBipartSq: internal error", though two of them hold a valid
+# bipartition.
+[[case]]
+name = "bipartition"
+cmd  = ["{test}", "bipart", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "memAllocGroup", FI_NTH = "4", FI_RANK = "1" }
+
+# Separation: "vgraphSeparateGg: out of memory (1)".  Since 7.0.18 (which
+# removed the same test from vdgraphSeparateSq() as "useless and bogus")
+# the separator of another process is used.
+[[case]]
+name = "separation"
+cmd  = ["{test}", "separate", "{tree}/src/check/data/m16x16.grf"]
+env  = { FI_FROM = "vgraphSeparateGg", FI_NTH = "0", FI_RANK = "1" }

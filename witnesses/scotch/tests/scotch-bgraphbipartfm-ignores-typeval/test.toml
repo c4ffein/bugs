@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c52a88d6-94c2-41d3-ad12-ca267c28cf81"
+title    = "the Fiduccia-Mattheyses bipartitioning method considers all vertices, not only the frontier, when asked to (f{type=a}, and the exactifier x)"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_part_fm_all.c"]
+
+# bgraphBipartEx (bgraph_bipart_ex.c:103) asks bgraphBipartFm for all vertices
+# and exact balance.
+[[case]]
+name = "exactifier"
+cmd  = ["{test}", "r{sep=gx}"]
+
+# The same request from a strategy string (bgraph_bipart_st.c:173-176).
+[[case]]
+name = "fm-type-all"
+cmd  = ["{test}", "r{sep=gf{type=a}}"]

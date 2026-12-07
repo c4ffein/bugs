@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "e1f82d71-2a27-4d72-9207-7229467e7943"
+title    = "the average migration distance of a remapping view is measured between the old and the new processor of each vertex"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_scotch_graph_remap_view.c"]
+
+# What 7.0.18 fixed: both ends of the distance were taken from the old
+# mapping, so that the average was always zero. Base 0 only: with another
+# base value the old part array is read shifted, which is the test of
+# scotch-ps-api-1.
+[[case]]
+name = "path8-across-line"
+cmd  = ["{test}", "0"]

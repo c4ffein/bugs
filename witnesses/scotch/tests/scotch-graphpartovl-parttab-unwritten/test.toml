@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "bc87f120-6413-4860-a4ff-c5bd6a824803"
+title    = "when SCOTCH_graphPartOvl() returns 0, the part array holds a partition, whatever the strategy"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_graph_part_ovl_written.c"]
+
+# A strategy that partitions: recursive bipartitioning.
+[[case]]
+name = "strategy-r"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", "r"]
+
+# The empty strategy does nothing: the routine works in the array of the
+# caller, which nothing ever writes.
+[[case]]
+name = "strategy-empty"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "4", ""]

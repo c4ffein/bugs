@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "3b9eef9d-391c-43a5-acfd-9529f7843307"
+title    = "the return values that the header comment of SCOTCH_graphColor lists are the values the routine returns"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+sources  = ["test_scotch_graph_color_error.c"]
+
+# Reads the comment above SCOTCH_graphColor() in
+# src/libscotch/library_graph_color.c of the tree, runs the test program
+# once as it is and twice with an allocation made to fail by failmalloc.c
+# (built and preloaded by the script), and compares the two sets of values.
+[[case]]
+name = "comment-and-return-values"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "{test}"]

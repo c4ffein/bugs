@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "b04deed0-52fc-4433-8ce7-61dbcf1b65dd"
+title    = "the usage text of gmap and gpart gives the load imbalance tolerance that they use by default, and the message for a wrong letter after -c names -c"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# "gpart -h" says "-b<val> : Load imbalance tolerance (default: 0.05)", and
+# gmap.c:170 sets 0.01: the strategy printed by "-vs" has bal=0.01, and it
+# is not the strategy of "-b0.05".
+[[case]]
+name = "default-imbalance"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "default-imbalance"]
+
+# "gmap … -cZ": "invalid strategy selection option 'Z' after '-C'"
+# (gmap.c:250), and -C is the option of the execution context.
+[[case]]
+name = "strategy-letter-message"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "strategy-letter"]

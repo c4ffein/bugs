@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "5c3d93fa-2665-4b6c-9571-913c129679a0"
+title    = "SCOTCH_randomVal() returns, and returns no value that looks like one of the range, when the range it is given is empty"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["test_scotch_random_val_range.c"]
+
+[[case]]
+name = "range-of-1000"
+cmd  = ["{test}", "1000"]
+
+[[case]]
+name = "range-of-1"
+cmd  = ["{test}", "1"]
+
+# The bound is the divisor of a remainder: an integer division by zero.
+[[case]]
+name = "range-of-0"
+cmd  = ["{test}", "0"]
+
+# The bound is converted to an unsigned integer: -5 makes a range of
+# nearly all the unsigned values, and half of them come back positive.
+[[case]]
+name = "range-of-minus-5"
+cmd  = ["{test}", "-5"]

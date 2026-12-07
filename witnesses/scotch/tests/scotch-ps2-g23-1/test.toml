@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "ed2fc7b8-ea3a-4ef6-b454-bb4cdcdc60ac"
+title    = "SCOTCH_dgraphMapSave() does no arithmetic on the label array pointer of the processes that do not write"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_scotch_dgraph_map_save.c"]
+mpi      = 3
+
+# m4x4_b1_elv.grf: 16 vertices, base 1, labels.  dmapSave() sets the label
+# array pointer to NULL on the processes that do not write, then subtracts
+# the base value from it on every process.  Nothing reads the based pointer
+# there, and the saved mapping is the right one: only UBSan tells.
+#
+# The strategy bipartitions by graph growing ("h") in parallel and in
+# sequence: with the default strategy, the multilevel bipartitioning of a
+# graph of base 1 meets another null pointer of the same kind on its way
+# (bgraph_bipart_ml.c:195), before any mapping is saved.
+[[case]]
+name = "labels-base-1"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1_elv.grf", "2", "{tmp}/m4x4.map", "r{sep=q{strat=h},seq=r{sep=h}}"]

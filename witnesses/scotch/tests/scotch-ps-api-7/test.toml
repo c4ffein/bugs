@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "cdfa4e2a-dbb0-4272-8e0f-a677051a24f1"
+title    = "the distributed mapping view of a graph without edges prints no undefined value"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 2
+sources  = ["test_scotch_dgraph_map_view_edgeless.c"]
+
+# Three vertices, no edge, two parts. SCOTCH_dgraphMapStat() returns at once
+# for such a graph, with a load sum of zero and a largest distance of zero
+# rather than none: the view then divides the dilation by the number of
+# edges and the one cell of the histogram by the load sum, zero by zero.
+[[case]]
+name = "three-vertices-no-edge"
+cmd  = ["{test}"]

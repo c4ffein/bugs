@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "c9beb5a8-0cd9-4b9b-b746-f17ce01ffefd"
+title    = "the default strategy builders return, without a memory error, when given a huge imbalance ratio"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+mpi      = 1
+
+[program]
+seq = ["test_strat_build_ratio.c"]
+par = ["test_strat_dgraph_build_ratio.c"]
+
+# One case per builder: each writes the ratio with sprintf ("%lf") into its
+# own stack buffer of 32 or 64 characters, and 1e300 takes 309. The sequential
+# builders need no MPI: mpi = 0 runs them without mpirun.
+
+[[case]]
+name = "graph-map"
+mpi  = 0
+cmd  = ["{seq}", "map", "1e300"]
+
+[[case]]
+name = "graph-cluster"
+mpi  = 0
+cmd  = ["{seq}", "cluster", "1e300"]
+
+[[case]]
+name = "graph-part-ovl"
+mpi  = 0
+cmd  = ["{seq}", "partovl", "1e300"]
+
+[[case]]
+name = "graph-order"
+mpi  = 0
+cmd  = ["{seq}", "order", "1e300"]
+
+[[case]]
+name = "mesh-order"
+mpi  = 0
+cmd  = ["{seq}", "meshorder", "1e300"]
+
+[[case]]
+name = "dgraph-map"
+cmd  = ["{par}", "map", "1e300"]
+
+[[case]]
+name = "dgraph-cluster"
+cmd  = ["{par}", "cluster", "1e300"]
+
+[[case]]
+name = "dgraph-order"
+cmd  = ["{par}", "order", "1e300"]

@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f79c4f87-382b-4bc4-b4c8-15d20f210336"
+title    = "with the deterministic option set, the ordering of a graph or of a mesh does not depend on the number of threads"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_scotch_context_deterministic.c"]
+timeout  = 60
+
+# Nested dissection splits the context between the two separated parts as
+# soon as it has two threads, and the second half gets a pseudo-random
+# generator of its own, whether the deterministic option is set or not.
+# It does so for graphs (hgraphOrderNd) and for meshes (hmeshOrderNd).
+#
+# Recursive bipartitioning does the same, and a partition into eight parts
+# of bump.grf differs between one thread and four: that is the test of
+# scotch-ps2-g12-3, which has its own fix.
+
+[[case]]
+name = "graph-2-threads"
+cmd  = ["{test}", "graph", "{tree}/src/check/data/bump.grf", "2"]
+
+[[case]]
+name = "graph-4-threads"
+cmd  = ["{test}", "graph", "{tree}/src/check/data/bump.grf", "4"]
+
+[[case]]
+name = "mesh-2-threads"
+cmd  = ["{test}", "mesh", "{tree}/src/check/data/ship001.msh", "2"]
+
+[[case]]
+name = "mesh-4-threads"
+cmd  = ["{test}", "mesh", "{tree}/src/check/data/ship001.msh", "4"]

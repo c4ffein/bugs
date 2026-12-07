@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "97ee5fc5-f0e2-45d8-92ee-80e59b9e9e13"
+title    = "a conditional ordering strategy without an else branch yields an ordering when its condition is false"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 3
+
+[program]
+graph  = ["../_common/test_graph_order_strat.c"]
+mesh   = ["../_common/test_mesh_order_strat.c"]
+dgraph = ["../_common/test_dgraph_order_strat.c"]
+
+# Sequential graph ordering: fixed in 7.0.18.
+[[case]]
+name = "graph"
+mpi  = 0
+cmd  = ["{graph}", "{tree}/src/check/data/m16x16.grf", "/(vert>100000)?s;"]
+
+# What 7.0.18 leaves: the same strategy node in mesh ordering and in
+# parallel graph ordering, where nothing is done for the missing branch.
+[[case]]
+name = "mesh"
+mpi  = 0
+cmd  = ["{mesh}", "{tree}/src/check/data/small2.msh", "/(vnod>100000)?s;"]
+
+# In parallel the ordering is left with no column block at all:
+# SCOTCH_dgraphOrderPerm() takes that for the identity, and
+# SCOTCH_dgraphOrderSave() waits for ever for a fragment that no process
+# holds. The case ends on its timeout.
+[[case]]
+name    = "dgraph"
+cmd     = ["{dgraph}", "{tree}/src/check/data/m16x16.grf", "{tmp}/m16x16.ord", "/(vert>100000)?s;"]
+timeout = 10

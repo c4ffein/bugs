@@ -1,0 +1,25 @@
+bug      = "653ae1c2-9a64-432f-a8d6-8be5d3129eb8"
+title    = "a sub-architecture with a terminal out of range or given twice is rejected without a memory error"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+
+[program]
+reject = ["../_common/test_arch_load_reject.c"]
+sub    = ["../_common/test_arch_sub.c"]
+
+[[case]]
+name = "out-of-range-file"
+cmd  = ["{reject}", "{dir}/sub_range.tgt"]
+
+[[case]]
+name = "repeated-file"
+cmd  = ["{reject}", "{dir}/sub_dup.tgt"]
+
+[[case]]
+name = "out-of-range-api"
+cmd  = ["{sub}", "fail", "0", "99"]
+
+[[case]]
+name = "repeated-api"
+cmd  = ["{sub}", "fail", "0", "0"]

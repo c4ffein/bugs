@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "2b04433c-c3e3-4292-9139-7f8ad3ea1cba"
+title    = "a mesh loaded from a file with vertex labels can be freed"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "fits"
+
+[program]
+check  = ["../_common/test_mesh_load_check.c"]
+reject = ["../_common/test_mesh_load_reject.c"]
+
+# SCOTCH_meshLoad() allocates the label array within the group of the vertex
+# arrays and says so with MESHVERTGROUP, which has the value of MESHFREEOTHR:
+# meshFree() then frees the label array, a pointer inside the group
+# (mesh.c:132).  A build without sanitizer shows it as well, as long as the
+# C library notices ("munmap_chunk(): invalid pointer" with this file).
+
+# small2.msh with labels 10 to 15 for its elements and 20 to 26 for its
+# nodes: loaded, checked, then freed by SCOTCH_meshExit().
+[[case]]
+name = "labeled-mesh-freed"
+cmd  = ["{check}", "{dir}/small2_lbl.msh", "-1"]
+
+# The first five vertices of the same file: SCOTCH_meshLoad() frees what it
+# allocated before it returns its error.
+[[case]]
+name = "labeled-file-rejected"
+cmd  = ["{reject}", "{dir}/small2_lbl_short.msh"]
+
+# Without labels there is no label array to free.
+[[case]]
+name = "unlabeled-mesh-freed"
+cmd  = ["{check}", "{tree}/src/check/data/small2.msh", "-1"]

@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "2a71fc12-79c8-43f8-8c73-eb92c2da58ff"
+title    = "SCOTCH_dgraphSave() returns an error on every process when one of them cannot allocate its ghost label array"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["test_scotch_dgraph_save_alloc.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 2
+timeout  = 10
+
+# A ring of 4 labeled vertices on 2 processes.  The ghost edge array is
+# computed beforehand, and FI_FROM keeps the shim to the allocations of
+# dgraphSave() itself: its ghost label array.  The process that cannot
+# allocate it returns at once; the other waits for it in the halo exchange
+# of the labels.  (The allocation of that exchange is scotch-ps-dgr-2.)
+[[case]]
+name = "ghost-label-array-allocation-fails"
+cmd  = ["{test}", "{dir}/labeled_ring.grf", "1"]
+env  = { FI_FROM = "dgraphSave" }

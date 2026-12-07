@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "37dfd271-3c68-41a3-bb13-ffcb2c83fcb8"
+title    = "the Harwell-Boeing mesh loader can be called from Fortran, and reads the first matrix when given no rank string"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+sources  = ["test_scotch_mesh_geom_load_habo_tag.c"]
+
+# scotchfmeshgeomloadhabo hands NULL over in place of its string, whatever
+# the string: the loader reads it without a check (mesh_io_habo.c:94).
+[[case]]
+name = "fortran-interface"
+cmd  = ["{test}", "fortran", "{dir}/elemental.pue"]
+
+# The same call from C. SCOTCH_graphGeomLoadHabo() takes a null string for
+# the first matrix, which is what its own Fortran interface relies on.
+[[case]]
+name = "null-string"
+cmd  = ["{test}", "null", "{dir}/elemental.pue"]

@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "671d4a40-f244-4b4d-98cc-024b40fb6045"
+title    = "symbolCost returns the operation count of a factorization whose numbers of unknowns fit in an INT"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_esmumps_symbol_cost.c"]
+internal = true
+libs     = ["esmumps"]
+
+# One case per expression of symbolCost2() that is computed in INT before
+# being converted to double (INT is of 32 bits in this tree).
+# 2 * cdofnbr + 6 * rdofsum + 3, symbol_cost.c:178, alone: 6 * 4e8.
+[[case]]
+name = "diagonal-term"
+cmd  = ["{test}", "one-row-block"]
+
+# 2 * rdofnbr + 1, symbol_cost.c:166: 2 * 1.1e9 (then :178 as well).
+[[case]]
+name = "row-block-term"
+cmd  = ["{test}", "one-tall-row-block"]
+
+# rdofnbr + 1 + 2 * rdofsum, symbol_cost.c:164: 2 * 1.2e9 (then :178 as well).
+[[case]]
+name = "row-sum-term"
+cmd  = ["{test}", "three-row-blocks"]

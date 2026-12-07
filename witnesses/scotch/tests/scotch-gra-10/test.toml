@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4e194b8d-579c-4028-bbb6-75d7671ae92c"
+title    = "a graph file with an edge end that is not a vertex of the graph is rejected by SCOTCH_graphLoad()"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["../_common/test_graph_load_reject.c"]
+
+# The half that upstream fixed before 7.0.17 (febaef7): a negative edge end.
+# Green on the 7.0.17 and 7.0.18 trees alike.
+[[case]]
+name = "edge-end-negative"
+cmd  = ["{test}", "scotch", "{dir}/edge_end_negative.grf"]
+
+# What is left: no upper bound (end 100000 in a graph of 4 vertices), and no
+# lower bound but zero (end 0 in a file of base 1, which becomes -1 when the
+# graph is asked in base 0).  The graph is handed to the caller as loaded.
+[[case]]
+name = "edge-end-too-large"
+cmd  = ["{test}", "scotch", "{dir}/edge_end_too_large.grf"]
+
+[[case]]
+name = "edge-end-below-base"
+cmd  = ["{test}", "scotch", "{dir}/edge_end_below_base.grf"]
+
+[[case]]
+name = "edge-end-below-base-rebased"
+cmd  = ["{test}", "scotch", "{dir}/edge_end_below_base.grf", "0"]

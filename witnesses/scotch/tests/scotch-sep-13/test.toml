@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "71384750-594a-42fb-9315-0ed5d1a21633"
+title    = "the threads of greedy graph growing get their random sequences without reading the generator thread 0 is drawing from"
+tree     = "tsan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_graph_part_gg_thread.c"]
+
+# Each thread but thread 0 calls intRandSpawn() on the generator of the
+# context when it starts (bgraph_bipart_gg.c:177), which reads its state
+# (common_integer.c:288), while thread 0 already draws from it
+# (bgraph_bipart_gg.c:196 and after, common_integer.c:435): the seed of a
+# thread depends on how many numbers thread 0 has drawn by then.
+# ThreadSanitizer reports the race on the heap block of the generator.
+
+[[case]]
+name = "edgeless-4-threads"
+cmd  = ["{test}"]

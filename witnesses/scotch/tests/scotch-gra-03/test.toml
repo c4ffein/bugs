@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "4f309d9f-3587-4061-88c7-208edacd5bf7"
+title    = "SCOTCH_graphOrderLoad() rejects an ordering file whose vertex count or ranks do not fit the graph"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "fits"            # Without a sanitizer all but count-too-large stay red, by the test's own check
+sources  = ["../_common/test_graph_order_load.c"]
+
+# p4.grf is a path of four vertices, of base 0.
+
+# A valid ordering of it. It has always worked.
+[[case]]
+name = "valid"
+cmd  = ["{test}", "{dir}/p4.grf", "{dir}/valid.ord", "accept"]
+
+# 100 ordering lines announced, 8 present: orderLoad() takes the count of
+# the file as the size of the ordering and reads the 8 ranks into its array
+# of 4 (order_io.c:107).
+[[case]]
+name = "count-too-large"
+cmd  = ["{test}", "{dir}/p4.grf", "{dir}/count_large.ord", "reject"]
+
+# 3 ordering lines for 4 vertices: loaded as an ordering of 3 vertices.
+[[case]]
+name = "count-too-small"
+cmd  = ["{test}", "{dir}/p4.grf", "{dir}/count_small.ord", "reject"]
+
+# Rank 5000: orderPeri() writes at peritab[5000] (order.c:170, from
+# order_io.c:120).
+[[case]]
+name = "rank-too-large"
+cmd  = ["{test}", "{dir}/p4.grf", "{dir}/rank_large.ord", "reject"]
+
+# Rank -1: the same, at peritab[-1].
+[[case]]
+name = "rank-negative"
+cmd  = ["{test}", "{dir}/p4.grf", "{dir}/rank_negative.ord", "reject"]
+
+# Rank 2 given to vertices 0 and 1, rank 0 to none: the inverse permutation
+# keeps a cell that was never written, from which the direct permutation is
+# then rebuilt (library_graph_order.c:151). The test zeroes its arrays, so
+# that this cell is an index and the case only shows by the file being
+# accepted.
+[[case]]
+name = "rank-twice"
+cmd  = ["{test}", "{dir}/p4.grf", "{dir}/rank_twice.ord", "reject"]

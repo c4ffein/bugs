@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "42e494f6-80c4-4220-a3e5-39e4424c400d"
+title    = "the error message of SCOTCH_dgraphOrderInit names SCOTCH_dgraphOrderInit"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The message is for a build in which SCOTCH_Dordering is too small for the
+# internal structure: it cannot be made to appear, check.sh reads it in the
+# body of the routine.
+[[case]]
+name = "internal-error-message"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

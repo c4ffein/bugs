@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "95a135dd-0723-4fbd-83a2-14ed5beaccff"
+title    = "the mdeg condition of an ordering strategy compares the maximum degree of the graph or mesh"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 3
+
+[program]
+graph  = ["../_common/test_graph_order_strat.c"]
+mesh   = ["../_common/test_mesh_order_strat.c"]
+dgraph = ["../_common/test_dgraph_order_strat.c"]
+
+# Each case orders with a conditional strategy and with the method of the
+# branch that the condition must select, and wants the same ordering. The
+# maximum degree is 4 in m16x16.grf (a grid) and 6 in small2.msh. Two cases
+# for each kind of ordering: what a maximum degree read as a floating-point
+# number compares to depends on the memory next to it.
+
+# Sequential graph ordering: fixed in 7.0.18.
+[[case]]
+name = "graph-mdeg-above"
+mpi  = 0
+cmd  = ["{graph}", "{tree}/src/check/data/m16x16.grf", "/(mdeg>3)?s:g;", "s"]
+
+[[case]]
+name = "graph-mdeg-not-above"
+mpi  = 0
+cmd  = ["{graph}", "{tree}/src/check/data/m16x16.grf", "/(mdeg>4)?s:g;", "g"]
+
+# What 7.0.18 leaves: mesh ordering and parallel graph ordering.
+[[case]]
+name = "mesh-mdeg-above"
+mpi  = 0
+cmd  = ["{mesh}", "{tree}/src/check/data/small2.msh", "/(mdeg>5)?s:g;", "s"]
+
+[[case]]
+name = "mesh-mdeg-not-above"
+mpi  = 0
+cmd  = ["{mesh}", "{tree}/src/check/data/small2.msh", "/(mdeg>6)?s:g;", "g"]
+
+[[case]]
+name = "dgraph-mdeg-above"
+cmd  = ["{dgraph}", "{tree}/src/check/data/m16x16.grf", "{tmp}/m16x16.ord", "/(mdeg>3)?s:q{strat=g};", "s"]
+
+[[case]]
+name = "dgraph-mdeg-not-above"
+cmd  = ["{dgraph}", "{tree}/src/check/data/m16x16.grf", "{tmp}/m16x16.ord", "/(mdeg>4)?s:q{strat=g};", "q{strat=g}"]

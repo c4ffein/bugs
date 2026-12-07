@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f43284c6-ba5d-45b4-a8ba-c2e31fe71952"
+title    = "dgraphFoldDup() returns on every process when the first fold fails on one of them"
+tree     = "plain"
+shows    = "timeout"
+upstream = "needs-shim"
+sources  = ["test_dgraph_fold_dup_fail.c"]
+preload  = ["allocshim.c"]
+mpi      = 2
+internal = true
+timeout  = 10
+
+# The shim makes the first allocation of dgraphFold2() fail on the first
+# process, which is the receiver of the first fold: it gives up before any
+# communication.  The messages of this small graph are sent eagerly, so the
+# second process completes the first fold and enters the second one, where
+# it receives from the first process.
+[[case]]
+name = "first-fold-receiver-fails"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf"]
+env  = { FI_FUNC = "dgraphFold2", FI_NTH = "0", FI_RANK = "0" }

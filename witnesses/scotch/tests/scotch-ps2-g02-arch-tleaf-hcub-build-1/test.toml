@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "909efeac-7cfd-4aba-a232-87a6c201323f"
+title    = "SCOTCH_archCmpltw() rejects a weight that is not positive without freeing the weight array of its caller"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_arch_cmpltw_reject.c"]
+leaks    = true
+
+# The weights are in an automatic array of the test. With leaks = true,
+# the array that the routine allocated for itself must be freed as well.
+[[case]]
+name = "weight-zero"
+cmd  = ["{test}", "1", "0", "1", "1"]

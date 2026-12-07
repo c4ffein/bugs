@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "45ee2449-2f86-4f56-a132-ecd372789835"
+title    = "SCOTCH_contextOptionParse() has a Fortran interface and a manual entry, and the manual names the context options as scotch.h does"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# The library has no scotchfcontextoptionparse(): the Fortran test program
+# of this directory does not link. The program itself could go into
+# src/check/ next to test_scotch_mesh_build_f.f90.in.
+[[case]]
+name = "fortran-interface"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "fortran"]
+
+# The manual describes SCOTCH_contextOptionGetNum() and
+# SCOTCH_contextOptionSetNum(), not SCOTCH_contextOptionParse().
+[[case]]
+name = "manual-entry"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "manual-entry"]
+
+# The manual calls SCOTCH_OPTIONNUMRANDOMFIXEDSEED "SCOTCH_OPTIONNUMFIXEDSEED".
+[[case]]
+name = "manual-option-names"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "manual-option-names"]

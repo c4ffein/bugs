@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "6f6d63b6-b819-4e9a-9c50-c4b8ee34f82a"
+title    = "SCOTCH_dgraphBand() returns an error on every process when one process cannot allocate the private arrays of the band graph"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-shim"
+sources  = ["../_common/test_scotch_dgraph_alloc_fail.c"]
+preload  = ["../_common/fishim.c"]
+mpi      = 2
+leaks    = true
+
+# The second process cannot allocate the private arrays of the band graph
+# ("out of memory (2)", the second group allocation of the routine, after
+# the one of dgraphBand2Coll()): the error flag sent to the other processes
+# is written into them (library_dgraph_band.c:201).
+#
+# Not tested, the rest of the record: the array of error flags sized in
+# int's and received in Gnum's, which only overflows with 64-bit Gnum's on a
+# process that has fewer vertices than there are processes.  The free "with
+# the base value after dgraphExit()" does no harm in this build: dgraphExit()
+# only clears the graph when compiled with SCOTCH_DEBUG_DGRAPH1.
+[[case]]
+name = "private-arrays"
+cmd  = ["{test}", "band", "path", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "memAllocGroup", FI_NTH = "1", LSAN_OPTIONS = "suppressions={dir}/../_common/lsan_openmpi_ucx.supp:print_suppressions=0:fast_unwind_on_malloc=0" }
+
+# The second process cannot allocate the vertex arrays ("out of memory (3)",
+# the next group allocation): both processes return an error, and the first
+# one, which is told of the failure once it has allocated its edge arrays,
+# does not free them (library_dgraph_band.c:189).
+[[case]]
+name = "edge-arrays-of-the-others"
+cmd  = ["{test}", "band", "path", "0", "8"]
+env  = { FI_RANK = "1", FI_FROM = "memAllocGroup", FI_NTH = "2", LSAN_OPTIONS = "suppressions={dir}/../_common/lsan_openmpi_ucx.supp:print_suppressions=0:fast_unwind_on_malloc=0" }

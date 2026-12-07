@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "8ab0808e-dabf-4537-8355-c082167592d0"
+title    = "the save array of vmeshSeparateFm() holds all that one sweep can record"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["test_vmesh_separate_fm.c"]
+internal = true
+
+# vmeshSeparateFm() allocates hashmax records for its save array
+# (vmesh_separate_fm.c:370), while its tables hold up to hashmax elements
+# and hashmax nodes, each of which can be recorded once per sweep (:605,
+# :682, :829).  Here hashmax is 1024 and the tables never have to grow
+# (602 elements, 601 nodes): the first move, of an element of 601 nodes
+# that each belong to one other element, records 1203 of them and writes
+# past the end of the array.
+[[case]]
+name = "one-move-records-nodes-and-elements"
+cmd  = ["{test}", "pairs", "600", "separate", "10"]
+
+# Control: half as many, which fit.
+[[case]]
+name = "array-large-enough"
+cmd  = ["{test}", "pairs", "300", "separate", "10"]

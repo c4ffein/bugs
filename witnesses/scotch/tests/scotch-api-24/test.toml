@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "f1555ce3-cdba-4dd8-a087-db7e006b010a"
+title    = "every Fortran routine that the user's manuals give a synopsis of is defined by the library"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+
+# A script: a program that calls a routine the library does not define does
+# not link, which the runner takes for an error of the test, not for a red.
+# One case per routine of the record: each wrapper can be added (or its
+# synopsis removed) on its own. A case only links a reference to the name;
+# what the routine does once it exists is not looked at.
+
+# The eight of the Scotch user's manual (doc/src/scotch/s_l.tex).
+[[case]]
+name = "archbuild0"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "scotch", "archbuild0"]
+
+[[case]]
+name = "archbuild2"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "scotch", "archbuild2"]
+
+[[case]]
+name = "archltleaf"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "scotch", "archltleaf"]
+
+[[case]]
+name = "graphorderload"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "scotch", "graphorderload"]
+
+[[case]]
+name = "meshstat"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "scotch", "meshstat"]
+
+[[case]]
+name = "stratsizeof"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "scotch", "stratsizeof"]
+
+[[case]]
+name = "mapsizeof"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "scotch", "mapsizeof"]
+
+[[case]]
+name = "ordersizeof"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "scotch", "ordersizeof"]
+
+# The five of the PT-Scotch user's manual (doc/src/ptscotch/p_l.tex).
+[[case]]
+name = "dgraphfree"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "ptscotch", "dgraphfree"]
+
+[[case]]
+name = "dgraphgrow"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "ptscotch", "dgraphgrow"]
+
+[[case]]
+name = "dmeshfree"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "ptscotch", "dmeshfree"]
+
+[[case]]
+name = "dmapsizeof"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "ptscotch", "dmapsizeof"]
+
+[[case]]
+name = "dordersizeof"
+cmd  = ["sh", "{dir}/check.sh", "{tree}", "ptscotch", "dordersizeof"]

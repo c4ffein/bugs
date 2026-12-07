@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "712f9873-3006-408a-a11d-ef29ad67df60"
+title    = "in an architecture built by SCOTCH_archBuild0(), every terminal is in the domain where the bipartitioning of the target graph put its vertex"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_arch_build0_tree.c"]
+
+# A path with edge loads that force every bipartition to cut the middle edge
+# of an interval: every domain of the architecture must hold consecutive
+# vertices of the path. Base 0: the releases up to 7.0.12 were right there.
+
+# Two vertices: the two domains are created in the order of the vertices.
+[[case]]
+name = "path-2"
+cmd  = ["{test}", "2", "0"]
+
+# Four vertices: the domain of vertices 2 and 3 is created before the one of
+# vertex 1 (domains are numbered as they are split off). Pairing vertex i
+# with the i-th domain puts vertices 0 and 2 together.
+[[case]]
+name = "path-4"
+cmd  = ["{test}", "4", "0"]
+
+[[case]]
+name = "path-12"
+cmd  = ["{test}", "12", "0"]

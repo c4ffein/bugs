@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "0e1639c0-6ff2-4911-a988-448d0d612a67"
+title    = "the distributed mapping view prints the CommDelta of the centralized view for a graph with edge loads"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+mpi      = 2
+sources  = ["../_common/test_scotch_dgraph_map_view.c"]
+
+# A 4x4 grid with edge loads, mapped onto four parts. The ratio of the
+# expansion to the dilation was printed as the number of arcs over twice
+# the load in 7.0.17, and since 7.0.18 it is computed as in the centralized
+# view but with the number of arcs where the sums count edges: twice the
+# value. The same line for a graph without edge loads, which 7.0.17 printed
+# right, is the test of scotch-ps3-g16-1.
+[[case]]
+name = "grid-with-edge-loads"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4_b1_ev.grf", "4", "CommDelta="]

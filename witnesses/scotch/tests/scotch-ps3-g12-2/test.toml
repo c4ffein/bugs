@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "1e9e50be-aa6c-4e2b-b0f9-ac689d7c6d9c"
+title    = "SCOTCH_graphMapFixed() leaves nothing allocated when it fails on a fixed part that the architecture does not have"
+tree     = "asan"
+shows    = "sanitizer"
+upstream = "needs-sanitizer"
+sources  = ["../_common/test_scotch_graph_map_fixed.c"]
+leaks    = true
+
+# Two vertices fixed to parts 0 and 1 of an architecture of one part.
+# There is nothing to bipartition, so that the first routine to meet part
+# 1 is kgraphMapRbVfloMerge(), which finds no domain for it and returns
+# without freeing its hash table.
+#
+# With two parts or more ("4 6", as the first reproducer had it), another
+# routine fails before it, kgraphMapRbBgraph(), and leaks a bipartition
+# graph of its own (bgraph.c:119): that case would stay red once this
+# bug is fixed, and is not here.
+[[case]]
+name = "2-fixed-parts-of-1"
+cmd  = ["{test}", "{tree}/src/check/data/m16x16.grf", "1", "2"]

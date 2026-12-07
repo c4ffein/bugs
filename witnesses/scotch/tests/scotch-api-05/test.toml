@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "a3ea6678-b626-4178-a8db-c187d2724267"
+title    = "the Fortran routines scotchfgraphinducelist, scotchfgraphinducepart and scotchfdgraphband take their scalar arguments by reference"
+tree     = "plain"
+shows    = "signal"
+upstream = "fits"
+mpi      = 3
+
+[program]
+induce = ["test_scotch_graph_induce_f.c"]
+band   = ["test_scotch_dgraph_band_f.c"]
+
+# In 7.0.16 the three wrappers declared these arguments as values: each
+# received the address that the Fortran caller passed, cut to the width of
+# its type. What follows depends on that address, which changes from run to
+# run: a negative count is refused ("out of memory"), a positive one makes
+# the routine read far past the arrays of the caller, or work for a long
+# time on what it finds there. Hence the short timeouts: with the right
+# arguments each case ends at once.
+
+# The number of listed vertices.
+[[case]]
+name = "induce-list"
+cmd  = ["{induce}", "list"]
+mpi  = 0
+timeout = 10
+
+# The number of vertices of the part, and the part.
+[[case]]
+name = "induce-part"
+cmd  = ["{induce}", "part"]
+mpi  = 0
+timeout = 10
+
+# The number of seed vertices, and the distance: on each process as many
+# rounds of communication as its own address said, so that the processes
+# could also wait for each other for ever.
+[[case]]
+name = "dgraph-band"
+cmd  = ["{band}"]
+timeout = 10

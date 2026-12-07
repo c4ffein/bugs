@@ -1,0 +1,14 @@
+bug      = "fecbc1af-c688-4722-a71b-b01c38de2d78"
+title    = "the Open MPI test of src/CMakeLists.txt, which adds --oversubscribe to the test commands, matches the version string of an Open MPI library"
+tree     = "plain"
+shows    = "exit"
+upstream = "no"
+timeout  = 60
+
+# The regular expression of the CMake file, tried on what
+# MPI_Get_library_version() returns here (CMake's
+# MPI_C_LIBRARY_VERSION_STRING). Skipped when the MPI of the tree is not
+# Open MPI.
+[[case]]
+name = "open-mpi-version-string"
+cmd  = ["sh", "{dir}/check.sh", "{tree}"]

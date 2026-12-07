@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+
+bug      = "9d160ef8-0bf6-44a0-b2cc-ac5cf9ef9edb"
+title    = "SCOTCH_graphColor() never gives the same color to two neighbors"
+tree     = "plain"
+shows    = "exit"
+upstream = "fits"
+sources  = ["test_graph_color_valid.c"]
+
+# In a pass, a vertex takes the current color when it beats all its
+# neighbors that are still to be colored: a neighbor that took the color
+# earlier in the same pass must count among them.
+
+# A grid of 4 by 4 vertices.
+[[case]]
+name = "grid-4x4"
+cmd  = ["{test}", "{tree}/src/check/data/m4x4.grf"]
+
+# The graph that upstream's check_scotch_graph_color colors.
+[[case]]
+name = "bump"
+cmd  = ["{test}", "{tree}/src/check/data/bump.grf"]
