@@ -1,12 +1,25 @@
-# Projects whose bugs live here. PyScotch and hegel-c keep their own bugs.
+# Projects whose bugs live here (`name` is how the site's title writes them). PyScotch and hegel-c keep their own bugs.
 [[project]]
 id = "scotch"
+name = "Scotch"
 upstream = "https://gitlab.inria.fr/scotch/scotch"
 
 [[project]]
 id = "linux"
+name = "Linux"
 upstream = "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git"
 
 [[project]]
 id = "libhegel"
+name = "libhegel"
 upstream = "https://github.com/hegeldev/hegel"
+
+[[project]]
+id = "mosh"
+name = "mosh"
+upstream = "https://github.com/mobile-shell/mosh"
+
+[[project]]
+id = "tmux"
+name = "tmux"
+upstream = "https://github.com/tmux/tmux"

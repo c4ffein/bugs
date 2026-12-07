@@ -1,0 +1,22 @@
+uuid       = "56a31960-6c63-42b2-9f0e-9e2241963f59"
+id         = "tmux-pending-wrap-cursor-past-margin"
+project    = "tmux"
+title      = "A cursor waiting to wrap is stored one column past the screen: erase characters, erase in display, insert blanks, cursor row, cursor back and backspace then act from there, unlike xterm, mosh, libvterm, Alacritty and Ghostty"
+where      = "tmux 3.5a, the screen as capture-pane and cursor_x show it"
+kind       = "wrong-result"
+confidence = "medium"
+reach      = "live"
+disclosure = "private"
+state      = "suspected"
+notes      = "Reproduces on Debian's tmux 3.5a with history-limit 0: for six kinds tmux is alone against mosh and all four other references. Delete characters, which the finding also lists, differed too but there one reference agrees with tmux. Open: not checked on tmux master or with default options, tmux's source was not read, and tmux may consider its cursor model intended."
+
+[[discovery]]
+by      = "hegel-c hunt"
+date    = "2026-12-06"
+date_is = "stated"
+ref     = "hunts/terminals/runs/2026-12-06-first-session#tmux-pending-wrap-cursor-past-margin"
+
+[[witness]]
+kind = "hunt-test"
+path = "hunts/terminals/test_erase_vs_tmux.c"
+note = "make explore ORACLE=tmux in hunts/terminals, 2026-12-07, on mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch applied (the fixed state, so the unknown-sequence bug does not hide it) against tmux 3.5a: 2 x 2, tmux alone (0 of 4 references with it, 4 with mosh) on printf 'aa\\033[0X' (erase characters), 'aa\\033[0J' (erase in display), 'aa\\033[0@' (insert blanks), 'aa\\033[0da' (cursor row), 'aa\\033[0D' (cursor back) and 'aa\\010' (backspace); 'aa\\033[0P' (delete characters): 1 of 4 with tmux. Also test_edit_vs_tmux.c and test_motion_vs_tmux.c."

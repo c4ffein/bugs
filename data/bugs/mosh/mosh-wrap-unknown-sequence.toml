@@ -1,0 +1,22 @@
+uuid       = "1f256ee3-668c-4a9f-905f-4627dbfdbcc9"
+id         = "mosh-wrap-unknown-sequence"
+project    = "mosh"
+title      = "A sequence mosh does not implement cancels the pending wrap: the next character overwrites the last column instead of wrapping"
+where      = "src/terminal/terminaldispatcher.cc: Dispatcher::dispatch, the unknown-function branch"
+kind       = "wrong-result"
+confidence = "high"
+reach      = "live"
+disclosure = "private"
+state      = "confirmed"
+notes      = "Known upstream and open: mobile-shell/mosh #1041 (2019), #1295 (2023); the rule dates from 2011 and was defended in #687. mosh is alone against xterm, tmux, libvterm, Alacritty and Ghostty. Programs send such sequences constantly (ESC ( B is half of xterm-256color's sgr0). Not reported by us; a patch exists in the hunt (an unknown sequence changes nothing)."
+
+[[discovery]]
+by      = "hegel-c hunt"
+date    = "2026-12-06"
+date_is = "stated"
+ref     = "hunts/terminals/runs/2026-12-06-first-session#mosh-wrap-unknown-sequence"
+
+[[witness]]
+kind = "hunt-pin"
+path = "hunts/terminals/pins/wrap_unknown_sequence.conf"
+note = "make test-pins in hunts/terminals, re-run 2026-12-07: red on mosh 1.4.0 (bc73a263) by test_invisible_vs_xterm and test_invisible_vs_tmux (charset G0, ESC ( B), green with wrap_unknown_sequence.patch. References: xterm 398, tmux 3.5a."

@@ -1,0 +1,22 @@
+uuid       = "4c65928d-41fc-4ba4-a3b9-50ec12072f3f"
+id         = "mosh-wrap-erase-in-line"
+project    = "mosh"
+title      = "Erase in line (CSI 1 K) cancels the pending wrap; xterm, tmux, libvterm and Alacritty keep it"
+where      = "src/terminal/: the function registered for CSI K"
+kind       = "wrong-result"
+confidence = "medium"
+reach      = "live"
+disclosure = "private"
+state      = "suspected"
+notes      = "Reproduces. Ghostty behaves as mosh does, so the references are not unanimous (3 of 4 with xterm). Open: the cause in mosh's source was not read, and which behaviour is right is a reading of xterm's rules."
+
+[[discovery]]
+by      = "hegel-c hunt"
+date    = "2026-12-06"
+date_is = "stated"
+ref     = "hunts/terminals/runs/2026-12-06-first-session#mosh-wrap-erase-in-line"
+
+[[witness]]
+kind = "hunt-test"
+path = "hunts/terminals/test_erase_vs_xterm.c"
+note = "make explore in hunts/terminals, 2026-12-07, on mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch applied (the fixed state, so the unknown-sequence bug does not hide it): 2 x 2, printf '\\015\\012\\033[0Kaaaa\\033[1Ka' -> mosh shows aa / (blank)a; xterm 398 shows (blank) / a. tmux, libvterm and Alacritty agree with xterm; Ghostty with mosh."

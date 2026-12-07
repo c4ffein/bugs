@@ -1,0 +1,22 @@
+uuid       = "cfbbe2ec-21c7-46f9-8a38-a8706d834910"
+id         = "mosh-wrap-one-row-scroll-region"
+project    = "mosh"
+title      = "A scroll region of one row (CSI 1 ; 1 r) cancels the pending wrap; xterm, tmux, Alacritty and Ghostty keep it"
+where      = "src/terminal/: the function registered for CSI r"
+kind       = "wrong-result"
+confidence = "medium"
+reach      = "live"
+disclosure = "private"
+state      = "suspected"
+notes      = "Reproduces. One advisory reference behaves as mosh does (3 of 4 with xterm). Open: the cause in mosh's source was not read; a one-row region is an edge case xterm itself treats specially."
+
+[[discovery]]
+by      = "hegel-c hunt"
+date    = "2026-12-06"
+date_is = "stated"
+ref     = "hunts/terminals/runs/2026-12-06-first-session#mosh-wrap-one-row-scroll-region"
+
+[[witness]]
+kind = "hunt-test"
+path = "hunts/terminals/test_edit_vs_xterm.c"
+note = "make explore in hunts/terminals, 2026-12-07, on mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch applied (the fixed state, so the unknown-sequence bug does not hide it): 2 x 2, printf '\\033[1;1Haa\\033[1;1ra' differs from xterm 398; advisory 3 of 4 with xterm, 1 with mosh. Same with ORACLE=tmux."

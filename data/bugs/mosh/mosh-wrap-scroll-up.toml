@@ -1,0 +1,22 @@
+uuid       = "97b465dd-ef89-424e-932c-608d616c3015"
+id         = "mosh-wrap-scroll-up"
+project    = "mosh"
+title      = "Scroll up (CSI Ps S) cancels the pending wrap; xterm, tmux, libvterm and Alacritty keep it"
+where      = "src/terminal/: the function registered for CSI S"
+kind       = "wrong-result"
+confidence = "medium"
+reach      = "live"
+disclosure = "private"
+state      = "suspected"
+notes      = "Reproduces with a count of 0 (taken as 1). 3 of the 4 advisory references agree with xterm and none with mosh (Ghostty differs from both: it takes a count of 0 as zero). Open: the cause in mosh's source was not read."
+
+[[discovery]]
+by      = "hegel-c hunt"
+date    = "2026-12-06"
+date_is = "stated"
+ref     = "hunts/terminals/runs/2026-12-06-first-session#mosh-wrap-scroll-up"
+
+[[witness]]
+kind = "hunt-test"
+path = "hunts/terminals/test_edit_vs_xterm.c"
+note = "make explore in hunts/terminals, 2026-12-07, on mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch applied (the fixed state, so the unknown-sequence bug does not hide it): 2 x 2, printf 'aa\\033[0Sa' differs from xterm 398; advisory 3 of 4 with xterm, 0 with mosh. Same with ORACLE=tmux (3 of 4 with tmux)."

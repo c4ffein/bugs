@@ -1,0 +1,22 @@
+uuid       = "86c99f9f-36c3-4f78-ba42-e595ff24a383"
+id         = "mosh-wrap-save-cursor"
+project    = "mosh"
+title      = "Save cursor (ESC 7) cancels the pending wrap; xterm, tmux, libvterm, Alacritty and Ghostty keep it"
+where      = "src/terminal/: the function registered for ESC 7"
+kind       = "wrong-result"
+confidence = "medium"
+reach      = "live"
+disclosure = "private"
+state      = "suspected"
+notes      = "Reproduces; mosh is alone against all five references. Open: the cause in mosh's source was not read (hypothesis of the hunt: the function is registered with the default 'clears the wrap state'), and whether upstream considers it a defect."
+
+[[discovery]]
+by      = "hegel-c hunt"
+date    = "2026-12-06"
+date_is = "stated"
+ref     = "hunts/terminals/runs/2026-12-06-first-session#mosh-wrap-save-cursor"
+
+[[witness]]
+kind = "hunt-test"
+path = "hunts/terminals/test_motion_vs_xterm.c"
+note = "make explore in hunts/terminals, 2026-12-07, on mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch applied (the fixed state, so the unknown-sequence bug does not hide it): 2 x 2, printf '\\033[1;1Haa\\0337a' -> mosh leaves the cursor at row 0 col 1 and shows aa / (blank); xterm 398 shows aa / a. tmux, libvterm, Alacritty and Ghostty agree with xterm (4 of 4). Same with ORACLE=tmux."

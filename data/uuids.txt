@@ -482,3 +482,9 @@ bbcb1f17-c766-487c-81cd-c50cbf4793cc scotch-stratfree-undocumented
 02bac739-db7f-4ca2-baa1-83f71f22acf9 scotch-vmesh-fm-imbalance-bound-overwritten
 62b88644-f6aa-493c-a3aa-e8fc2d447903 linux-xa-store-range-full-range-size-wrap
 259bd571-1d96-4dec-a913-830fbecbb993 libhegel-span-mutation-label-order
+1f256ee3-668c-4a9f-905f-4627dbfdbcc9 mosh-wrap-unknown-sequence
+86c99f9f-36c3-4f78-ba42-e595ff24a383 mosh-wrap-save-cursor
+4c65928d-41fc-4ba4-a3b9-50ec12072f3f mosh-wrap-erase-in-line
+97b465dd-ef89-424e-932c-608d616c3015 mosh-wrap-scroll-up
+cfbbe2ec-21c7-46f9-8a38-a8706d834910 mosh-wrap-one-row-scroll-region
+56a31960-6c63-42b2-9f0e-9e2241963f59 tmux-pending-wrap-cursor-past-margin
