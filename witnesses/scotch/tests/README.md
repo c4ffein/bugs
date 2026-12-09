@@ -25,6 +25,8 @@ same with `-DINTSIZE64`), `plain` (no sanitizer), `tsan`
 (`-fsanitize=thread`). `--tree <flavour>=<path>` points one flavour at any
 tree, and `--tree <path>` all of them, which is how a fix or another release
 is checked.
+`bun run trees <dest>` (`src/trees.ts`) builds the trees these tests were
+written on.
 
 The runner prints one line per bug: `red` (the bug shows), `green`, `skip`,
 `no-tree` (no tree of the flavour the test needs) or `error` (the test itself

@@ -20,3 +20,69 @@ ref     = "hunts/terminals/runs/2026-12-06-first-session#mosh-wrap-unknown-seque
 kind = "hunt-pin"
 path = "hunts/terminals/pins/wrap_unknown_sequence.conf"
 note = "make test-pins in hunts/terminals, re-run 2026-12-07: red on mosh 1.4.0 (bc73a263) by test_invisible_vs_xterm and test_invisible_vs_tmux (charset G0, ESC ( B), green with wrap_unknown_sequence.patch. References: xterm 398, tmux 3.5a."
+
+[[upstream_issue]]
+url   = "https://github.com/mobile-shell/mosh/issues/1041"
+title = "Screen corruption with neovim"
+state = "open"
+rel   = "same"
+read  = "2026-12-08"
+note  = "Opened 2019. Named as this bug by the hunt (this record's notes); on 2026-12-08 only its state was read again."
+
+[[upstream_issue]]
+url   = "https://github.com/mobile-shell/mosh/issues/1295"
+title = "[Bug] Visual selection of a wrapped line in Vim shows incorrect characters"
+state = "open"
+rel   = "same"
+read  = "2026-12-08"
+note  = "Opened 2023. Named as this bug by the hunt (this record's notes); on 2026-12-08 only its state was read again."
+
+[[upstream_issue]]
+url   = "https://github.com/mobile-shell/mosh/issues/687"
+title = "Mosh loses track of wrap state when control characters are injected between printing characters"
+state = "closed"
+rel   = "related"
+read  = "2026-12-08"
+note  = "Opened 2015 by a maintainer: where the rule was defended, as this record's notes say."
+
+[[comparison]]
+input   = "printf 'aaaaaaaa\\033(BX'"
+columns = 8
+rows    = 2
+date    = "2026-12-08"
+by      = "make screens STATE=buggy in hunts/terminals"
+
+[[comparison.shows]]
+program = "mosh 1.4.0 (bc73a263)"
+screen  = ["aaaaaaaX", "        "]
+cursor  = [0, 7]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "xterm 398"
+screen  = ["aaaaaaaa", "X       "]
+cursor  = [1, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "tmux 3.5a"
+screen  = ["aaaaaaaa", "X       "]
+cursor  = [1, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "libvterm 0.3.3"
+screen  = ["aaaaaaaa", "X       "]
+cursor  = [1, 1]
+
+[[comparison.shows]]
+program = "alacritty_terminal 0.26.0"
+screen  = ["aaaaaaaa", "X       "]
+cursor  = [1, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "libghostty-vt 1.0.2-dev+573c4a2"
+screen  = ["aaaaaaaa", "X       "]
+cursor  = [1, 1]
+pending_wrap = false

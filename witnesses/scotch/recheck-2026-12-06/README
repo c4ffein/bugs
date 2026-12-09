@@ -22,3 +22,6 @@ under witnesses/scotch/tests/ replace them bug by bug.
 Left out for their size (bytes, sha256, path under the round's directory):
    303915  2bdea7fc715c6847ba7087b48c266a0bfad0d99e37d7faba4edf637f42137e8b  G07-common-misc/run08/bump_b1.grf
   2289167  12c96d2686bf0137c899eb6e37decaf65c81ddb6b26dbc4f03d4e8cea7e13f55  G13-kgraph-fm-df-bd/pt/g300.grf
+Both can be made again with the tools of a 7.0.18 tree (same sha256, checked):
+  gunzip -c grf/bump.grf.gz > bump.grf && gbase 1 bump.grf bump_b1.grf     (grf/ of the upstream checkout)
+  gmk_m2 300 300 > g300.grf

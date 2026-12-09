@@ -96,7 +96,7 @@ its Python binding bugs.
 | `docs/COLORING_BUG_RESOLUTION.md` | 1 | a **Scotch** bug (`SCOTCH_graphColor`, fixed in 7.0.11, also a QUESTIONS.md "resolved" bullet): mapped |
 | `upstream/scotch-static-analysis-history/` | snapshot `claude_2026-07-13`: 12 files, count pending | prose: the leads are listed by hand per file (Phase 1). Explicitly **unverified leads**: bugs with state `lead`, never `confirmed` |
 | `upstream/repro/` | 30 group directories, 298 kits | reproducers; `findings.json` 7.0.18 cites 266 distinct `repro/` paths. Move to `witnesses/scotch/`; each referenced from its bug |
-| `upstream/reports/*/` other files | 1,597 files (the two `findings.json` included) | patches, alternatives, series, group audits, `qa.json`. Move to `reports/scotch/<version>/` |
+| `upstream/reports/*/` other files | 1,597 files (the two `findings.json` included) | patches, alternatives, series, group audits, `qa.json`. Move to `data/reports/scotch/<version>/` (first `reports/scotch/`, until 2026-12-08; the two `findings.json` are kept once, as snapshots) |
 | `upstream/proposals/` | README only | patches proposed upstream, per the README. Moves |
 | `tasks.md` | mentions | e.g. the `PARAMVAL:error` NULL-deref crash; sweep |
 | External archive (`c4ffein/static-files`) | 1 handoff archive + 1 third-party review PDF | the 7.0.17 process; cited by sha256, not copied (third-party text) |
@@ -178,7 +178,7 @@ bugs/
   src/                    TypeScript: new, snapshot, conserve, lint, overlap, list, show, site (built); report (to do)
   test/                   bun test: the importers reproduce the §2 counts
   data/
-    projects.toml         scotch, linux, libhegel
+    projects.toml         scotch, linux, libhegel, mosh, tmux; and what each upstream says of LLM work (§3.5)
     bugs/<project>/<id>.toml
     writeups/<id>.md      long-form write-ups (hegel-c's docs/findings/)
     submissions/<id>.toml + submissions/<id>/v<N>/   (patches as sent)
@@ -187,8 +187,8 @@ bugs/
       <source>/items.toml one record per source item: its original id → disposition
       snapshots/          read-only copies of each imported source file (§5)
     sweeps/<date>.toml    triage of unstructured mentions
+    reports/scotch/<version>/  PyScotch's per-version patches, series, alternatives and audits (see its README.md)
   witnesses/scotch/       kits moved from PyScotch; hegel-c pins are references
-  reports/scotch/<version>/  PyScotch's per-version reports, moved as-is
 ```
 
 ### 3.2 Ids and uuids
@@ -273,6 +273,23 @@ and the site print them; the site's "to fix" column is the latest one. The
 first round is 2026-12-06, every Scotch bug against v7.0.18 (trees and
 transcripts under `hunts/.cache/recheck/`, not committed).
 
+A bug may also carry, since 2026-12-08:
+
+- **`[[upstream_issue]]`**: what upstream's tracker already holds about it,
+  whoever wrote it (`url`, `title`, `state` = `open` / `closed`, `rel` =
+  `same` / `related` / `unsure`, `read`: the day its state was read, `note`).
+  Our own report stays in `[upstream]`.
+- **`[[comparison]]`**: one `input` and what each program shows for it
+  (`[[comparison.shows]]`: `program` with its version, and `screen`, the rows
+  of a terminal, with a 0-based `cursor`; or `output`), with `date` and `by`,
+  the command that produced it. It is produced by running the programs
+  (`make screens` in `hunts/terminals`) and pasted after reading, never typed.
+
+The views print both. For an open bug with a comparison the site also gives
+a **text for an issue**: the title, each comparison, what the tracker already
+has, and `where` only from `confirmed` on (before that it is a guess). It is
+what the records hold and nothing else, to copy under one's own words.
+
 **Two separate fields.** `state` says where the bug is in its life;
 `[presence]` says, per upstream version, whether it's there.
 
@@ -328,6 +345,29 @@ repo, so the next sweep only shows what's new. The triage goes in
 `data/sweeps/<date>.toml`: `bug = "<uuid>"`, or `not-a-bug` with a note.
 `conserve` also fails on an untriaged candidate.
 
+### 3.5 Upstream: projects and submissions
+
+**A project** (`data/projects.toml`) is one upstream. Its `[project.llm]`
+says what that upstream makes of work done with an LLM: `status` (`refused`,
+`disclose`: accepted when disclosed, `accepted`, `unstated`), `read` (the day
+it was looked up; `lint` warns after 90 days, since such a rule is often "at
+this time"), `summary` (our reading) and one `[[project.llm.quote]]` per thing
+upstream wrote: `text` word for word (line breaks folded), `by`, `date`,
+`context` and `url`. Any status but `unstated` needs a quote. The status
+decides nothing: it is shown on every bug of the project, as a reminder
+before anything is sent.
+
+**A submission** (`data/submissions/<id>.toml`) is one thing sent upstream, or
+to be sent: a patch, a series, or a report (`kind`). A bug is a defect; a
+submission is a message about defects. It names its bugs in `fixes` (one or
+many: a series fixes six, a report may list five), has its own `state`
+(`planned`, `draft`, `sent`, `changes-requested`, `merged`), `since`, what is
+`next`, and one `[[versions]]` per time it was sent, with what was sent kept
+under `submissions/<id>/v<N>/`. Most bugs have no submission (nothing was
+sent about them yet); a submission without a bug is allowed and `lint` warns
+about it. Several bugs meant for one issue are one `planned` submission: the
+site gives it a sheet with the text for that issue, bug after bug.
+
 ## 4. Commands (Bun)
 
 | Command | What it does |
@@ -341,9 +381,10 @@ repo, so the next sweep only shows what's new. The triage goes in
 | `bun run overlap [-v]` | the review's bugs we had too: before it (by date), independently after it (hegel-c), or again while working through it |
 | `bun run list [--project p] [--state s]… [--kind k] [--text t] [--open]` | terminal table, one line per bug (id, state, project, presence per version, title), sorted by project then id |
 | `bun run show <id\|uuid\|alias> [--full]` | one bug in full, links in both directions, the submissions fixing it, its `[imported.*]` records (one line each; `--full` prints them) |
-| `bun run site [--public] [--out dir]` | one static page, `site/index.html` by default (replaces hegel-c's findings page and PyScotch's Tracker), anchored by uuid; `--public` renders only `disclosure = "public"` bugs |
+| `bun run site [--public] [--out dir]` | one static page, `site/index.html` by default (replaces hegel-c's findings page and PyScotch's Tracker), anchored by uuid; `--public` renders only `disclosure = "public"` bugs. Besides a sheet per bug it has one per project (`#project-<id>`: what upstream says of LLM work, in its words), one per submission (`#submission-<id>`, not on a public page: its bugs and the text for one issue about them) and `#upstream`, which lists both |
 | `bun run report scotch <version>` | the per-version Scotch report (HTML, PDF, email draft), ported from PyScotch's `gen_upstream_report.py` |
 | `bun run witness [id…] --trees <root> \| --tree <flavour>=<tree>… [--at <version> \| --expect red\|green] [--list]` | build and run the test witnesses (`witnesses/<project>/tests/<bug id>/test.toml`, format in `witnesses/scotch/tests/README.md`) against a built upstream tree: one verdict per bug, red while the bug is there, green once it is not, and one per case. `--at 7.0.18` compares each verdict with what the bug's record says of that version. Reads `data/`, writes nothing there |
+| `bun run trees <dest> [tree…] [--list]` | build, under `<dest>` (`hunts/.cache`), the Scotch trees `witness` is given: v7.0.18 in four flavours and with our series applied, v7.0.17, v7.0.16, and v7.0.10 to v7.0.13 for the bugs no later release has; from an upstream checkout, each tag checked against a pinned commit. A built tree is left alone and made read-only. Reads `data/reports/`, writes nothing in the repository |
 | `bun run intake [run] [--pending] [--strict]` | what the hunts found and what became of each finding (§8, `hunts/INTAKE.md`): per run under `hunts/`, findings mapped to a bug, dismissed, or pending; `--pending` prints the item to add for each one not reviewed yet. The only command that reads `hunts/` |
 | `bun test` | tests of the importers, against the counts in §2, and of the views |
 
@@ -383,9 +424,11 @@ structured sources, then 138 prose items decided one by one
 (`src/migrate/reconcile.json`, each with its reason): 80 the same as an
 existing bug, 56 new, 2 not bugs. Result: 464 bugs (449 scotch, 14 linux,
 1 libhegel), 906 items mapped or moved, 36 set aside, 0 unaccounted.
-Kits are in `witnesses/scotch/`, reports in `reports/scotch/`, the rest
-of PyScotch's `upstream/` in `upstream/`. Not done yet: the first sweep
-(step 8).
+Kits are in `witnesses/scotch/`, reports in `data/reports/scotch/` (moved
+there from `reports/scotch/` on 2026-12-08). Of the rest of PyScotch's
+`upstream/`, only `report-templates/` is kept, in `upstream/`: its two
+READMEs and the parser experiment are still in PyScotch and were removed
+here on 2026-12-08. Not done yet: the first sweep (step 8).
 1. hegel-c: findings (the withdrawn ones too), submissions (with their
    folders, license headers intact), write-ups, the libhegel upstream draft
    and the TODO-only libhegel bug, which becomes
@@ -441,7 +484,7 @@ checks that nothing was lost since.
 **Phase 3: views and reports.** `site`, `list`, `show`: done 2026-11-06
 (§4, "Views"). Still to do: port the Scotch
 report generator so it reads the bug files. Until it's ported, no new Scotch
-report is generated (the old ones are in `reports/scotch/`).
+report is generated (the data of the old ones is in `data/reports/scotch/`).
 
 **Phase 4: switch over.** The old trackers become pointers: a README line in
 each, and each ledger entry reduced to its `bugs:<uuid>`. hegel-c rewrites

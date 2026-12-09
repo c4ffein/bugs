@@ -1,0 +1,10 @@
+--- a/src/libscotch/hgraph_order_cp.c
++++ b/src/libscotch/hgraph_order_cp.c
+@@ -447,6 +447,7 @@
+   }
+   orderInit (&coarordedat, coargrafdat.s.baseval, coargrafdat.vnohnbr, coarperitab); /* Build ordering of compressed subgraph */
+   if (hgraphOrderSt (&coargrafdat, &coarordedat, 0, &coarordedat.rootdat, paraptr->stratcpr) != 0) {
++    orderExit  (&coarordedat);                    /* Free partially built column block tree */
+     memFree    (coarperitab);
+     hgraphExit (&coargrafdat);
+     memFree    (finecoartax + finegrafptr->s.baseval);

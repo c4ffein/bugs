@@ -51,7 +51,9 @@ the `[[item]]` to add for it. For each:
    - it could not be checked now: leave it pending. Pending is honest.
 2. **Check the current upstream.** Fixed since, or already reported? It is
    still a record (`fixed-upstream`, or with the upstream link), not a
-   dismissal: the hunt found a real bug.
+   dismissal: the hunt found a real bug. What the tracker already holds goes
+   in the record as `[[upstream_issue]]` (PLAN.md §3.3), with `rel = "unsure"`
+   when it was not compared closely.
 3. **Look for it here**: `bun run list --text <function or file>` and
    `bun run lint --dups`. If the bug has a record, the finding maps to that
    uuid, and the record gains a `[[discovery]]` for this hunt. Two findings of
@@ -78,7 +80,10 @@ the `[[item]]` to add for it. For each:
      `path = "hunts/<hunt>/…/test_x.c"`, and a `note` with the command and
      the version it was red on), a pin, or a kit under `witnesses/` when
      there is a standalone reproducer (it must need only the program it
-     accuses).
+     accuses);
+   - a `[[comparison]]` when the hunt can print one (`make screens` in
+     `hunts/terminals`): what each program shows for the reproducer. It is
+     what an issue upstream is made of.
 5. **Record the outcome** in the run's `intake.toml`:
 
    ```toml

@@ -20,3 +20,45 @@ ref     = "hunts/terminals/runs/2026-12-06-first-session#mosh-wrap-save-cursor"
 kind = "hunt-test"
 path = "hunts/terminals/test_motion_vs_xterm.c"
 note = "make explore in hunts/terminals, 2026-12-07, on mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch applied (the fixed state, so the unknown-sequence bug does not hide it): 2 x 2, printf '\\033[1;1Haa\\0337a' -> mosh leaves the cursor at row 0 col 1 and shows aa / (blank); xterm 398 shows aa / a. tmux, libvterm, Alacritty and Ghostty agree with xterm (4 of 4). Same with ORACLE=tmux."
+
+[[comparison]]
+input   = "printf '\\033[1;1Haa\\0337a'"
+columns = 2
+rows    = 2
+date    = "2026-12-08"
+by      = "make screens STATE=buggy in hunts/terminals"
+
+[[comparison.shows]]
+program = "mosh 1.4.0 (bc73a263)"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "xterm 398"
+screen  = ["aa", "a "]
+cursor  = [1, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "tmux 3.5a"
+screen  = ["aa", "a "]
+cursor  = [1, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "libvterm 0.3.3"
+screen  = ["aa", "a "]
+cursor  = [1, 1]
+
+[[comparison.shows]]
+program = "alacritty_terminal 0.26.0"
+screen  = ["aa", "a "]
+cursor  = [1, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "libghostty-vt 1.0.2-dev+573c4a2"
+screen  = ["aa", "a "]
+cursor  = [1, 1]
+pending_wrap = false

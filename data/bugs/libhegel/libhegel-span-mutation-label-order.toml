@@ -7,11 +7,13 @@ kind       = "determinism"
 confidence = "high"
 reach      = "live"
 disclosure = "public"
-state      = "reported"
+state      = "fixed-upstream"
+fixed_in   = "0.53.4"
+fixed_by   = "b81ee4fa6ea8"
 versions_seen = ["0.50.0", "0.53.2", "0.53.3"]
 repro      = "data/writeups/libhegel-span-mutation-label-order.md: labels.c, seed 1, the label on the command line; labels 1 and 7 print different checksums"
 writeup    = "data/writeups/libhegel-span-mutation-label-order.md"
-notes      = "hegel.h says a label has no meaning beyond identity, but the same test under the same seed generates different test cases when only the value of a label differs. Each run is still reproducible from its seed. Frontends derive labels from names, so renaming a type or a composite generator changes what a seed generates. The fix takes the groups in the order their first span appears, as Hypothesis does; what a seed generates then changes once. Upstream (2026-12-04): the patch is reasonable; a span is only promised to mean identity within one test case, and label collisions can still make runs differ."
+notes      = "hegel.h says a label has no meaning beyond identity, but the same test under the same seed generates different test cases when only the value of a label differs. Each run is still reproducible from its seed. Frontends derive labels from names, so renaming a type or a composite generator changes what a seed generates. The fix takes the groups in the order their first span appears, as Hypothesis does; what a seed generates then changes once. Upstream (2026-12-04): the patch is reasonable; a span is only promised to mean identity within one test case, and label collisions can still make runs differ. Fixed by our hegeldev/hegel#134 (merged 2026-12-07, merge commit 13cd7b0b4c1f), released in libhegel 0.53.4 the same day. Checked 2026-12-08 with labels.c on the two release libraries: on 0.53.3 labels 1 and 7 still print different checksums (b0aaf2e0e3298a20 and e865bf8d2828b2f0), on 0.53.4 the five labels of the write-up all print e865bf8d2828b2f0. hegel-c's experiments/libhegel-vs-hegel-c was not re-run (hegel-c pins 0.53.3)."
 
 [[discovery]]
 by      = "hegel-c"
@@ -22,16 +24,16 @@ ref     = "hegel-c experiments/libhegel-vs-hegel-c, re-run on libhegel 0.53.2 (t
 [[witness]]
 kind = "reproducer"
 path = "data/writeups/libhegel-span-mutation-label-order.md"
-note = "labels.c, against libhegel's C ABI; run on 0.50.0, 0.53.2 and 0.53.3 (2026-12-06)"
+note = "labels.c, against libhegel's C ABI; red on 0.50.0, 0.53.2 and 0.53.3 (2026-12-06, and 0.53.3 again 2026-12-08), green on 0.53.4 (2026-12-08)"
 
 [[witness]]
 kind = "upstream-test"
 repo = "https://github.com/hegeldev/hegel"
-ref  = "b81ee4fa6 (the head of pull request 134, not merged yet)"
+ref  = "libhegel/0.53.4"
 test = "libhegel/tests/embedded/native/test_runner_tests.rs: span_mutation_proposals_do_not_depend_on_label_values"
 
 [upstream]
 tracker = "https://github.com/hegeldev/hegel/issues"
 issue   = "https://github.com/hegeldev/hegel/issues/127"
 pr      = "https://github.com/hegeldev/hegel/pull/134"
-state   = "issue open since 2026-12-01, pull request open since 2026-12-06 (CI green)"
+state   = "fixed in libhegel 0.53.4 (2026-12-07)"

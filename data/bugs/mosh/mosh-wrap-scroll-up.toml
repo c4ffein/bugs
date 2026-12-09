@@ -20,3 +20,45 @@ ref     = "hunts/terminals/runs/2026-12-06-first-session#mosh-wrap-scroll-up"
 kind = "hunt-test"
 path = "hunts/terminals/test_edit_vs_xterm.c"
 note = "make explore in hunts/terminals, 2026-12-07, on mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch applied (the fixed state, so the unknown-sequence bug does not hide it): 2 x 2, printf 'aa\\033[0Sa' differs from xterm 398; advisory 3 of 4 with xterm, 0 with mosh. Same with ORACLE=tmux (3 of 4 with tmux)."
+
+[[comparison]]
+input   = "printf 'aa\\033[0Sa'"
+columns = 2
+rows    = 2
+date    = "2026-12-08"
+by      = "make screens STATE=buggy in hunts/terminals"
+
+[[comparison.shows]]
+program = "mosh 1.4.0 (bc73a263)"
+screen  = [" a", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "xterm 398"
+screen  = ["  ", "a "]
+cursor  = [1, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "tmux 3.5a"
+screen  = ["  ", "a "]
+cursor  = [1, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "libvterm 0.3.3"
+screen  = ["  ", "a "]
+cursor  = [1, 1]
+
+[[comparison.shows]]
+program = "alacritty_terminal 0.26.0"
+screen  = ["  ", "a "]
+cursor  = [1, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "libghostty-vt 1.0.2-dev+573c4a2"
+screen  = ["aa", "a "]
+cursor  = [1, 1]
+pending_wrap = false

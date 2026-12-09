@@ -1,25 +1,170 @@
 # Projects whose bugs live here (`name` is how the site's title writes them). PyScotch and hegel-c keep their own bugs.
+# [project.llm]: what upstream says of work made with an LLM (PLAN.md §3.5). status is refused, disclose
+# (accepted when disclosed), accepted or unstated; read is when that was last looked up; each
+# [[project.llm.quote]] is what upstream wrote, word for word (line breaks folded), and where.
+
 [[project]]
 id = "scotch"
 name = "Scotch"
 upstream = "https://gitlab.inria.fr/scotch/scotch"
+
+[project.llm]
+status  = "unstated"
+read    = "2026-12-08"
+summary = "Nothing written in the repository: README.md and INSTALL.txt of v7.0.18 do not mention it. Reports go to the maintainer directly, by mail."
 
 [[project]]
 id = "linux"
 name = "Linux"
 upstream = "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git"
 
+[project.llm]
+status  = "disclose"
+read    = "2026-12-08"
+summary = "Allowed when disclosed. A human signs off and answers for the patch, the tools used are named in the changelog, a tool that found the bug included, and each maintainer may still refuse. Read on master in the two documents quoted."
+
+[[project.llm.quote]]
+by      = "Documentation/process/coding-assistants.rst"
+url     = "https://github.com/torvalds/linux/blob/master/Documentation/process/coding-assistants.rst"
+text    = "AI agents MUST NOT add Signed-off-by tags. Only humans can legally certify the Developer Certificate of Origin (DCO)."
+
+[[project.llm.quote]]
+by      = "Documentation/process/generated-content.rst"
+url     = "https://github.com/torvalds/linux/blob/master/Documentation/process/generated-content.rst"
+text    = "Second, when making a contribution, be transparent about the origin of content in cover letters and changelogs."
+
+[[project.llm.quote]]
+by      = "Documentation/process/generated-content.rst"
+url     = "https://github.com/torvalds/linux/blob/master/Documentation/process/generated-content.rst"
+text    = "if a tool was used to find a problem addressed by a change, that should be noted in the changelog."
+
+[[project.llm.quote]]
+by      = "Documentation/process/generated-content.rst"
+url     = "https://github.com/torvalds/linux/blob/master/Documentation/process/generated-content.rst"
+text    = "As with all contributions, individual maintainers have discretion to choose how they handle the contribution."
+
+[[project.llm.quote]]
+by      = "Documentation/process/generated-content.rst"
+url     = "https://github.com/torvalds/linux/blob/master/Documentation/process/generated-content.rst"
+text    = "You are expected to understand and to be able to defend everything you submit."
+
 [[project]]
 id = "libhegel"
 name = "libhegel"
 upstream = "https://github.com/hegeldev/hegel"
+
+[project.llm]
+status  = "accepted"
+read    = "2026-12-08"
+summary = "Nothing written about it (CONTRIBUTING.md is silent). The repository is set up for coding agents (AGENTS.md, .claude/, .agents/), and pull request 134, which we said Claude wrote, was merged the day after it was opened (2026-12-07)."
+
+[[project.llm.quote]]
+date    = "2026-12-04"
+by      = "echoumcp1 (member)"
+context = "on issue 127, after our comment whose examples we said Claude had generated"
+url     = "https://github.com/hegeldev/hegel/issues/127#issuecomment-7416796170"
+text    = "I think your suggested patch seems reasonable. I can add it to the existing bug fix PR or you can make the PR yourself."
 
 [[project]]
 id = "mosh"
 name = "mosh"
 upstream = "https://github.com/mobile-shell/mosh"
 
+[project.llm]
+status  = "refused"
+read    = "2026-12-08"
+summary = "Code and reports written by an LLM are refused; using one as a tool is not objected to. Six pull requests were closed with one sentence between June and November 2026, and a change would be taken \"only if it is entirely human authored\". A bug report written with an LLM was left open because it looked plausible, with no confidence in its text and a wish that such text be disclosed. Nothing in the repository says any of this: these comments are the only source."
+
+[[project.llm.quote]]
+date    = "2026-06-06"
+by      = "achernya (collaborator)"
+context = "closing pull request 1391"
+url     = "https://github.com/mobile-shell/mosh/pull/1391#issuecomment-4638473687"
+text    = "We will not be reviewing / accepting LLM generated PRs at this time."
+
+[[project.llm.quote]]
+date    = "2026-07-07"
+by      = "achernya (collaborator)"
+context = "closing pull request 1397"
+url     = "https://github.com/mobile-shell/mosh/pull/1397#issuecomment-4908293504"
+text    = "Since this was probably generated with an LLM and has no change description, closing. Note that we are not accepting LLM-generated contributions at this time."
+
+[[project.llm.quote]]
+date    = "2026-07-23"
+by      = "achernya (collaborator)"
+context = "on issue 1400, a bug report written with an LLM"
+url     = "https://github.com/mobile-shell/mosh/issues/1400#issuecomment-5059669083"
+text    = "Unfortunately I have no confidence in an LLM-written bug report. I have no problem with LLM tool use, but LLM generated text as a problem report means I now have to start from scratch."
+
+[[project.llm.quote]]
+date    = "2026-07-23"
+by      = "achernya (collaborator)"
+context = "on issue 1400, leaving it open"
+url     = "https://github.com/mobile-shell/mosh/issues/1400#issuecomment-5061000215"
+text    = "I'm leaving this open because it looks like a plausible issue. It's it were slop I would have closed it as such. I would prefer an LLM disclosure if the text is primarily not human authored though."
+
+[[project.llm.quote]]
+date    = "2026-07-28"
+by      = "cgull (member)"
+context = "on issue 1400, by the author of the code it is about"
+url     = "https://github.com/mobile-shell/mosh/issues/1400#issuecomment-5098389194"
+text    = "The summary's description of how the code works is just wrong and reads as AI slop to me."
+
+[[project.llm.quote]]
+date    = "2026-07-28"
+by      = "cgull (member)"
+context = "on issue 1400, what the report would need"
+url     = "https://github.com/mobile-shell/mosh/issues/1400#issuecomment-5098389194"
+text    = "At a minimum, you'll have to * create a failing test in Mosh's regression tests (which uses tmux) * create a correct explanation of the problem * create a correct _fix_ for that problem for anyone to take this seriously."
+
+[[project.llm.quote]]
+date    = "2026-07-29"
+by      = "achernya (collaborator)"
+context = "closing pull request 1402"
+url     = "https://github.com/mobile-shell/mosh/pull/1402#issuecomment-5117153238"
+text    = "We are not accepting LLM generated contributions at this time"
+
+[[project.llm.quote]]
+date    = "2026-08-26"
+by      = "achernya (collaborator)"
+context = "closing pull request 1406"
+url     = "https://github.com/mobile-shell/mosh/pull/1406#issuecomment-5431995107"
+text    = "We are not accepting LLM generated contributions at this time."
+
+[[project.llm.quote]]
+date    = "2026-09-06"
+by      = "achernya (collaborator)"
+context = "closing pull request 1411, after two other reasons"
+url     = "https://github.com/mobile-shell/mosh/pull/1411#issuecomment-5559960765"
+text    = "We also are not accepting LLM contributions at this time."
+
+[[project.llm.quote]]
+date    = "2026-09-25"
+by      = "achernya (collaborator)"
+context = "on issue 122, to a commenter"
+url     = "https://github.com/mobile-shell/mosh/issues/122#issuecomment-5838196393"
+text    = "Aside: are your comments your own words, or are you using an LLM?"
+
+[[project.llm.quote]]
+date    = "2026-10-05"
+by      = "achernya (collaborator)"
+context = "on issue 1415, asked \"Would you accept a change along these lines?\""
+url     = "https://github.com/mobile-shell/mosh/issues/1415#issuecomment-6001488387"
+text    = "Only if it is entirely human authored. We are not accepting LLM contributions at this time."
+
+[[project.llm.quote]]
+date    = "2026-11-07"
+by      = "achernya (collaborator)"
+context = "closing pull request 1441"
+url     = "https://github.com/mobile-shell/mosh/pull/1441#issuecomment-6713391180"
+text    = "We are not accepting LLM contributions at this time."
+
 [[project]]
 id = "tmux"
 name = "tmux"
 upstream = "https://github.com/tmux/tmux"
+
+[project.llm]
+status  = "unstated"
+read    = "2026-12-08"
+summary = "Nothing written: https://github.com/tmux/tmux/blob/master/.github/CONTRIBUTING.md does not mention it. .github/copilot-instructions.md only tells Copilot to leave no review comments."

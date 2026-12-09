@@ -1,0 +1,10 @@
+# Filed here directly (2026-12-08): a plan, nothing sent. `fixes` names bugs by id.
+id = "mosh-pending-wrap-report"
+project = "mosh"
+title = "Five sequences after which mosh forgets a pending wrap, where xterm does not"
+kind = "report"
+fixes = ["mosh-wrap-unknown-sequence", "mosh-wrap-save-cursor", "mosh-wrap-erase-in-line", "mosh-wrap-scroll-up", "mosh-wrap-one-row-scroll-region"]
+state = "planned"
+since = "2026-12-08"
+next = "Before writing: read mosh's source for the four suspected ones (their cause was not read), and read mosh issue 985 against the erase-in-line one. Then write the issue by hand, in our own words: mosh refuses text and code written by an LLM (data/projects.toml), so only the evidence the site prints for this submission is pasted, with a line saying how it was found. Decide whether the unknown-sequence one goes as a comment on issue 1041 instead of here."
+notes = "One report rather than five: the five ask one question, which sequences cancel the pending wrap. The comparisons were run on mosh 1.4.0 as released (2026-12-08)."

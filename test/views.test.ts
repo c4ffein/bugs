@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { filterBugs, parseFilters, table } from "../src/list";
 import { showText } from "../src/show";
 import { renderSite } from "../src/site";
-import { CLOSED, Tracker, load } from "../src/views";
+import { CLOSED, Tracker, comparisonText, issueText, llmLine, load } from "../src/views";
 
 const ROOT = join(import.meta.dir, "..");
 const t = await load();
@@ -119,4 +119,71 @@ test("site: every public bug has its uuid anchor, and #id redirects", () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// A project that refuses LLM work, a suspected bug of it with a known upstream
+// issue and a comparison, a confirmed one without, and a planned report of both.
+function upstreamFixture() {
+  const project = { id: "scotch", name: "Scotch", upstream: "https://example.org/scotch", llm: { status: "refused", read: "2026-12-08",
+    summary: "refused in a comment", quote: [{ text: "No LLM <contributions> at this time.", by: "a maintainer", date: "2026-11-07", url: "https://example.org/scotch/pull/1#c2" }] } };
+  const shows = [
+    { program: "ours 1.0", screen: ["aa", "  "], cursor: [0, 1], pending_wrap: true },
+    { program: "xterm 398", screen: ["aa", "a "], cursor: [1, 1] },
+    { program: "tmux 3.5a", screen: ["aa", "a "], cursor: [1, 1], pending_wrap: false },
+  ];
+  const a = bug("scotch-wrap", { state: "suspected", where: "a guess at the function",
+    upstream_issue: [{ url: "https://example.org/scotch/issues/9", title: "wrap goes wrong", state: "open", rel: "unsure", read: "2026-12-08", note: "not compared" }],
+    comparison: [{ input: "printf 'aa\\0337a'", columns: 2, rows: 2, date: "2026-12-08", by: "make screens", shows }] });
+  const b = bug("scotch-crash", { where: "src/x.c: f()", repro: "gord -x", versions_seen: ["7.0.18"] });
+  const p = bug("scotch-hidden", { disclosure: "private" });
+  const subs = [{ id: "scotch-wrap-report", project: "scotch", title: "two things", kind: "report", state: "planned", fixes: ["scotch-wrap", "scotch-crash", "scotch-hidden"] }];
+  return { a, b, p, project, t: new Tracker([a, b, p], subs, [project]) };
+}
+
+test("a comparison groups the programs that show the same thing, cursor counted from 1", () => {
+  const { a } = upstreamFixture();
+  expect(comparisonText(a.comparison[0])).toBe([
+    "printf 'aa\\0337a'      (screen: 2 columns x 2 rows)", "",
+    "ours 1.0", "    |aa|", "    |  |", "    cursor: row 1, column 2", "",
+    "xterm 398, tmux 3.5a", "    |aa|", "    |a |", "    cursor: row 2, column 2",
+  ].join("\n"));
+});
+
+test("the text for an issue holds the records' facts: no guessed `where`, what the tracker already has", () => {
+  const { a, b } = upstreamFixture();
+  const text = issueText([a, b]);
+  expect(text).toContain("### title of scotch-wrap");
+  expect(text).not.toContain("a guess at the function");               // suspected: the cause is not settled
+  expect(text).toContain("- https://example.org/scotch/issues/9 (open, may be the same bug): wrap goes wrong");
+  expect(text).toContain("Where: src/x.c: f()");                        // confirmed
+  expect(text).toContain("Reproducer: gord -x");
+  expect(text).toContain("Seen in: 7.0.18");
+  expect(text.match(/^```$/gm)?.length).toBe(2);                         // one fenced comparison
+});
+
+test("show and site: what upstream says of LLM work, what it already has, what to send", () => {
+  const f = upstreamFixture();
+  expect(llmLine(f.project)).toBe("LLM contributions: refused (read 2026-12-08)");
+  expect(llmLine({ id: "x" })).toBe("LLM contributions: not looked up");
+  const s = showText(f.t, f.a);
+  expect(s).toMatch(/upstream\s+LLM contributions: refused/);
+  expect(s).toContain("https://example.org/scotch/issues/9 [open] may be the same bug: wrap goes wrong");
+  expect(s).toContain("xterm 398, tmux 3.5a");
+
+  const html = renderSite(f.t);
+  expect(html).toContain(`<a href="#project-scotch">Scotch upstream</a> · LLM contributions: refused (read 2026-12-08)`);
+  expect(html).toContain(`<div id="d-project-scotch">`);
+  expect(html).toContain("<blockquote>No LLM &#60;contributions&#62; at this time.</blockquote>");   // word for word, escaped
+  expect(html).toContain(`<div id="d-submission-scotch-wrap-report">`);
+  expect(html).toContain(`<a href="#submission-scotch-wrap-report">scotch-wrap-report</a>`);
+  expect(html).toContain("text for one issue about these 3 bugs");
+  expect(html).toContain(`<div id="d-upstream">`);
+  expect(html).toContain("text for an issue about this bug");            // on the bug that has a comparison
+
+  // A public page keeps the project's sheet and has none for a submission, which may name a hidden bug.
+  const pub = renderSite(f.t, { public: true });
+  expect(pub).toContain(`<div id="d-project-scotch">`);
+  expect(pub).not.toContain("d-submission-");
+  expect(pub).not.toContain("#submission-");
+  expect(pub).not.toContain("scotch-hidden");
 });

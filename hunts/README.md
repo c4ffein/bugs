@@ -56,6 +56,7 @@ make help        # targets, and which references were found
 make refs        # fetch xterm + Xvfb, tmux, libvterm, libghostty-vt (no root)
 make test-pins   # every pin: buggy must fail, fixed must pass
 make explore     # every family of sequences, every kind that differs from xterm
+make screens SIZE=2x2 BYTES='\033[1;1Haa\0337a'   # one byte stream on every emulator, as the [[comparison]] of a bug record
 ```
 
 ## Intake: from findings to records

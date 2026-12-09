@@ -102,7 +102,7 @@ HEADERS = term.h term_gen.h term_check.h
 ORACLE_OBJS = build/ref_tmux.o build/ref_xterm.o
 
 .PHONY: FORCE help all clean list refs check-tmux check-xterm hegel-c-lib check-license \
-        test-pin test-pins fetch-pins explore test-loop
+        test-pin test-pins fetch-pins explore screens test-loop
 
 help:
 	@echo "hunts/terminals Makefile  (hegel-c: $(HEGEL_C))"
@@ -117,6 +117,9 @@ help:
 	@echo "                    Run every family against the wrap pin's state (default"
 	@echo "                    fixed) and print every distinct difference; never fails."
 	@echo "                    Oracle: xterm when it is there, else tmux"
+	@echo "  screens SIZE=<columns>x<rows> BYTES='<printf argument>' [STATE=fixed|buggy]"
+	@echo "                    What mosh and every reference show for one byte stream, as"
+	@echo "                    the [[comparison]] of a bug record (each program with its version)"
 	@echo "  test-loop         Repeat the pins' tests on their fixed state until one fails"
 	@echo "  refs              Fetch tmux, libvterm, xterm + Xvfb (Debian packages) and"
 	@echo "                    Ghostty's libghostty-vt into hunts/.cache/terminals/"
@@ -260,6 +263,38 @@ explore: hegel-c-lib check-$(ORACLE)
 		HEGEL_REPORT_MULTIPLE_FAILURES=1 HEGEL_TEST_CASES=$(EXPLORE_CASES) timeout 1800 $(CURDIR)/$$t 2>&1 || true; \
 	done
 
+# ---- screens -------------------------------------------------------------
+# One byte stream on every emulator: the evidence of a difference, printed as
+# the [[comparison]] table of a bug record (PLAN.md, 3.3), each program named
+# with its version.  It is read, then pasted: nothing here writes data/.
+# The stream is the printf line of a report; write a dollar sign as \044.
+#   make screens SIZE=2x2 BYTES='\033[1;1Haa\0337a'
+# mosh is the wrap pin's fixed state unless STATE=buggy (the release as it is).
+SCREENS_STATE = $(if $(STATE),$(STATE),fixed)
+build/screens.o: screens.c term.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/screens: build/screens.o $(MOSH_OBJS) $(ORACLE_OBJS) $(REF_OBJS)
+	$(CXX) -o $@ build/screens.o $(MOSH_OBJS) $(ORACLE_OBJS) $(REF_OBJS) $(REF_LIBS) -lpthread -lm -ldl
+
+screens:
+	@[ -n "$(SIZE)" ] && [ -n '$(BYTES)' ] || { \
+		echo "usage: make screens SIZE=<columns>x<rows> BYTES='<printf argument>' [STATE=fixed|buggy]" >&2; exit 2; }
+	@set -e; mkdir -p build; dir=$$($(WORKTREE) wrap_unknown_sequence --state $(SCREENS_STATE)); \
+	$(MAKE) --no-print-directory MOSH=$$dir build/screens >build/build-screens.log 2>&1 || \
+		{ echo "build failed (hunts/terminals/build/build-screens.log)" >&2; exit 1; }; \
+	. pins/wrap_unknown_sequence.conf; \
+	size='$(SIZE)'; \
+	SCREENS_BY="make screens STATE=$(SCREENS_STATE) in hunts/terminals" \
+	SCREENS_MOSH="mosh $$(sed -n 's/^AC_INIT(\[mosh\], *\[\([^]]*\)\].*/\1/p' $$dir/configure.ac) ($$(printf %.8s $$PIN_BUGGY_REF))$(if $(filter fixed,$(SCREENS_STATE)), with pins/$$PIN_FIX_PATCH)" \
+	SCREENS_XTERM="$$($(HEGEL_XTERM) -version 2>/dev/null | sed -n '1s/^XTerm(\([^)]*\)).*/xterm \1/p')" \
+	SCREENS_TMUX="$$($(HEGEL_TMUX) -V 2>/dev/null | head -1)" \
+	SCREENS_VTERM="libvterm $$(sed -n 's/^Version: *//p' $(DEB_PFX)/lib/x86_64-linux-gnu/pkgconfig/vterm.pc 2>/dev/null)" \
+	SCREENS_ALACRITTY="alacritty_terminal $$(sed -n '/^name = "alacritty_terminal"$$/{n;s/^version = "\(.*\)"$$/\1/p;}' ref_alacritty/Cargo.lock)" \
+	SCREENS_GHOSTTY="libghostty-vt $$(sed -n 's/^Version: *//p' $(GHOSTTY_PFX)/lib/pkgconfig/libghostty-vt.pc 2>/dev/null)" \
+	build/screens "$${size%x*}" "$${size#*x}" '$(BYTES)'
+
 # Overnight: the pinned tests on their fixed state, where a failure is news.
 test-loop:
 	@mkdir -p build; n=0; while for p in $(PINS); do \
@@ -285,4 +320,4 @@ check-license:
 
 # build/alacritty (cargo's target directory, a minute to rebuild) stays.
 clean:
-	rm -f $(TESTS) build/*.o build/*.log build/tmux_feed build/xterm_feed build/mosh/*.o build/mosh/.from
+	rm -f $(TESTS) build/*.o build/*.log build/tmux_feed build/xterm_feed build/screens build/mosh/*.o build/mosh/.from

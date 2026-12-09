@@ -12,6 +12,9 @@ the way: defects no record holds, which go through intake like any hunt's.
 Not blind: every agent worked from a checkout of this repository, with the
 record of each bug in hand.
 
+The briefs and what the run wrote (`runs/2026-12-07/`) say `reports/scotch/…`:
+that directory is `data/reports/scotch/…` since 2026-12-08.
+
 | File | |
 |---|---|
 | `BRIEF.md` | what an agent got to write the test of a bug that was only read in the source (80 bugs, 8 groups `M1`…`M8`) |
@@ -25,13 +28,24 @@ record of each bug in hand.
 
 The trees the run used are in `hunts/.cache/` (`infra18/`: v7.0.18 built as
 `asan`, `asan64`, `plain`, `tsan`, and `patched`, 7.0.18 with
-`reports/scotch/7.0.18/series`; `infra17/asan`: v7.0.17; `infra16/asan`
+`data/reports/scotch/7.0.18/series`; `infra17/asan`: v7.0.17; `infra16/asan`
 and `plain`: v7.0.16; v7.0.10 to v7.0.13, one flavour each, under
 `tests/F2-fixed-other/trees/`). All are read-only on purpose
 (`chmod -R u+w` undoes it): a test must never write in a tree. Each group's
 working files (`result.json`, built fixes, scratch programs) are in
-`hunts/.cache/tests/<group>/`; nothing here depends on them but the nine
-tests that are only red on those old trees.
+`hunts/.cache/tests/<group>/`.
+
+`hunts/.cache/` is not committed, and need not be kept:
+`bun run trees hunts/.cache` (`src/trees.ts`) builds every one of these trees
+again (the four old ones under `old/`), from an upstream checkout and the
+series of `data/reports/`, and the tests need nothing else from it. What the
+groups' working files held is in `runs/2026-12-07/`; a local fix is there as
+a patch, to be compiled again as `BRIEF-CONVERT.md` says before `--preload`
+can take it. Both were tried once, on 2026-12-07, with the shell script that
+`src/trees.ts` replaced the next day (same steps, the same `Makefile.inc`
+byte for byte): on trees built by the script every test gave what
+`results.toml` records, and each of the 108 local fixes, built again from its
+patch, turned its test green.
 
 ```sh
 bun run witness --trees hunts/.cache/infra18 --at 7.0.18             # every test against the records

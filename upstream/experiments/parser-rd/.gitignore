@@ -1,7 +1,0 @@
-# Build artifacts and generated corpora — the sources + README + gen.py are the spike.
-differ
-dump
-repro
-*.o
-*.txt
-core.*

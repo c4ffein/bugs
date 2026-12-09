@@ -20,3 +20,297 @@ ref     = "hunts/terminals/runs/2026-12-06-first-session#tmux-pending-wrap-curso
 kind = "hunt-test"
 path = "hunts/terminals/test_erase_vs_tmux.c"
 note = "make explore ORACLE=tmux in hunts/terminals, 2026-12-07, on mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch applied (the fixed state, so the unknown-sequence bug does not hide it) against tmux 3.5a: 2 x 2, tmux alone (0 of 4 references with it, 4 with mosh) on printf 'aa\\033[0X' (erase characters), 'aa\\033[0J' (erase in display), 'aa\\033[0@' (insert blanks), 'aa\\033[0da' (cursor row), 'aa\\033[0D' (cursor back) and 'aa\\010' (backspace); 'aa\\033[0P' (delete characters): 1 of 4 with tmux. Also test_edit_vs_tmux.c and test_motion_vs_tmux.c."
+
+[[comparison]]
+input   = "printf 'aa\\033[0X'"
+columns = 2
+rows    = 2
+date    = "2026-12-08"
+by      = "make screens STATE=fixed in hunts/terminals"
+
+[[comparison.shows]]
+program = "mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "xterm 398"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "tmux 3.5a"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "libvterm 0.3.3"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+
+[[comparison.shows]]
+program = "alacritty_terminal 0.26.0"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "libghostty-vt 1.0.2-dev+573c4a2"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison]]
+input   = "printf 'aa\\033[0J'"
+columns = 2
+rows    = 2
+date    = "2026-12-08"
+by      = "make screens STATE=fixed in hunts/terminals"
+
+[[comparison.shows]]
+program = "mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "xterm 398"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "tmux 3.5a"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "libvterm 0.3.3"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+
+[[comparison.shows]]
+program = "alacritty_terminal 0.26.0"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "libghostty-vt 1.0.2-dev+573c4a2"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison]]
+input   = "printf 'aa\\033[0@'"
+columns = 2
+rows    = 2
+date    = "2026-12-08"
+by      = "make screens STATE=fixed in hunts/terminals"
+
+[[comparison.shows]]
+program = "mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "xterm 398"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "tmux 3.5a"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "libvterm 0.3.3"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+
+[[comparison.shows]]
+program = "alacritty_terminal 0.26.0"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "libghostty-vt 1.0.2-dev+573c4a2"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison]]
+input   = "printf 'aa\\033[0da'"
+columns = 2
+rows    = 2
+date    = "2026-12-08"
+by      = "make screens STATE=fixed in hunts/terminals"
+
+[[comparison.shows]]
+program = "mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "xterm 398"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "tmux 3.5a"
+screen  = ["aa", "a "]
+cursor  = [1, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "libvterm 0.3.3"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+
+[[comparison.shows]]
+program = "alacritty_terminal 0.26.0"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "libghostty-vt 1.0.2-dev+573c4a2"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison]]
+input   = "printf 'aa\\033[0D'"
+columns = 2
+rows    = 2
+date    = "2026-12-08"
+by      = "make screens STATE=fixed in hunts/terminals"
+
+[[comparison.shows]]
+program = "mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch"
+screen  = ["aa", "  "]
+cursor  = [0, 0]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "xterm 398"
+screen  = ["aa", "  "]
+cursor  = [0, 0]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "tmux 3.5a"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "libvterm 0.3.3"
+screen  = ["aa", "  "]
+cursor  = [0, 0]
+
+[[comparison.shows]]
+program = "alacritty_terminal 0.26.0"
+screen  = ["aa", "  "]
+cursor  = [0, 0]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "libghostty-vt 1.0.2-dev+573c4a2"
+screen  = ["aa", "  "]
+cursor  = [0, 0]
+pending_wrap = false
+
+[[comparison]]
+input   = "printf 'aa\\010'"
+columns = 2
+rows    = 2
+date    = "2026-12-08"
+by      = "make screens STATE=fixed in hunts/terminals"
+
+[[comparison.shows]]
+program = "mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch"
+screen  = ["aa", "  "]
+cursor  = [0, 0]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "xterm 398"
+screen  = ["aa", "  "]
+cursor  = [0, 0]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "tmux 3.5a"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "libvterm 0.3.3"
+screen  = ["aa", "  "]
+cursor  = [0, 0]
+
+[[comparison.shows]]
+program = "alacritty_terminal 0.26.0"
+screen  = ["aa", "  "]
+cursor  = [0, 0]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "libghostty-vt 1.0.2-dev+573c4a2"
+screen  = ["aa", "  "]
+cursor  = [0, 0]
+pending_wrap = false
+
+[[comparison]]
+input   = "printf 'aa\\033[0P'"
+columns = 2
+rows    = 2
+date    = "2026-12-08"
+by      = "make screens STATE=fixed in hunts/terminals"
+
+[[comparison.shows]]
+program = "mosh 1.4.0 (bc73a263) with pins/wrap_unknown_sequence.patch"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "xterm 398"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = false
+
+[[comparison.shows]]
+program = "tmux 3.5a"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "libvterm 0.3.3"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+
+[[comparison.shows]]
+program = "alacritty_terminal 0.26.0"
+screen  = ["a ", "  "]
+cursor  = [0, 1]
+pending_wrap = true
+
+[[comparison.shows]]
+program = "libghostty-vt 1.0.2-dev+573c4a2"
+screen  = ["aa", "  "]
+cursor  = [0, 1]
+pending_wrap = true

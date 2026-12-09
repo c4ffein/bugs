@@ -5,7 +5,12 @@
 
 Found 2026-11-30 by hegel-c's `experiments/libhegel-vs-hegel-c`, re-run on
 libhegel 0.53.2. Reported as hegeldev/hegel#127 (2026-12-01), fix sent as
-hegeldev/hegel#134 (2026-12-06, open).
+hegeldev/hegel#134 (2026-12-06).
+
+**Status, 2026-12-08: fixed upstream in libhegel 0.53.4.** The pull request was
+merged on 2026-12-07 and released the same day. With the reproducer below,
+0.53.3 still gives the two checksums and 0.53.4 gives one for the five labels
+(`e865bf8d2828b2f0`).
 
 ## What happens
 

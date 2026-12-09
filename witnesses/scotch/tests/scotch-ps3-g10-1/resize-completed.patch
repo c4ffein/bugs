@@ -2,7 +2,7 @@ SPDX-License-Identifier: MIT
 Copyright (c) 2026 c4ffein
 
 Completion of vmeshSeparateFmResize() for Scotch 7.0.18, taken from patch
-0232 of reports/scotch/7.0.18/series ("complete hash table resizing in
+0232 of data/reports/scotch/7.0.18/series ("complete hash table resizing in
 vmeshSeparateFm()").  check.sh applies it to a copy of the two files of a
 tree in which the routine still ends with exit (1), so that what follows
 a successful resize can be run.  It does not touch the place that the
