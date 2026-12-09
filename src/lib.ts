@@ -41,6 +41,17 @@ export function walk(dir: string, ext: string): string[] {
 
 export type Bug = { uuid: string; id: string; project: string; file: string; [k: string]: any };
 
+// A project of data/projects.toml. `llm` is what its upstream says of work made
+// with an LLM: a status, when that was last read, our summary, and what
+// upstream wrote, word for word (PLAN.md §3.5).
+export type Quote = { text: string; by?: string; date?: string; url?: string };
+export type Project = {
+  id: string; name?: string; upstream?: string;
+  llm?: { status?: string; read?: string; summary?: string; quote?: Quote[] };
+  [k: string]: any;
+};
+export const projects = async (): Promise<Project[]> => (await readToml(join(DATA, "projects.toml"))).project ?? [];
+
 export async function bugs(): Promise<Bug[]> {
   const out: Bug[] = [];
   for (const f of walk(join(DATA, "bugs"), ".toml")) out.push({ ...(await readToml(f)), file: f });

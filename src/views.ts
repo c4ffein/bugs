@@ -3,7 +3,7 @@
 // plain data that each view renders its own way.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { type Bug, DATA, bugs, readToml } from "./lib";
+import { type Bug, DATA, type Project, bugs, projects, readToml } from "./lib";
 
 // Known states in life order, then the closed ones. Unknown states sort after.
 export const STATES = ["lead", "suspected", "unclear", "confirmed", "patch-ready", "reported", "fixed-upstream",
@@ -62,7 +62,7 @@ export class Tracker {
   incoming = new Map<string, { from: Bug; link: any }[]>(); // bug id → links pointing at it
   fixedBy = new Map<string, Submission[]>(); // bug id → submissions listing it in `fixes`
 
-  constructor(public bugs: Bug[], public submissions: Submission[] = []) {
+  constructor(public bugs: Bug[], public submissions: Submission[] = [], public projects: Project[] = []) {
     for (const b of bugs) for (const a of b.aliases ?? []) this.byName.set(a.toLowerCase(), b);
     for (const b of bugs) {
       this.byName.set(b.id.toLowerCase(), b);
@@ -79,6 +79,9 @@ export class Tracker {
   }
 
   resolve = (name: string) => (name ? this.byName.get(String(name).toLowerCase()) : undefined);
+  project = (id: string) => this.projects.find((p) => p.id === id);
+  // The bugs a submission names in `fixes`, those known here only.
+  bugsOf = (s: Submission) => (s.fixes ?? []).map((f) => this.resolve(f)).filter((b): b is Bug => !!b);
 
   // Forward links as stored, then the reverse ones; a symmetric pair stored on
   // both sides is shown once.
@@ -95,7 +98,7 @@ export class Tracker {
 }
 
 export async function load() {
-  return new Tracker(await bugs(), await submissions());
+  return new Tracker(await bugs(), await submissions(), await projects());
 }
 
 // Fields shown first, in this order; the rest of a bug's scalar fields follow
@@ -104,7 +107,8 @@ export const FIELD_ORDER = ["uuid", "id", "project", "title", "state", "state_be
   "where", "kind", "severity", "confidence", "reach", "disclosure", "first_seen", "fixed_in", "fixed_by",
   "introduced_by", "aliases", "writeup", "notes"];
 // Shown in their own sections, or not at all.
-export const SECTIONS = ["file", "imported", "presence", "source", "discovery", "witness", "link", "recheck"];
+export const SECTIONS = ["file", "imported", "presence", "source", "discovery", "witness", "link", "recheck",
+  "upstream_issue", "comparison"];
 
 export function fields(b: Bug): [string, any][] {
   const keys = [...FIELD_ORDER.filter((k) => k in b), ...Object.keys(b).filter((k) => !FIELD_ORDER.includes(k) && !SECTIONS.includes(k))];
@@ -150,4 +154,66 @@ export function importedSummary(rec: any): string {
   const parts = KEY_FIELDS.filter((k) => rec[k] !== undefined && rec[k] !== "" && typeof rec[k] !== "object").map((k) => `${k}=${short(String(rec[k]))}`);
   const more = Object.keys(rec).length - parts.length;
   return parts.join("  ") + (more > 0 ? `  (+${more} more)` : "");
+}
+
+// ---- upstream: what a project says of LLM work, what its tracker already holds, and what to send ----
+
+// [project.llm].status, as the views word it.
+export const LLM_STATUS: Record<string, string> = {
+  refused: "refused", disclose: "accepted when disclosed", accepted: "accepted", unstated: "nothing stated",
+};
+export const llmLine = (p?: Project) => (p?.llm?.status
+  ? `LLM contributions: ${LLM_STATUS[p.llm.status] ?? p.llm.status}${p.llm.read ? ` (read ${p.llm.read})` : ""}`
+  : "LLM contributions: not looked up");
+
+// [[upstream_issue]] of a bug: what the upstream tracker already holds about
+// it, whoever wrote it. `rel` says how sure we are that it is this bug.
+export const ISSUE_RELS: Record<string, string> = { same: "the same bug", related: "related", unsure: "may be the same bug" };
+export const upstreamIssuesOf = (b: Bug): any[] => b.upstream_issue ?? [];
+export const upstreamIssueText = (u: any) =>
+  `${u.url ?? "?"} [${u.state ?? "?"}] ${ISSUE_RELS[u.rel] ?? u.rel ?? "?"}${u.title ? `: ${u.title}` : ""}`;
+
+// [[comparison]] of a bug: one input and what each program shows for it
+// (`screen`, the rows of a terminal, with a 0-based `cursor`; or `output`).
+// As text: the input, then each distinct result under the programs that give
+// it, rows between bars so that blanks show, the cursor counted from 1 as the
+// escape sequences count it.
+export const comparisonsOf = (b: Bug): any[] => b.comparison ?? [];
+export function comparisonText(c: any): string {
+  const out = [`${c.input ?? "?"}${c.columns && c.rows ? `      (screen: ${c.columns} columns x ${c.rows} rows)` : ""}`];
+  const groups = new Map<string, any[]>();
+  for (const s of c.shows ?? []) {
+    const k = JSON.stringify([s.screen ?? s.output, s.cursor]);
+    groups.set(k, [...(groups.get(k) ?? []), s]);
+  }
+  for (const g of groups.values()) {
+    const s = g[0];
+    out.push("", g.map((x) => x.program ?? "?").join(", "));
+    if (Array.isArray(s.screen)) out.push(...s.screen.map((r: string) => `    |${r}|`));
+    else out.push(...String(s.output ?? "").split("\n").map((l) => `    ${l}`));
+    if (Array.isArray(s.cursor)) out.push(`    cursor: row ${s.cursor[0] + 1}, column ${s.cursor[1] + 1}`);
+  }
+  return out.join("\n");
+}
+
+// What an upstream issue about these bugs needs, as Markdown to paste under
+// one's own words: what the records hold and nothing else (no greeting, no
+// account of the method). `where` is given only once the cause is settled
+// (from `confirmed` on): before that it is a guess, and reads as a claim.
+const SETTLED = ["confirmed", "patch-ready", "reported", "fixed-upstream"];
+export function issueText(bugs: Bug[]): string {
+  const parts = bugs.map((b) => {
+    const lines = [`### ${b.title ?? b.id}`, ""];
+    if (b.where && SETTLED.includes(b.state)) lines.push(`Where: ${b.where}`, "");
+    const cs = comparisonsOf(b);
+    for (const c of cs) lines.push("```", comparisonText(c), "```", "");
+    if (!cs.length && typeof b.repro === "string") lines.push(`Reproducer: ${b.repro}`, "");
+    const present = presenceOf(b).filter(([, p]) => p !== "fixed").map(([v]) => v);
+    const seen = present.length ? present : (b.versions_seen ?? []);
+    if (!cs.length && seen.length) lines.push(`Seen in: ${seen.join(", ")}`, "");
+    const known = upstreamIssuesOf(b);
+    if (known.length) lines.push("Already in the tracker:", ...known.map((u) => `- ${u.url} (${u.state ?? "?"}, ${ISSUE_RELS[u.rel] ?? u.rel ?? "?"})${u.title ? `: ${u.title}` : ""}`), "");
+    return lines.join("\n").trimEnd();
+  });
+  return `${parts.join("\n\n")}\n`;
 }

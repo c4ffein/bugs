@@ -6,7 +6,8 @@ import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { type Bug, ROOT } from "./lib";
 import {
-  type Tracker, discoveriesOf, discoveryDate, fields, flat, importedSummary, load, presenceOf, recheckText, rechecksOf, residueOf, witnessText,
+  type Tracker, comparisonText, comparisonsOf, discoveriesOf, discoveryDate, fields, flat, importedSummary, llmLine, load, presenceOf,
+  recheckText, rechecksOf, residueOf, upstreamIssueText, upstreamIssuesOf, witnessText,
 } from "./views";
 
 // A record printed TOML-like, for reading (scripts never write TOML).
@@ -33,6 +34,7 @@ export function showText(t: Tracker, b: Bug, full = false): string {
   const w = Math.max(...fs.map(([k]) => k.length));
   for (const [k, v] of fs) out.push(`${k.padEnd(w)}  ${flat(v)}`);
   out.push(`${"file".padEnd(w)}  ${relative(ROOT, b.file ?? "")}`);
+  if (t.project(b.project)) out.push(`${"upstream".padEnd(w)}  ${llmLine(t.project(b.project))}`);
   const writeup = `data/writeups/${b.id}.md`;
   if (!b.writeup && existsSync(join(ROOT, writeup))) out.push(`${"writeup".padEnd(w)}  ${writeup}`);
 
@@ -59,6 +61,18 @@ export function showText(t: Tracker, b: Bug, full = false): string {
       out.push(`  ${recheckText(r)}`);
       for (const k of ["evidence", "where", "to_fix", "notes"]) if (r[k]) out.push(`      ${k.replace("_", " ")}: ${r[k]}`);
     }
+  }
+  if (upstreamIssuesOf(b).length) {
+    section("already upstream");
+    for (const u of upstreamIssuesOf(b)) {
+      out.push(`  ${upstreamIssueText(u)}`);
+      if (u.note) out.push(`      ${u.note}${u.read ? ` (read ${u.read})` : ""}`);
+    }
+  }
+  if (comparisonsOf(b).length) {
+    section("comparisons");
+    for (const c of comparisonsOf(b)) out.push(...comparisonText(c).split("\n").map((l) => `  ${l}`), `      ${[c.date, c.by].filter(Boolean).join(", ")}`, "");
+    out.pop();
   }
   const links = t.links(b);
   if (links.length) {

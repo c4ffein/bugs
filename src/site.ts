@@ -5,10 +5,11 @@
 // others, and refuses to write a page that still names one.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { type Bug, DATA, ROOT, readToml } from "./lib";
+import { type Bug, DATA, type Project, ROOT, readToml } from "./lib";
 import {
-  CLOSED, Tracker, byStateOrder, discoveriesOf, discoveryDate, fields, flat, isOpen, load, presenceOf, sortBugs,
-  lastRecheck, recheckText, rechecksOf, residueOf, versionsOf, witnessText,
+  CLOSED, ISSUE_RELS, LLM_STATUS, type Submission, Tracker, byStateOrder, comparisonText, comparisonsOf, discoveriesOf, discoveryDate,
+  fields, flat, isOpen, issueText, lastRecheck, llmLine, load, presenceOf, recheckText, rechecksOf, residueOf, sortBugs,
+  upstreamIssuesOf, versionsOf, witnessText,
 } from "./views";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -71,7 +72,7 @@ export function sourcesOf(b: Bug): SourceGroup[] {
     .filter((r) => r.version && r.files.length)
     .sort((x, y) => y.version.localeCompare(x.version, undefined, { numeric: true }));
   if (reviews[0]) {
-    const base = join(ROOT, "reports", b.project, reviews[0].version);
+    const base = join(ROOT, "data", "reports", b.project, reviews[0].version);
     add("fix", `patches against ${b.project} ${reviews[0].version}`, join(base, "patches"), reviews[0].files.map((f) => join(base, f)));
   }
   // Reproducers: each witness that is a file or a directory here, and for a
@@ -89,10 +90,59 @@ export function sourcesOf(b: Bug): SourceGroup[] {
   return groups;
 }
 
-function detail(t: Tracker, b: Bug, code: SourceGroup[] = []): string {
-  const li = (items: string[]) => (items.length ? `<ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>` : "");
-  const sec = (name: string, items: string[]) => (items.length ? `<h4>${name}</h4>${li(items)}` : "");
-  const bugRef = (x: Bug) => `<a href="#${esc(x.uuid)}">${esc(x.id)}</a> <span class="st">${esc(x.state)}</span> ${esc(x.title)}`;
+const li = (items: string[]) => (items.length ? `<ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>` : "");
+const sec = (name: string, items: string[]) => (items.length ? `<h4>${name}</h4>${li(items)}` : "");
+const bugRef = (x: Bug) => `<a href="#${esc(x.uuid)}">${esc(x.id)}</a> <span class="st">${esc(x.state)}</span> ${esc(x.title)}`;
+
+// ---- upstream: the sheets of a project and of a submission, and what a bug's own sheet says of them ----
+// They open like a bug's, by their anchor: #project-<id>, #submission-<id>, #upstream.
+
+// What a project's upstream says of work made with an LLM, on one line that opens the project's sheet.
+const llmNote = (p?: Project) => (p ? `<p class="llm"><a href="#project-${esc(p.id)}">${esc(p.name ?? p.id)} upstream</a> · ${esc(llmLine(p))}</p>` : "");
+
+// A text to take away: "copy" copies what the <pre> holds.
+const pasteBox = (label: string, text: string, open = false) =>
+  `<details class="paste"${open ? " open" : ""}><summary>${esc(label)}</summary>` +
+  `<p class="muted">What the records hold, and nothing else: your own words go above it. What the project says of work made with an LLM is on its sheet.</p>` +
+  `<button type="button" class="copy">copy</button><pre>${esc(text)}</pre></details>`;
+
+const subRef = (s: Submission, link: boolean) =>
+  `${link ? `<a href="#submission-${esc(s.id)}">${esc(s.id)}</a>` : esc(s.id)} <span class="st">${esc(s.state)}</span> ${esc(s.title)}`;
+
+function projectSheet(t: Tracker, p: Project, subs: Submission[]): string {
+  const mine = t.bugs.filter((b) => b.project === p.id);
+  const quotes = (p.llm?.quote ?? []).map((q) =>
+    `<blockquote>${esc(q.text)}</blockquote><p class="muted qby">${[q.by, q.date, q.context].filter(Boolean).map(esc).join(", ")}${q.url ? ` · ${rich(q.url)}` : ""}</p>`).join("");
+  return `<p class="did">project</p><p class="dtitle">${esc(p.name ?? p.id)}</p><dl>` +
+    `<dt>upstream</dt><dd>${rich(p.upstream ?? "")}</dd>` +
+    `<dt>bugs here</dt><dd>${mine.length}, ${mine.filter(isOpen).length} of them open</dd>` +
+    `<dt>LLM contributions</dt><dd>${esc(p.llm?.status ? LLM_STATUS[p.llm.status] ?? p.llm.status : "not looked up")}${p.llm?.read ? ` <span class="muted">(read ${esc(p.llm.read)})</span>` : ""}</dd></dl>` +
+    (p.llm?.summary ? `<h4>what upstream says of work made with an LLM</h4><p>${rich(p.llm.summary)}</p>` : "") +
+    (quotes ? `<h4>in their words</h4>${quotes}` : "") +
+    sec("submissions", subs.map((s) => subRef(s, true)));
+}
+
+// One thing sent upstream, or to send: its bugs, and what an issue about them needs.
+function submissionSheet(t: Tracker, s: Submission): string {
+  const bs = t.bugsOf(s);
+  const rows = Object.entries(s).filter(([k]) => !["id", "title", "state", "fixes"].includes(k))
+    .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${rich(flat(v))}</dd>`);
+  return `<p class="did">${esc(s.id)} <span class="st">${esc(s.state)}</span></p><p class="dtitle">${rich(s.title)}</p>${llmNote(t.project(s.project))}` +
+    `<dl>${rows.join("")}</dl>` + sec("bugs", bs.map(bugRef)) +
+    (bs.length ? pasteBox(bs.length > 1 ? `text for one issue about these ${bs.length} bugs` : "text for an issue", issueText(bs), true) : "");
+}
+
+const SUBMISSION_ORDER = ["planned", "draft", "changes-requested", "sent", "merged"];
+function upstreamSheet(t: Tracker, projects: Project[], subs: Submission[]): string {
+  const rank = (s: Submission) => (SUBMISSION_ORDER.indexOf(s.state ?? "") + 1 || 99);
+  return `<p class="did">upstream</p><p class="dtitle">The projects, what each says of work made with an LLM, and what was sent to them</p>` +
+    sec("projects", projects.map((p) => `<a href="#project-${esc(p.id)}">${esc(p.name ?? p.id)}</a> · ${esc(llmLine(p))}`)) +
+    sec("submissions", [...subs].sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id)).map((s) =>
+      `${subRef(s, true)} <span class="muted">${esc(s.project ?? "")}, ${(s.fixes ?? []).length} bug${(s.fixes ?? []).length === 1 ? "" : "s"}</span>`));
+}
+
+// `sheets`: the page also holds the sheets of the submissions (not on a public page).
+function detail(t: Tracker, b: Bug, code: SourceGroup[] = [], sheets = false): string {
 
   const rows = fields(b).filter(([k]) => k !== "title" && k !== "id")
     .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${k === "uuid" ? `<a href="#${esc(v)}">${esc(v)}</a>` : rich(flat(v))}</dd>`);
@@ -112,10 +162,18 @@ function detail(t: Tracker, b: Bug, code: SourceGroup[] = []): string {
   const codes = code.map((g) => `${esc(g.what)} <span class="muted">${esc(g.where)}</span><br>` +
     g.files.map((f) => `<a class="src" href="src/${esc(f.path)}">${esc(f.label)}</a>`).join(" · ") +
     (g.more ? ` <span class="muted">and ${g.more} more there</span>` : ""));
-  const subs = (t.fixedBy.get(b.id) ?? []).map((s) => `${esc(s.id)} <span class="st">${esc(s.state)}</span> ${esc(s.title)}`);
-  return `<p class="did">${esc(b.id)} <span class="st">${esc(b.state)}</span></p><p class="dtitle">${rich(b.title)}</p><dl>${rows.join("")}</dl>` +
+  const subs = (t.fixedBy.get(b.id) ?? []).map((s) => subRef(s, sheets));
+  // What upstream's tracker already holds, and what each program shows for one input.
+  const known = upstreamIssuesOf(b).map((u: any) =>
+    `${rich(u.url ?? "")} <span class="st">${esc(u.state ?? "?")}</span> ${esc(ISSUE_RELS[u.rel] ?? u.rel ?? "?")}${u.title ? `: ${esc(u.title)}` : ""}` +
+    (u.note || u.read ? `<br><span class="muted">${rich(u.note ?? "")}${u.read ? ` (read ${esc(u.read)})` : ""}</span>` : ""));
+  const cmps = comparisonsOf(b).map((c: any) =>
+    `<pre class="cmp">${esc(comparisonText(c))}</pre><p class="muted qby">${esc([c.date, c.by].filter(Boolean).join(", "))}</p>`).join("");
+  return `<p class="did">${esc(b.id)} <span class="st">${esc(b.state)}</span></p><p class="dtitle">${rich(b.title)}</p>${llmNote(t.project(b.project))}<dl>${rows.join("")}</dl>` +
     sec("presence", presence) + sec("discoveries", discoveries) + sec("sources", sources) +
-    sec("witnesses", witnesses) + sec("source code", codes) + sec("re-checks", rechecks) + sec("links", links) + sec("submissions", subs);
+    sec("witnesses", witnesses) + sec("source code", codes) + sec("re-checks", rechecks) + sec("links", links) +
+    sec("already upstream", known) + (cmps ? `<h4>comparisons</h4>${cmps}` : "") + sec("submissions", subs) +
+    (cmps && isOpen(b) ? pasteBox("text for an issue about this bug", issueText([b])) : "");
 }
 
 // The "to fix" column, from the latest re-check: what upstream still has to do.
@@ -170,7 +228,7 @@ const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -
 export function renderSite(all: Tracker, opts: { public?: boolean; commit?: string; repo?: string; sha?: string; code?: Map<string, SourceGroup[]>; names?: Record<string, string>; field?: boolean } = {}): string {
   const shown = sortBugs(opts.public ? all.bugs.filter((b) => b.disclosure === "public") : all.bugs);
   // Links and submissions resolve only among the bugs shown.
-  const t = new Tracker(shown, all.submissions);
+  const t = new Tracker(shown, all.submissions, all.projects);
   const versions = versionsOf(shown, "scotch");
   const { prefix, short } = shortVersions(versions);
   const states = [...new Set(shown.map((b) => b.state))].sort(byStateOrder);
@@ -204,7 +262,13 @@ export function renderSite(all: Tracker, opts: { public?: boolean; commit?: stri
       `<td data-k="${String(states.indexOf(b.state)).padStart(3, "0")}">${esc(b.state)}</td><td>${esc(b.kind ?? "")}</td>` +
       `${pres}${fixCell(b)}<td class="title" title="${esc(b.title)}">${esc(b.title)}</td></tr>\n`;
   }).join("");
-  const details = shown.map((b) => `<div id="d-${esc(b.uuid)}">${detail(t, b, opts.code?.get(b.uuid))}</div>\n`).join("");
+  // A public page has no sheet for a submission: one may name bugs the page hides.
+  const subs = opts.public ? [] : all.submissions;
+  const sheetProjects = all.projects.filter((p) => projects.includes(p.id));
+  const details = shown.map((b) => `<div id="d-${esc(b.uuid)}">${detail(t, b, opts.code?.get(b.uuid), !opts.public)}</div>\n`).join("") +
+    sheetProjects.map((p) => `<div id="d-project-${esc(p.id)}">${projectSheet(t, p, subs.filter((s) => s.project === p.id))}</div>\n`).join("") +
+    subs.map((s) => `<div id="d-submission-${esc(s.id)}">${submissionSheet(t, s)}</div>\n`).join("") +
+    (sheetProjects.length ? `<div id="d-upstream">${upstreamSheet(t, sheetProjects, subs)}</div>\n` : "");
 
   // id and alias → uuid, for #<id> anchors.
   const names: Record<string, string> = {};
@@ -226,6 +290,7 @@ export function renderSite(all: Tracker, opts: { public?: boolean; commit?: stri
 <span class="ctl grow"><input id="q" type="search" placeholder="search id, uuid, title, where…"><i class="fc-ring"></i></span>
 <span class="ctl"><button id="views-btn" type="button" title="views: the built-in ones and those you saved in this browser">views</button><i class="fc-ring"></i></span>
 <span class="ctl"><button id="cols-btn" type="button" title="show, hide and reorder columns">columns</button><i class="fc-ring"></i></span>
+<span class="ctl"><button id="up-btn" type="button" title="the projects, what each says of work made with an LLM, and what was sent to them">upstream</button><i class="fc-ring"></i></span>
 <span class="ctl"><button id="help-btn" type="button" title="how this page works">help</button><i class="fc-ring"></i></span>
 <span id="shown" class="muted"><span class="ph" aria-hidden="true">${"9".repeat(String(shown.length).length)} shown</span><span id="shown-n">…</span></span>
 </div>
@@ -484,6 +549,17 @@ ul { list-style: none; padding-left: 1.2rem; margin: 0.2rem 0; }
 li { position: relative; margin: 0.1rem 0; overflow-wrap: anywhere; }
 ul li::before { content: ""; position: absolute; left: -0.85em; top: 0.6em; width: 0.38em; height: 0.38em;
   border-radius: 50%; background: var(--chrome); }
+/* Upstream: what the project says of LLM work, comparisons, quotes, and a text to copy. */
+.llm { margin: -0.5rem 0 0.8rem; font-size: 0.85rem; color: var(--text-muted); }
+pre.cmp, .paste pre { margin: 0.3rem 0 0; padding: 0.6rem 0.8rem; border: 1px solid var(--border); overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; line-height: 1.45; }
+.paste { margin-top: 1rem; }
+.paste summary { cursor: pointer; color: var(--chrome); }
+.paste pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.paste .copy { margin: 0.2rem 0 0.4rem; }
+blockquote { margin: 0.6rem 0 0.1rem; padding: 0.1rem 0 0.1rem 0.9rem; border-left: 3px solid var(--chrome); }
+.qby { margin: 0.1rem 0 0.6rem 0.9rem; font-size: 0.8rem; }
+pre.cmp + .qby { margin-left: 0; }
 .foot { font-size: 0.8rem; margin-top: 1rem; }
 /* The repository and the commit are links that look like the text around them. */
 .foot a, .foot a:hover, .foot a:visited { color: inherit; text-decoration: none; }
@@ -984,6 +1060,23 @@ function openSrc(path, href) {
     srcBody.textContent = 'This file could not be loaded (the page was opened without its src/ folder, or as a local file).\\nIn the repository it is at ' + path;
   });
 }
+// "copy" puts the text of its box on the clipboard. The Clipboard API needs a
+// secure context (https, or localhost): elsewhere the text is selected and
+// copied the old way, and stays selected if that fails too.
+function copyBox(btn) {
+  const pre = btn.parentElement.querySelector('pre');
+  const done = (ok) => { btn.textContent = ok ? 'copied' : 'selected: copy it by hand'; setTimeout(() => { btn.textContent = 'copy'; }, 1800); };
+  const old = () => {
+    const r = document.createRange(), s = getSelection();
+    r.selectNodeContents(pre); s.removeAllRanges(); s.addRange(r);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    if (ok) s.removeAllRanges();
+    done(ok);
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(pre.textContent).then(() => done(true), old); else old();
+}
+document.getElementById('up-btn').addEventListener('click', () => reveal('upstream'));
 document.getElementById('src-bg').addEventListener('click', closeSrc);
 document.getElementById('src-x').addEventListener('click', closeSrc);
 document.getElementById('modal-bg').addEventListener('click', closeBug);
@@ -991,6 +1084,8 @@ document.getElementById('modal-x').addEventListener('click', closeBug);
 
 document.addEventListener('click', (e) => {
   if (popFor && e.target.isConnected && !e.target.closest('#pop, #bugs th, #cols-btn, #help-btn, #views-btn')) { closePop(); if (e.target.closest('tr.bug') && !e.target.closest('a')) return; }
+  const copy = e.target.closest('button.copy');
+  if (copy) { copyBox(copy); return; }
   const file = e.target.closest('a.src');
   if (file) { e.preventDefault(); openSrc(file.getAttribute('href').slice(4), file.getAttribute('href')); return; }
   const a = e.target.closest('a[href^="#"]');

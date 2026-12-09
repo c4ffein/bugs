@@ -14,7 +14,13 @@ const DATE = /^\d{4}(-\d{2}(-\d{2})?)?$/;
 
 const errors: string[] = [], warnings: string[] = [];
 const all = await bugs();
-const projects = new Set((await readToml(join(DATA, "projects.toml"))).project.map((p: any) => p.id));
+const projectList: any[] = (await readToml(join(DATA, "projects.toml"))).project;
+const projects = new Set(projectList.map((p: any) => p.id));
+const LLM = ["refused", "disclose", "accepted", "unstated"];
+const SUBMISSION_STATES = ["planned", "draft", "sent", "changes-requested", "merged"];
+const FULL_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const URL = /^https?:\/\/\S+$/;
+const STALE_DAYS = 90;                            // an upstream's word on LLM work is re-read after this long
 const byId = new Map(all.map((b) => [b.id, b]));
 const byUuid = new Map(all.map((b) => [b.uuid, b]));
 const resolve = (x: string) => byId.get(x) ?? byUuid.get(x);
@@ -51,6 +57,21 @@ for (const b of all) {
     }
   }
   if ((b.state === "unclear") !== !!b.unclear) errors.push(at("state unclear needs an unclear line saying what's open, and only then"));
+  // What upstream's tracker already holds, and what each program shows for one input.
+  for (const u of b.upstream_issue ?? []) {
+    if (!URL.test(u.url ?? "")) errors.push(at(`upstream_issue without a url (${u.url ?? ""})`));
+    if (!["open", "closed"].includes(u.state)) errors.push(at(`upstream_issue ${u.url}: state is open or closed`));
+    if (!["same", "related", "unsure"].includes(u.rel)) errors.push(at(`upstream_issue ${u.url}: rel is same, related or unsure`));
+    if (!FULL_DATE.test(u.read ?? "")) errors.push(at(`upstream_issue ${u.url}: read is the day its state was read, YYYY-MM-DD`));
+  }
+  for (const c of b.comparison ?? []) {
+    if (!c.input) errors.push(at("comparison without an input"));
+    if ((c.shows ?? []).length < 2) errors.push(at(`comparison ${c.input ?? ""}: fewer than two programs`));
+    for (const s of c.shows ?? []) {
+      if (!s.program) errors.push(at(`comparison ${c.input ?? ""}: a result without its program`));
+      if (!Array.isArray(s.screen) && typeof s.output !== "string") errors.push(at(`comparison ${c.input ?? ""}: ${s.program ?? "?"} has neither screen nor output`));
+    }
+  }
   const links = b.link ?? [];
   for (const l of links) {
     const to = resolve(l.to);
@@ -65,9 +86,25 @@ for (const b of all) {
   if ((b.state === "split") !== (parts >= 2)) errors.push(at("state split needs two or more split-into links, and only then"));
 }
 
+// Projects: what upstream says of work made with an LLM. Any status but
+// `unstated` rests on what upstream wrote, quoted with where it is.
+for (const p of projectList) {
+  const l = p.llm;
+  if (!l) { warnings.push(`project ${p.id}: no [project.llm] (what upstream says of LLM work was never looked up)`); continue; }
+  if (!LLM.includes(l.status)) errors.push(`project ${p.id}: llm.status is one of ${LLM.join(", ")}`);
+  if (!FULL_DATE.test(l.read ?? "")) errors.push(`project ${p.id}: llm.read is the day it was read, YYYY-MM-DD`);
+  else if ((Date.now() - Date.parse(l.read)) / 86400e3 > STALE_DAYS) warnings.push(`project ${p.id}: llm status read on ${l.read}, more than ${STALE_DAYS} days ago`);
+  if (l.status !== "unstated" && !(l.quote ?? []).length) errors.push(`project ${p.id}: llm.status ${l.status} without a quote`);
+  for (const q of l.quote ?? []) if (!q.text || !URL.test(q.url ?? "")) errors.push(`project ${p.id}: an llm quote needs its text and its url`);
+}
+
 // Submissions: `fixes` names real bugs; a merged one's bugs are fixed upstream.
 for (const f of walk(join(DATA, "submissions"), ".toml").filter((f) => !f.includes("/v"))) {
   const s = await readToml(f);
+  if (basename(f) !== `${s.id}.toml`) errors.push(`submission ${s.id}: file name ${basename(f)} differs from the id`);
+  if (!projects.has(s.project)) errors.push(`submission ${s.id}: unknown project ${s.project}`);
+  if (!SUBMISSION_STATES.includes(s.state)) errors.push(`submission ${s.id}: state is one of ${SUBMISSION_STATES.join(", ")}`);
+  if (!(s.fixes ?? []).length) warnings.push(`submission ${s.id}: names no bug in fixes`);
   for (const id of s.fixes ?? []) {
     const b = resolve(id);
     if (!b) errors.push(`submission ${s.id}: fixes ${id}, no such bug`);

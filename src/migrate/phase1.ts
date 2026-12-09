@@ -85,8 +85,9 @@ function copy(from: string, to: string) {
 // hegel-c write-ups (working tree: they have uncommitted edits, like the ledger)
 for (const f of readdirSync(join(HEGEL, "docs/findings"))) copy(join(HEGEL, "docs/findings", f), join(DATA, "writeups", f));
 // PyScotch: reports, kits and the rest of upstream/, from the registered commit
-for (const d of ["reports", "repro", "proposals", "experiments", "report-templates", "README.md"]) {
-  const to = d === "reports" ? join(ROOT, "reports/scotch") : d === "repro" ? join(ROOT, "witnesses/scotch") : join(ROOT, "upstream", d);
+// (its README.md, proposals/ and experiments/ were copied too, and removed on 2026-12-08: PyScotch keeps them)
+for (const d of ["reports", "repro", "report-templates"]) {
+  const to = d === "reports" ? join(DATA, "reports/scotch") : d === "repro" ? join(ROOT, "witnesses/scotch") : join(ROOT, "upstream", d);
   rmSync(to, { recursive: true, force: true });
   copy(join(PYSCOTCH, "upstream", d), to);
 }
