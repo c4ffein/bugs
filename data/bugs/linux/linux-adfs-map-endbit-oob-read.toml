@@ -1,0 +1,68 @@
+uuid       = "cd0a5093-66b0-424d-b133-b587efa1a08f"
+id         = "linux-adfs-map-endbit-oob-read"
+project    = "linux"
+title      = "fs/adfs: the last map zone's end bit is disc_size >> log2bpmb with no bound, so a small log2bpmb makes the map scan read past the one-block map buffer (KASAN use-after-free in _find_next_bit when a directory is read)"
+where      = "fs/adfs/map.c: adfs_map_layout() (dm[nzones - 1].dm_endbit = 32 + size), read by lookup_zone() and scan_free_map() through find_next_bit_le()"
+kind       = "oob"
+confidence = "high"
+reach      = "live"
+disclosure = "private"
+state      = "confirmed"
+versions_seen = ["8c97a6ddc956 (6.19-rc1) with fix dd9d3e16c2d5 applied", "v7.4-rc7 (f44a4fe50d4b)"]
+repro      = "mount hunts/from-hegel-c/2026-12-16-uml-adfs/images/adfs-map-endbit-oob-read.img as adfs on a KASAN kernel and lstat the entries of its root: a 98 KiB image, one zone, 512-byte sectors, log2bpmb = 0 in the boot block's disc record with disc_size = 100352, so the zone's end bit is 100384 where the map block has 4096 bits"
+notes      = "Known upstream since March 2026 and not fixed: see the upstream_issue entries. Checked 2026-12-16 on User-Mode Linux (x86-64, GCC 14.2.0): on a KASAN kernel, 5 of 5 boots end in `BUG: KASAN: use-after-free in _find_next_bit+0xd8/0x110` under adfs_map_lookup <- adfs_dir_read_buffers, on the hunted tree and on mainline v7.4-rc7 (the handoff said 4 of 5; the boots here were run with mem=64M, operation `t`, read-write). On a kernel without KASAN the same image mounts, logs `adfs: oversized fragment 0x1 at 0x14ad0-0x18a00`, the read fails with EIO and the run ends clean: the read past the buffer is silent there, and the offsets logged are bit positions far beyond 4096. The cause was read in the source: adfs_map_layout() takes the last zone's size from the disc record and never compares it with the zone's own size, and both scanners use dm_endbit as the limit of a buffer of one block. A smaller image was tried and is not a witness: the 8 KiB image of linux-adfs-log2bpmb-shift with log2bpmb = 0 logs `oversized fragment 0x0 at 0x210-0x2200` and gives no KASAN report in 5 boots, so whether KASAN sees the read depends on what lies after the buffer. Not checked: whether anything is ever written through the same path, another architecture, a kernel that is not User-Mode Linux."
+
+[[discovery]]
+by      = "hegel-c"
+date    = "2026-12-14"
+date_is = "stated"
+ref     = "hunts/from-hegel-c/2026-12-16-uml-adfs#adfs-map-endbit-oob-read"
+
+[[witness]]
+kind = "reproducer"
+path = "hunts/from-hegel-c/2026-12-16-uml-adfs/images/adfs-map-endbit-oob-read.img"
+note = "On a User-Mode Linux kernel built by hegel-c's experiments/uml with uml-kasan.config: `linux mem=64M ubd0=<copy of the image> hgl_fs=adfs hgl_ops=t hgl_rw=1 panic_on_warn=1`, exit 134 with the KASAN report, 5 of 5 boots on 2026-12-16 on 8c97a6ddc956 with adfs-fix-dd9d3e16c2d5.patch and 5 of 5 on v7.4-rc7 (f44a4fe50d4b). Without KASAN: exit 0 and the `oversized fragment` line. Not minimal: 98 KiB."
+
+[[witness]]
+kind = "hegel-c-test"
+repo = "https://github.com/c4ffein/hegel-c"
+ref  = "8a6455c994ca125fe82182b9c17b18cf3d98fde6"
+test = "experiments/uml/test_uml_adfs.c"
+note = "Not re-run here as a test: with HGL_UML_ALL=1 the run stops at the first report it meets, which is linux-adfs-log2bpmb-shift. The test lists this report in other_bugs; hegel-c's experiments/uml/README.md says how to see it alone."
+
+[[recheck]]
+version  = "v7.4-rc7"
+date     = "2026-12-16"
+by       = "intake of hunts/from-hegel-c/2026-12-16-uml-adfs"
+method   = "ran"
+verdict  = "present"
+evidence = "torvalds/linux f44a4fe50d4b as a User-Mode Linux kernel with KASAN: 5 of 5 boots of the image report `BUG: KASAN: use-after-free in _find_next_bit` under adfs_map_lookup. adfs_map_layout() there still sets dm_endbit = 32 + size with no bound."
+
+[[upstream_issue]]
+url   = "https://lore.kernel.org/all/CAP_j_b-z_LowEExS-yAKsCPdzjRjr-md=57ETosyUHopMV=_jg@mail.gmail.com/"
+title = "[BUG] adfs: use-after-free in _find_next_bit+0xe2/0x140 during getdents64()"
+state = "open"
+rel   = "same"
+read  = "2026-12-16"
+note  = "Reported 2026-03-08; a follow-up of 2026-03-10 in the thread names the cause as it is read here (dm_endbit from disc_size >> log2bpmb, unbounded). No fix came of the thread. Also archived at https://lkml.iu.edu/2603.1/00064.html, the link the handoff gave."
+
+[[upstream_issue]]
+url   = "https://lore.kernel.org/all/20260919222601.3793825-1-benquike@gmail.com/"
+title = "[PATCH] adfs: validate zone map parameters and clamp dm_endbit in adfs_map_layout()"
+state = "open"
+rel   = "same"
+read  = "2026-12-16"
+note  = "Hui Peng, 2026-09-19: clamps the last zone's size to zone_size and the scanners' end bit to the buffer's size. Applied here to the hunted tree with KASAN (2026-12-16): this record's image mounts, logs `oversized fragment 0x0 at 0x231-0x1000`, the read fails with EIO and there is no KASAN report, 5 of 5 boots. No reply on the list; not in mainline at f44a4fe50d4b."
+
+[[upstream_issue]]
+url   = "https://lore.kernel.org/all/20260803032606.81686-1-syjcnss@gmail.com/"
+title = "[PATCH] adfs: validate zone_spare in adfs_checkdiscrecord()"
+state = "open"
+rel   = "related"
+read  = "2026-12-16"
+note  = "Yuejie Shi, 2026-08-03: the same out-of-bounds scan reached through zone_spare (zone_size wraps) instead of log2bpmb. No reply; not merged. By reading, it would not stop this image, whose zone_spare is 32; not run."
+
+[[link]]
+to     = "linux-adfs-log2bpmb-shift"
+rel    = "related"
+reason = "Both come from log2bpmb being taken from the disc as it is: too small a value is this end bit, too large a value is the undefined shift."

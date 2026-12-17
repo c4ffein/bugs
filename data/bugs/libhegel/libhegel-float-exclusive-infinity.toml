@@ -1,0 +1,39 @@
+uuid       = "5180145e-1839-484e-b1fe-8a00805bd87e"
+id         = "libhegel-float-exclusive-infinity"
+project    = "libhegel"
+title      = "hegel_generate_float returns an infinite bound the caller excluded: min = +inf with exclude_min, or max = -inf with exclude_max, is drawn as that infinity every time"
+where      = "libhegel/src/native/draws/mod.rs: generate_float(), the exclusive-bound step (next_up() of +inf and next_down() of -inf are the same infinity)"
+kind       = "wrong-result"
+confidence = "high"
+reach      = "live"
+disclosure = "private"
+state      = "confirmed"
+versions_seen = ["0.53.5", "0.53.7 (main d8fe6b317)"]
+repro      = "hegel-c docs/upstream/float-exclusive-infinity/repro.c at 8a6455c: exit 1, `BUG: an excluded bound was returned`; 2000 of 2000 draws return the excluded infinity for min = max = +inf with exclude_min and for min = max = -inf with exclude_max, at width 64 and at width 32"
+notes      = "Someone else has a fix open upstream: pull request 146, opened 2026-12-14, four days after the sender's draft was written. So the drafted issue and pull request of hegel-c (docs/upstream/float-exclusive-infinity/issue.md, pr.md, fix.patch) should not be sent as they are; at most a comment on 146. Reproduced 2026-12-16 on 0.53.5 and on upstream main d8fe6b317 (0.53.7): exit 1 on both, 2000 of 2000 for the four cases. The cause is proven by a fix: with hegel-c's fix.patch on main the four cases are rejected (`exclude_min=true with min_value=inf leaves no value`) and the reproducer exits 0. Pull request 146 changes the same two branches of generate_float() in the same way (an invalid-argument error); it was read, not built here. hegel.h documents exclude_min / exclude_max as `stepping it to the next representable value` and does not say what an infinite bound does. Reach is narrow: a caller has to exclude an infinite bound; hegel-c refuses those arguments itself, per the sender."
+
+[[discovery]]
+by      = "hegel-c"
+date    = "2026-12-10"
+date_is = "stated"
+ref     = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-float-exclusive-infinity"
+
+[[witness]]
+kind = "hegel-c-test"
+repo = "https://github.com/c4ffein/hegel-c"
+ref  = "8a6455c994ca125fe82182b9c17b18cf3d98fde6"
+test = "docs/upstream/float-exclusive-infinity/repro.c"
+note = "A standalone C program against libhegel/include/hegel.h, not a hegel-c test. Exit 1 on 0.53.5 and on main d8fe6b317, exit 0 on main with docs/upstream/float-exclusive-infinity/fix.patch (2026-12-16)."
+
+[[upstream_issue]]
+url   = "https://github.com/hegeldev/hegel/pull/146"
+title = "Validate float smallest_nonzero_magnitude and exclusive infinite bounds"
+state = "open"
+rel   = "same"
+read  = "2026-12-16"
+note  = "Opened 2026-12-14 by a third party, not a draft, no comment yet, head 3812823785. Its second half is this bug: generate_float() returns an invalid-argument error for exclude_min with min = +inf and exclude_max with max = -inf. Its first half rejects a smallest_nonzero_magnitude that leaves no value in the bounds, another trigger of the internal error of libhegel-float-simplest-nonzero, which 0.53.3 fixed for the bounds [0.0, -0.0]; that trigger has no record here and was not reproduced here."
+
+[[link]]
+to     = "libhegel-float-simplest-nonzero"
+rel    = "related"
+reason = "Same function and the same kind of gap (an argument combination that leaves no valid float is not refused); upstream's pull request 146 treats the two together."

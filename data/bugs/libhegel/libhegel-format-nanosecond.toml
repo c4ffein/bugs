@@ -1,0 +1,26 @@
+uuid       = "33aee161-877c-4311-ad17-c9d005f4ef2d"
+id         = "libhegel-format-nanosecond"
+project    = "libhegel"
+title      = "hegel_format_time and hegel_format_timestamp print an out-of-range nanosecond that ends in a zero as a different, valid one (1000000000 as .1): the ten digits lose their trailing zeros like nine would"
+where      = "libhegel/src/native/draws/format.rs: fraction()"
+kind       = "wrong-result"
+confidence = "high"
+reach      = "live"
+disclosure = "private"
+state      = "confirmed"
+versions_seen = ["0.53.5", "0.53.7 (main d8fe6b317)"]
+repro      = "hegel-c docs/upstream/format-nanosecond/repro.c at 8a6455c: exit 1, `5 out-of-range nanosecond value(s) printed as a valid one` (hegel_time_t {0, 0, 0, 1000000000} prints as 00:00:00.1, the text of {0, 0, 0, 100000000})"
+notes      = "Against the header's own sentence on the hegel_format_* functions: `They never fail on a value: a field outside its documented range is printed as it stands` (hegel.h, checked at 0.53.5). Reproduced 2026-12-16 on 0.53.5 and on upstream main d8fe6b317 (0.53.7): exit 1 on both, the output identical but for the version line. The cause is proven by the drafted fix: hegel-c docs/upstream/format-nanosecond/fix.patch, applied to main without one frontend test file that main no longer has (frontends/rust/tests/test_temporal.rs), makes the reproducer exit 0. As it is, the patch applies to 0.53.5 and not to main, so it needs a rebase before it is sent; its own tests were not run here. The draft says hegel_format_datetime and hegel_format_zoned_datetime print the time the same way; the reproducer run here covers time and timestamp. Reach: only a caller that formats a value it built itself with a nanosecond out of range; a drawn value is in range. Upstream, read 2026-12-16: no issue or pull request of hegeldev/hegel about the formatters and the nanosecond; format.rs is unchanged between 0.53.5 and main."
+
+[[discovery]]
+by      = "hegel-c"
+date    = "2026-12-10"
+date_is = "stated"
+ref     = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-format-nanosecond"
+
+[[witness]]
+kind = "hegel-c-test"
+repo = "https://github.com/c4ffein/hegel-c"
+ref  = "8a6455c994ca125fe82182b9c17b18cf3d98fde6"
+test = "docs/upstream/format-nanosecond/repro.c"
+note = "A standalone C program against libhegel/include/hegel.h, not a hegel-c test. Exit 1 on 0.53.5 and on main d8fe6b317, exit 0 on main with docs/upstream/format-nanosecond/fix.patch less one file (2026-12-16). Issue and pull-request texts drafted next to it, not sent."

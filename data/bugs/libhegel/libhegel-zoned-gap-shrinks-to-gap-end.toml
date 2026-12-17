@@ -1,0 +1,31 @@
+uuid       = "209fb6e7-aeb3-4a5b-8e24-69033a120bbe"
+id         = "libhegel-zoned-gap-shrinks-to-gap-end"
+project    = "libhegel"
+title      = "a zoned datetime that fails on every skipped wall time shrinks to the end of the gap, not its start: 2000-04-02T02:59:58.999999999 is reported where 02:00:00 is the smallest failing value"
+where      = "libhegel/src/native/draws/zoned.rs: the targeted draw of a skipped wall time, and how its choices order"
+kind       = "other"
+confidence = "high"
+reach      = "live"
+disclosure = "private"
+state      = "confirmed"
+versions_seen = ["0.53.5", "0.53.7 (main d8fe6b317)"]
+repro      = "hegel-c docs/upstream/temporal-shrink/temporal_shrink.c at 8a6455c, arguments `gap 20`: `gap: 0 of 20 failing seeds end on 2000-04-02T02:00:00`; the seeds end on 2000-04-02T02:59:58.999999999"
+notes      = "Shrink quality: the reported value does fail the test. hegel.h says of hegel_generate_zoned_datetime: `Shrinks down the zone ladder, then toward 2000-01-01T00:00` within the bounds. Reproduced 2026-12-16 on 0.53.5 and on upstream main d8fe6b317 (0.53.7): 0 of 20 on both. The cause is proven by the drafted fix: hegel-c docs/upstream/temporal-shrink/fix-gap-time.patch (zoned.rs, its tests and docs/datetime.md) applies to main as it is, and with it 20 of 20 seeds end on 2000-04-02T02:00:00. Not run here: the patch's own tests, which is why the state is confirmed and not patch-ready; the draft's claim that 02:00:00 has the shorter choice sequence in the engine's own order; the Hypothesis scripts the sender put next to it. Upstream, read 2026-12-16: no issue or pull request of hegeldev/hegel about skipped wall times and shrinking; zoned.rs is unchanged between 0.53.5 and main."
+
+[[discovery]]
+by      = "hegel-c"
+date    = "2026-12-10"
+date_is = "stated"
+ref     = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-zoned-gap-shrinks-to-gap-end"
+
+[[witness]]
+kind = "hegel-c-test"
+repo = "https://github.com/c4ffein/hegel-c"
+ref  = "8a6455c994ca125fe82182b9c17b18cf3d98fde6"
+test = "docs/upstream/temporal-shrink/temporal_shrink.c"
+note = "A standalone C program against libhegel/include/hegel.h, not a hegel-c test. `temporal_shrink gap 20`: 0 of 20 on 0.53.5 and on main d8fe6b317, 20 of 20 on main with docs/upstream/temporal-shrink/fix-gap-time.patch (2026-12-16). Issue and pull-request texts drafted next to it (issue-gap-time.md, pr-gap-time.md), not sent."
+
+[[link]]
+to     = "libhegel-datetime-shrinks-to-next-midnight"
+rel    = "related"
+reason = "Both are a temporal value of several choices that the shrinker leaves short of its smallest failing value; different passes, separate fixes drafted."

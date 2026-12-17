@@ -488,3 +488,13 @@ bbcb1f17-c766-487c-81cd-c50cbf4793cc scotch-stratfree-undocumented
 97b465dd-ef89-424e-932c-608d616c3015 mosh-wrap-scroll-up
 cfbbe2ec-21c7-46f9-8a38-a8706d834910 mosh-wrap-one-row-scroll-region
 56a31960-6c63-42b2-9f0e-9e2241963f59 tmux-pending-wrap-cursor-past-margin
+805af71e-e2ad-4ec5-ac25-c447b2945118 linux-adfs-log2bpmb-shift
+2dd5ce4b-1468-4559-8309-9ec181a244a2 linux-adfs-statfs-div-zero
+cd0a5093-66b0-424d-b133-b587efa1a08f linux-adfs-map-endbit-oob-read
+7a70ac70-d41d-4bc2-8e75-a3c5992e3f61 libhegel-clone-draw-order
+4eca9bea-b93b-4476-8c36-7c1918df7fa7 libhegel-grammar-shrink-cap
+33aee161-877c-4311-ad17-c9d005f4ef2d libhegel-format-nanosecond
+5180145e-1839-484e-b1fe-8a00805bd87e libhegel-float-exclusive-infinity
+0ef262ac-2c12-4d30-b2fe-f9fd622b4a6a libhegel-datetime-shrinks-to-next-midnight
+209fb6e7-aeb3-4a5b-8e24-69033a120bbe libhegel-zoned-gap-shrinks-to-gap-end
+4d333cc6-2794-4f28-a133-ce71d80e7c97 libhegel-leap-day-not-nearest

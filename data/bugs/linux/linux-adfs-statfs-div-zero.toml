@@ -1,0 +1,55 @@
+uuid       = "2dd5ce4b-1468-4559-8309-9ec181a244a2"
+id         = "linux-adfs-statfs-div-zero"
+project    = "linux"
+title      = "fs/adfs: statfs divides by f_blocks, which adfs_map_statfs() takes from the map's own copy of the disc record, a copy no check ever reads: a disc size of zero there is a division by zero on the first statfs"
+where      = "fs/adfs/super.c: adfs_statfs() (f_ffree = ... / (long)buf->f_blocks); fs/adfs/map.c: adfs_map_statfs() (f_blocks = adfs_disc_size(adfs_map_discrecord(asb->s_map)) >> s_blocksize_bits)"
+kind       = "ub"
+confidence = "high"
+reach      = "live"
+disclosure = "private"
+state      = "confirmed"
+versions_seen = ["8c97a6ddc956 (6.19-rc1) with fix dd9d3e16c2d5 applied", "v7.4-rc7 (f44a4fe50d4b)"]
+repro      = "mount hunts/from-hegel-c/2026-12-16-uml-adfs/images/adfs-statfs-div-zero.img as adfs and call statfs on it: an 8 KiB image whose boot block disc record is valid (disc_size 8192) and whose copy of the record in the map (offset 4 of the image) has disc_size = 0, with the map's checksum made right"
+notes      = "The division is known upstream since June 2026; the path this image takes to it is not the one upstream discussed, and the fix proposed there does not cover it. Checked 2026-12-16 on User-Mode Linux (x86-64, GCC 14.2.0, UBSAN): 3 of 3 boots print `HGL mount ok` and then `UBSAN: division-overflow in fs/adfs/super.c:187:55, division by zero` (super.c:184 on v7.4-rc7), on the hunted tree and on mainline. Read in the source: the mount validates the disc record of the boot block (adfs_checkdiscrecord() from adfs_validate_bblk()), and adfs_map_statfs() reads another one, the copy in the first map zone, which is covered by the map's checksum and by nothing else. The June thread's trigger was a boot record with disc_size 1, and its patch adds `adfs_disc_size(dr) < (1ULL << dr->log2secsize)` to adfs_checkdiscrecord(). That patch (v2 1/2) was applied here to the hunted tree: this image still mounts and still divides by zero, 3 of 3 boots. The maintainer's objection in that thread (2026-06-29) was to the patch's shape, a check per field instead of a validation of the record and of its size against the device, and he took the patch to be enough for the division; this image shows it is not. The patch of 2026-09-19 guards the division itself and does stop it (second upstream_issue). On a kernel without UBSAN this is an integer division by zero in the kernel, on x86 a divide error in the calling process's context; that was not run here. Not checked: what else the unvalidated copy can do. The driver takes the map layout from the boot block's copy, and from the map's copy the disc size for statfs and, in adfs_fill_super(), the root address, format_version and root_size; only the disc size was varied here."
+
+[[discovery]]
+by      = "hegel-c"
+date    = "2026-12-14"
+date_is = "stated"
+ref     = "hunts/from-hegel-c/2026-12-16-uml-adfs#adfs-statfs-div-zero"
+
+[[witness]]
+kind = "reproducer"
+path = "hunts/from-hegel-c/2026-12-16-uml-adfs/images/adfs-statfs-div-zero.img"
+note = "On a User-Mode Linux kernel built by hegel-c's experiments/uml (UBSAN): `linux mem=32M ubd0=<copy of the image> hgl_fs=adfs hgl_ops=s panic_on_warn=1`, exit 134 after `HGL mount ok`, 3 of 3 boots on 2026-12-16 on 8c97a6ddc956 with adfs-fix-dd9d3e16c2d5.patch, on the same tree with the June patch of the upstream thread added, and on v7.4-rc7 (f44a4fe50d4b)."
+
+[[witness]]
+kind = "hegel-c-test"
+repo = "https://github.com/c4ffein/hegel-c"
+ref  = "8a6455c994ca125fe82182b9c17b18cf3d98fde6"
+test = "experiments/uml/test_uml_adfs.c"
+note = "Not re-run here as a test: with HGL_UML_ALL=1 the run stops at the first report it meets, which is linux-adfs-log2bpmb-shift. The test lists this report in other_bugs."
+
+[[recheck]]
+version  = "v7.4-rc7"
+date     = "2026-12-16"
+by       = "intake of hunts/from-hegel-c/2026-12-16-uml-adfs"
+method   = "ran"
+verdict  = "present"
+evidence = "torvalds/linux f44a4fe50d4b as a User-Mode Linux kernel with UBSAN: 3 of 3 boots of the image mount and then report `division-overflow in fs/adfs/super.c:184:55, division by zero`."
+
+[[upstream_issue]]
+url   = "https://lore.kernel.org/all/20260605183738.2489977-1-sam.moelius@trailofbits.com/"
+title = "[PATCH] adfs: reject disc records smaller than one filesystem block"
+state = "open"
+rel   = "same"
+read  = "2026-12-16"
+note  = "Samuel Moelius, 2026-06-05; v2 on 2026-06-28 (https://lore.kernel.org/all/20260628220126.94212-2-sam.moelius@trailofbits.com/). The same division in adfs_statfs(), reached with a boot record whose disc_size is 1. Refused by the maintainer on 2026-06-29 (https://lore.kernel.org/all/akJgENpDfHQ5RQxE@shell.armlinux.org.uk/, ending `Sorry, but no.`); nothing merged, no v3 found. Applied here, v2 1/2 does not stop this record's image. Also archived at https://lkml.iu.edu/2606.0/11626.html and https://lkml.iu.edu/2606.3/08502.html, the links the handoff gave."
+
+[[upstream_issue]]
+url   = "https://lore.kernel.org/all/20260919222601.3793825-1-benquike@gmail.com/"
+title = "[PATCH] adfs: validate zone map parameters and clamp dm_endbit in adfs_map_layout()"
+state = "open"
+rel   = "same"
+read  = "2026-12-16"
+note  = "Hui Peng, 2026-09-19: among other changes, makes adfs_statfs() answer f_ffree = 0 when f_blocks is 0, which guards the division itself, whichever copy the zero comes from. Applied here to the hunted tree (2026-12-16): this record's image mounts and statfs answers blocks=0, ffree=0, no report, 3 of 3 boots. No reply on the list; not in mainline at f44a4fe50d4b."

@@ -1,0 +1,26 @@
+uuid       = "4eca9bea-b93b-4476-8c36-7c1918df7fa7"
+id         = "libhegel-grammar-shrink-cap"
+project    = "libhegel"
+title      = "a string drawn from a grammar can be reported far from minimal (1286 characters where the minimum is 6): the grammar shrinker's hoists use up the cap of 500 improvements before repetitions are deleted"
+where      = "libhegel/src/native/shrinker/grammar.rs: shrink_grammar_strings() (hoist_rules before delete_repetitions); MAX_SHRINKS = 500 in libhegel/src/native/core/mod.rs"
+kind       = "other"
+confidence = "high"
+reach      = "live"
+disclosure = "private"
+state      = "confirmed"
+versions_seen = ["0.53.5", "0.53.7 (main d8fe6b317)"]
+repro      = "hegel-c docs/upstream/grammar-shrink-cap/repro.c at 8a6455c, argument 31 (the seed): `first failing string 3080 chars, reported 1286 chars (the minimum is 6)`"
+notes      = "Shrink quality: the reported string does fail the test. Reproduced 2026-12-16 on 0.53.5 (the engine's debug line: `492949 calls of which 500 shrank`) and on upstream main d8fe6b317, 0.53.7 (same 3080 and 1286; `504 calls of which 500 shrank and 0 were misaligned`: the shrinker changes of 0.53.7, pull request 145, cut the calls and not the result). The cause is proven by the drafted fix: hegel-c docs/upstream/grammar-shrink-cap/fix.patch (grammar.rs, lark/layout.rs, tests, docs) applies to main as it is, and with it the same seed reports `((()))`, 6 characters, 17 test runs after the first failure. Not run here: the patch's own tests (which is why the state is confirmed and not patch-ready) and the draft's count of 7 affected seeds in 0..199. Upstream, read 2026-12-16: no issue or pull request of hegeldev/hegel is about the grammar shrinker and the improvement cap; grammar.rs is unchanged between 0.53.5 and main. The same handoff asked, as a separate finding, for a way to read from a failure that shrinking stopped at a budget; that is a feature request and has no record (hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-shrink-budget-not-reported, dismissed). It matters here: nothing below debug verbosity says the cap was hit. Since 0.53.6 (pull request 130) the run's statistics carry a stop reason for the run, not for a failure's shrink."
+
+[[discovery]]
+by      = "hegel-c"
+date    = "2026-12-10"
+date_is = "stated"
+ref     = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-grammar-shrink-cap"
+
+[[witness]]
+kind = "hegel-c-test"
+repo = "https://github.com/c4ffein/hegel-c"
+ref  = "8a6455c994ca125fe82182b9c17b18cf3d98fde6"
+test = "docs/upstream/grammar-shrink-cap/repro.c"
+note = "A standalone C program against libhegel/include/hegel.h, not a hegel-c test. `repro 31`: 1286 characters on 0.53.5 and on main d8fe6b317, 6 on main with docs/upstream/grammar-shrink-cap/fix.patch (2026-12-16). Issue and pull-request texts drafted next to it (issue.md, pr.md), not sent."

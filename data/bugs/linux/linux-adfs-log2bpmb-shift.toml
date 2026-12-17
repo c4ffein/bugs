@@ -1,0 +1,60 @@
+uuid       = "805af71e-e2ad-4ec5-ac25-c447b2945118"
+id         = "linux-adfs-log2bpmb-shift"
+project    = "linux"
+title      = "fs/adfs: log2bpmb of the disc record is never checked; at log2secsize + 32 or more, adfs_read_map() and adfs_map_lookup() shift a u32 by 32 or more (UBSAN shift-out-of-bounds at mount), and at 64 or more adfs_map_layout() shifts a u64 by it"
+where      = "fs/adfs/map.c: adfs_read_map() (s_map2blk = log2bpmb - log2secsize, passed to signed_asl() of fs/adfs/adfs.h there and in adfs_map_lookup()) and adfs_map_layout() (adfs_disc_size(dr) >> dr->log2bpmb); fs/adfs/super.c: adfs_checkdiscrecord() does not look at log2bpmb"
+kind       = "ub"
+confidence = "high"
+reach      = "live"
+disclosure = "private"
+state      = "confirmed"
+versions_seen = ["8c97a6ddc956 (6.19-rc1) with fix dd9d3e16c2d5 applied", "v7.4-rc7 (f44a4fe50d4b)"]
+repro      = "mount hunts/from-hegel-c/2026-12-16-uml-adfs/images/adfs-log2bpmb-shift.img as adfs on a kernel with UBSAN: an 8 KiB image, 512-byte sectors, valid but for log2bpmb = 41 in the boot block's disc record (offset 0xdc5, 9 -> 41; boot block checksum at 0xdff recomputed)"
+notes      = "Checked 2026-12-16 on User-Mode Linux (x86-64, GCC 14.2.0, UBSAN): 3 of 3 boots of the image report `UBSAN: shift-out-of-bounds in fs/adfs/adfs.h:194:7, shift exponent 32 is too large for 32-bit type 'unsigned int'` under adfs_read_map, on the hunted tree and on mainline v7.4-rc7. Variants of the image made here, same tree: log2bpmb 40 gives no report and 41 does (41 - 9 = 32, the smallest shift that is undefined); once mounted, listing the root reports the right shift too (adfs.h:196, signed_asl(offset, -s_map2blk) in adfs_map_lookup); 73 and 255 also report `fs/adfs/map.c:329:28, shift exponent 73 is too large for 64-bit type` in adfs_map_layout, a third site the hunt did not see. What follows the shift, without panic_on_warn, on x86-64: the mount succeeds, statfs answers, and every directory read ends in EIO (`fragment 0x0002 at offset 8 not found in map`); no memory error was seen, so the harm observed is the undefined shift and a mount that should have been refused. Other architectures were not run (a shift by 32 or more gives another value there). Not checked: a kernel that is not User-Mode Linux; any fix. Upstream, searched 2026-12-16 on lore.kernel.org (all lists: log2bpmb, s_map2blk, signed_asl, adfs_checkdiscrecord, adfs with `shift exponent` or UBSAN, every message with adfs in its subject since 2025, patches touching fs/adfs/super.c, map.c or adfs.h): no report of this shift and no patch that bounds log2bpmb. The disc-record patches posted in 2026 check nzones (merged, dd9d3e16c2d5), the disc size, zone_spare and dm_endbit; none looks at log2bpmb. The widest of them, the patch of 2026-09-19, was applied here to the hunted tree: the image still reports the shift at adfs.h:194, 3 of 3 boots, while the images of the two sibling records run clean on that kernel. The maintainer asked on 2026-06-29 for the disc record to be validated as a whole rather than one field per patch (see linux-adfs-statfs-div-zero), which is how a report of this one should be shaped."
+
+[[discovery]]
+by      = "hegel-c"
+date    = "2026-12-14"
+date_is = "stated"
+ref     = "hunts/from-hegel-c/2026-12-16-uml-adfs#adfs-log2bpmb-shift"
+
+[[witness]]
+kind = "reproducer"
+path = "hunts/from-hegel-c/2026-12-16-uml-adfs/images/adfs-log2bpmb-shift.img"
+note = "On a User-Mode Linux kernel built by hegel-c's experiments/uml (allnoconfig + uml.config + adfs.config, UBSAN): `linux mem=32M ubd0=<copy of the image> hgl_fs=adfs hgl_ops=s panic_on_warn=1`, exit 134 with the UBSAN report, 3 of 3 boots on 2026-12-16, on 8c97a6ddc956 with adfs-fix-dd9d3e16c2d5.patch and on v7.4-rc7 (f44a4fe50d4b; that tree needs CONFIG_MMU=y added to the fragments, or allnoconfig drops BINFMT_ELF). It needs only a kernel with adfs and UBSAN; a loop mount on another kernel was not tried."
+
+[[witness]]
+kind = "hegel-c-test"
+repo = "https://github.com/c4ffein/hegel-c"
+ref  = "8a6455c994ca125fe82182b9c17b18cf3d98fde6"
+test = "experiments/uml/test_uml_adfs.c"
+note = "`HGL_UML_ALL=1 HEGEL_SEED=11 HEGEL_TEST_CASES=3000 HGL_UML_KERNEL=<adfs-fixed kernel>`, libhegel 0.53.5: red on 2026-12-16 (first failure at boot 171, shrunk to `overwrite boot.log2bpmb (offset 0xdc5, 1 bytes): 9 -> 41`). Without HGL_UML_ALL the test lists this report as a known other bug and passes."
+
+[[recheck]]
+version  = "v7.4-rc7"
+date     = "2026-12-16"
+by       = "intake of hunts/from-hegel-c/2026-12-16-uml-adfs"
+method   = "ran"
+verdict  = "present"
+evidence = "torvalds/linux f44a4fe50d4b as a User-Mode Linux kernel with UBSAN: the image reports the shift at fs/adfs/adfs.h:194:7 in 3 of 3 boots; a copy with log2bpmb set back to 9 mounts, lists and powers off clean. adfs_checkdiscrecord() there is unchanged."
+
+[[upstream_issue]]
+url   = "https://lore.kernel.org/all/20260919222601.3793825-1-benquike@gmail.com/"
+title = "[PATCH] adfs: validate zone map parameters and clamp dm_endbit in adfs_map_layout()"
+state = "open"
+rel   = "related"
+read  = "2026-12-16"
+note  = "Hui Peng, 2026-09-19. Adds checks of nzones and zone_spare to adfs_checkdiscrecord() and clamps dm_endbit; it does not check log2bpmb and leaves the three shifts as they are. Applied here to the hunted tree (2026-12-16): this record's image still reports the shift, 3 of 3 boots. No reply on the list; not in mainline at f44a4fe50d4b."
+
+[[upstream_issue]]
+url   = "https://lore.kernel.org/all/CAP_j_b-z_LowEExS-yAKsCPdzjRjr-md=57ETosyUHopMV=_jg@mail.gmail.com/"
+title = "[BUG] adfs: use-after-free in _find_next_bit+0xe2/0x140 during getdents64()"
+state = "open"
+rel   = "related"
+read  = "2026-12-16"
+note  = "March 2026. Names log2bpmb, as what inflates dm_endbit (linux-adfs-map-endbit-oob-read); says nothing of the shift."
+
+[[link]]
+to     = "linux-adfs-map-endbit-oob-read"
+rel    = "related"
+reason = "Both come from log2bpmb being taken from the disc as it is: too large a value is this shift, too small a value puts the last zone's end bit past the map block. A bound on the shift does not bound the end bit."

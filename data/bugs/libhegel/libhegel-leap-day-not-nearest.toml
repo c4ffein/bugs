@@ -1,0 +1,27 @@
+uuid       = "4d333cc6-2794-4f28-a133-ce71d80e7c97"
+id         = "libhegel-leap-day-not-nearest"
+project    = "libhegel"
+title      = "a date that fails on every 29 February is reported as whichever leap day the shrink landed on (9996-02-29 for one seed), not the one nearest 2000-01-01, which is 2000-02-29"
+where      = "libhegel/src/native/shrinker/integers.rs: binary_search_integer_towards_zero(); a date is one integer choice (libhegel/src/native/draws/special.rs: draw_date_in())"
+kind       = "other"
+confidence = "medium"
+reach      = "live"
+disclosure = "private"
+state      = "unclear"
+unclear    = "Whether the engine owes the nearest failing day when the failure is periodic in the calendar. hegel.h's sentence on hegel_generate_date reads as if it did; the sender's own draft lists documenting the limit as one of three directions, and no fix is drafted. A search by bisection cannot find 2000-02-29 from a far leap day unless it happens to land on one."
+versions_seen = ["0.53.5", "0.53.7 (main d8fe6b317)"]
+repro      = "hegel-c docs/upstream/temporal-shrink/temporal_shrink.c at 8a6455c, arguments `leap 20`: `leap: 7 of 20 failing seeds end on 2000-02-29`"
+notes      = "Shrink quality: every reported day does fail the test. hegel.h says of hegel_generate_date: `Shrinks toward 2000-01-01 or the nearest bound when that is out of range, or the nearest allowed day to either`. Reproduced 2026-12-16 on 0.53.5 and on upstream main d8fe6b317 (0.53.7): 7 of 20 on both, although integers.rs changed in 0.53.7 (pull request 145, `can find smaller integers when the values that trigger a failure fall into separate ranges`), which is the nearest thing upstream has done; it does not change this count. The cause was not proven here: the function named exists where the finding says, and the reading (one integer choice, searched by bisection toward the origin) is the sender's. Upstream, read 2026-12-16: no issue or pull request of hegeldev/hegel about dates, leap days or periodic failures."
+
+[[discovery]]
+by      = "hegel-c"
+date    = "2026-12-10"
+date_is = "stated"
+ref     = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-leap-day-not-nearest"
+
+[[witness]]
+kind = "hegel-c-test"
+repo = "https://github.com/c4ffein/hegel-c"
+ref  = "8a6455c994ca125fe82182b9c17b18cf3d98fde6"
+test = "docs/upstream/temporal-shrink/temporal_shrink.c"
+note = "A standalone C program against libhegel/include/hegel.h, not a hegel-c test. `temporal_shrink leap 20`: 7 of 20 on 0.53.5 and on main d8fe6b317 (2026-12-16). The issue text drafted with it is docs/upstream/temporal-shrink/issue-leap-day.md, not sent."
