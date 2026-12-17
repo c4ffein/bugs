@@ -14,6 +14,10 @@ afterwards. After the move:
 - PyScotch keeps only its own Python binding bugs;
 - hegel-c keeps only what makes hegel-c better: its reproducers (pins), its
   rediscovery corpus and its run log. They point at bugs here by uuid.
+  (Changed 2026-12-14: the rediscovery corpus and the blind runs moved here,
+  to `benchmark/`; hegel-c keeps the pins and the log of their replays. The
+  sections below describe the plan as it was carried out in 2026-11 and still
+  say "stays in hegel-c" for the corpus and the run log.)
 
 **Tooling:** Bun (TypeScript), no build step, no dependencies. The scripts
 only **read and check**: `Bun.TOML.parse` reads TOML and `JSON.parse` reads
