@@ -14,3 +14,6 @@ hunts/*/test_*
 hunts/linux-fresh/*/logs/
 hunts/linux-fresh/*/tests/*/test_*
 !hunts/linux-fresh/*/tests/*/test_*.c
+
+# Benchmark: the merged corpus (sashiko's Apache-2.0 descriptions, the judge key).
+benchmark/.corpus/
