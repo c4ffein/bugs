@@ -1,0 +1,48 @@
+Linux version 6.19.0-rc1+ (dev@26a173e9a5db) (gcc (Debian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Debian) 2.44) #1 Mon Dec 14 10:24:42 UTC 2026
+Zone ranges:
+  Normal   [mem 0x0000000000000000-0x00000000a1b1bfff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000000000000-0x0000000041b1bfff]
+Initmem setup node 0 [mem 0x0000000000000000-0x0000000041b1bfff]
+On node 0, zone Normal: 228 pages in unavailable ranges
+random: crng init done
+Kernel command line: ubd0=run.img hgl_fs=adfs hgl_ops=t hgl_rw=1 panic_on_warn=1 root=98:0 console=tty0
+Unknown kernel command line parameters "hgl_fs=adfs hgl_ops=t hgl_rw=1", will be passed to user space.
+printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+Dentry cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+Inode-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+Sorting __ex_table...
+KernelAddressSanitizer initialized (generic)
+Built 1 zonelists, mobility grouping on.  Total pages: 269084
+mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+stackdepot: allocating hash table via alloc_large_system_hash
+stackdepot hash table entries: 1048576 (order: 12, 16777216 bytes, linear)
+stackdepot: allocating space for 8192 stack pools via memblock
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 64
+clocksource: timer: mask: 0xffffffffffffffff max_cycles: 0x1cd42e205, max_idle_ns: 881590404426 ns
+Calibrating delay loop... 5429.65 BogoMIPS (lpj=27148288)
+Checking that host ptys support output SIGIO...Yes
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+Mountpoint-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+Memory: 21852K/1076336K available (7271K kernel code, 2861K rwdata, 1000K rodata, 211K init, 168K bss, 1053660K reserved, 0K cma-reserved)
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+futex hash table entries: 256 (8192 bytes on 1 NUMA nodes, total 8 KiB, linear).
+clocksource: Switched to clocksource timer
+workingset: timestamp_bits=62 max_order=13 bucket_order=0
+Initialized stdio console driver
+Console initialized on /dev/tty0
+printk: legacy console [tty0] enabled
+epollctl add err fd 1, Operation not permitted
+epollctl add err fd 8, Operation not permitted
+Run /init as init process
+HGL mount ok
+adfs: oversized fragment 0x0 at 0x18941-0x18a00
+ADFS-fs error (device ubda): adfs_map_lookup: fragment 0x0002 at offset 8 not found in map
+ADFS-fs error (device ubda): adfs_dir_read_buffers: dir 000209 has a hole at offset 0
+HGL t entries=0 ok=0 errno=5
+HGL done
+reboot: Power down

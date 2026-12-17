@@ -11,8 +11,9 @@ both moved from hegel-c before they were ever committed there.
 
 | Here | Elsewhere |
 |---|---|
-| open-ended hunts: harnesses, generators, references, their pins and session reports | **hegel-c**: the library, and its benchmark (pins of known bugs re-run on every engine bump, the rediscovery corpus, the run log) |
+| open-ended hunts: harnesses, generators, references, their pins and session reports | **hegel-c**: the library, and the replay of known bugs (their pins and harnesses, re-run on every engine bump, and the log of those runs) |
 | anything private or in progress | **`data/`, `witnesses/`** of this repository: the bug records and their standalone reproducers |
+| | **`benchmark/`** of this repository, since 2026-12-14: the rediscovery corpus, the blind runs scored on it and the tools that stage them (they were hegel-c's until then) |
 
 A hunt finds; it does not record. What it finds becomes a bug under
 `data/bugs/<project>/` only after review, one finding at a time: that is
@@ -27,8 +28,10 @@ A hunt finds; it does not record. What it finds becomes a bug under
 2. **A blind hunt never runs from a checkout of this repository.** Every
    write-up is in it: this repository is the answer key. A blind hunter gets
    an export made outside the tree (the harness directory and, per target,
-   the commit, the subsystem and the tier), as hegel-c's blind runs do. There
-   is no export script yet; until there is, no blind hunt starts from here.
+   the commit, the subsystem and the tier). For the benchmark's pool of
+   kernel targets that export is `benchmark/tools/stage-rediscovery.py`,
+   which refuses to write inside this repository; a hunt under `hunts/` has
+   no export script yet, and until it has one no blind hunt starts from it.
 3. **hegel-c is a dependency, as a checkout next to this one**
    (`../hegel-c`, or `HEGEL_C=<path>`): the library, the engine and the pin
    scripts. A hunt calls `scripts/pin-worktree.sh` with `PIN_PROJECT_DIR`
@@ -38,9 +41,10 @@ A hunt finds; it does not record. What it finds becomes a bug under
    versions and checksums. A patch against third-party code keeps that code's
    licence, in a `.license` file next to it.
 5. **A pin can graduate.** Once a hunted bug has a record here and an
-   upstream outcome, its pin may go to hegel-c's corpus as a rediscovery
-   target (`bug = "bugs:<uuid>"`). hegel-c then measures itself on it; the
-   hunt stays here.
+   upstream outcome, its pin may go to hegel-c (`tests/irl/<project>/pins/`,
+   replayed on every engine bump) and get a target in `benchmark/corpus.toml`
+   (`bug = "bugs:<uuid>"`), so that blind runs are scored on it; the hunt
+   stays here.
 
 ## Hunts
 

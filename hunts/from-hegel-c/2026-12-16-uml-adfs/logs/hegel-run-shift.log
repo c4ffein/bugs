@@ -1,0 +1,50 @@
+Statistics (over 501 test cases):
+  * mount accepted and statfs called: 37.9% of test cases
+  * mount: accepted: 83.8% of test cases
+  * mount: no verdict on the console: 0.4% of test cases
+  * mount: rejected: 15.8% of test cases
+  * fields overwritten: count 501, min 0, median 2, mean 1.57, p90 3, max 3
+  * image KiB: count 501, min 8, median 51, mean 70.31, p90 152, max 220
+Draw 1: 9
+Draw 2: 0
+Draw 3: 12
+Draw 4: 0
+Draw 5: 16
+Draw 6: 0
+Draw 7: 1
+Draw 8: 5
+Draw 9: 6
+Draw 10: 41
+Draw 11: 0
+Draw 12: 1
+Draw 13: 0
+Draw 14: false
+adfs image: 512-byte sectors, 512 bytes per map bit, idlen 12, 16 + 0 map bits (8 KiB), 0 files; checksums recomputed; ops "s", read-only
+overwrite boot.log2bpmb (offset 0xdc5, 1 bytes): 9 -> 41
+bytes differing from the valid image: 2: 0xdc5: 09->29 0xdff: f5->16
+console, from the first report:
+  | UBSAN: shift-out-of-bounds in /home/dev/workspace/hegel-c/inspiration/targets/uml/linux-adfs-fixed/fs/adfs/adfs.h:194:7
+  | shift exponent 32 is too large for 32-bit type 'unsigned int'
+  | CPU: 0 UID: 0 PID: 1 Comm: init Not tainted 6.19.0-rc1+ #1 NONE 
+  | Stack:
+  |  00000000 00000001 ffffff00 603196c6
+  |  60420df2 6023b6d0 00000020 60042874
+  |  00000020 00000000 60420dc0 6003f73d
+  | Call Trace:
+  |  [<6023b6d0>] ? type_is_signed+0x0/0x50
+  |  [<60042874>] ? dump_stack_lvl+0x5a/0x76
+  |  [<6003f73d>] ? ubsan_epilogue+0xd/0x4c
+  |  [<6003f730>] ? ubsan_epilogue+0x0/0x4c
+  |  [<6003fd8f>] ? __ubsan_handle_shift_out_of_bounds.cold+0x100/0x19a
+  |  [<6003672a>] ? adfs_read_map.cold+0x4c/0xdb
+  |  [<600a7b80>] ? wake_bit_function+0x0/0x60
+  |  [<601dc047>] ? adfs_probe+0x147/0x190
+Property test failed: UBSAN: shift-out-of-bounds in /home/dev/workspace/hegel-c/inspiration/targets/uml/linux-adfs-fixed/fs/adfs/adfs.h:194:7
+
+=== hegel-c: property test FAILED ===
+origin: UBSAN: shift-out-of-bounds in /home/dev/workspace/hegel-c/inspiration/targets/uml/linux-adfs-fixed/fs/adfs/adfs.h:194:7
+message: UBSAN: shift-out-of-bounds in /home/dev/workspace/hegel-c/inspiration/targets/uml/linux-adfs-fixed/fs/adfs/adfs.h:194:7
+reproduce: HEGEL_C_REPRODUCE='1:AXicbcqxCQAwCETRWCQQEXEN91/Qg7MRtPDx4fzgVPA+6bJRMUrIJY/kNoEFMUQA+g=='
+HGL-STATS target=adfs kernel=/home/dev/workspace/hegel-c/inspiration/targets/uml/build/adfs-fixed/linux mode=fork result=FAILED
+HGL-STATS boots=2173 wall=68.79s in-uml=62.47s mean-boot=28.7ms slowest=50ms over-500ms=0 mount-accepted=1958 mount-rejected=91 no-verdict=124 other-bug=0 deadline-retries=0
+HGL-STATS first-failure: boot 171 after 5.24s; then 2002 boots in 63.56s to shrink and replay (123 of them failing)

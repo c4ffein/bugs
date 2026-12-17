@@ -1,0 +1,44 @@
+Linux version 6.19.0-rc1+ (dev@26a173e9a5db) (gcc (Debian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Debian) 2.44) #1 Mon Dec 14 10:21:37 UTC 2026
+Zone ranges:
+  Normal   [mem 0x0000000000000000-0x000000009cd0dfff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000000000000-0x000000003cd0dfff]
+Initmem setup node 0 [mem 0x0000000000000000-0x000000003cd0dfff]
+On node 0, zone Normal: 754 pages in unavailable ranges
+random: crng init done
+Kernel command line: ubd0=run.img hgl_fs=adfs hgl_ops=t hgl_rw=1 panic_on_warn=1 root=98:0 console=tty0
+Unknown kernel command line parameters "hgl_fs=adfs hgl_ops=t hgl_rw=1", will be passed to user space.
+printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+Dentry cache hash table entries: 1024 (order: 1, 8192 bytes, linear)
+Inode-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+Sorting __ex_table...
+Built 1 zonelists, mobility grouping on.  Total pages: 249102
+mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 64
+clocksource: timer: mask: 0xffffffffffffffff max_cycles: 0x1cd42e205, max_idle_ns: 881590404426 ns
+Calibrating delay loop... 5540.24 BogoMIPS (lpj=27701248)
+Checking that host ptys support output SIGIO...Yes
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+Mountpoint-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+Memory: 13136K/996408K available (2615K kernel code, 1916K rwdata, 552K rodata, 139K init, 93K bss, 982700K reserved, 0K cma-reserved)
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+futex hash table entries: 256 (8192 bytes on 1 NUMA nodes, total 8 KiB, linear).
+clocksource: Switched to clocksource timer
+workingset: timestamp_bits=62 max_order=12 bucket_order=0
+Initialized stdio console driver
+Console initialized on /dev/tty0
+printk: legacy console [tty0] enabled
+epollctl add err fd 1, Operation not permitted
+epollctl add err fd 8, Operation not permitted
+Run /init as init process
+HGL mount ok
+adfs: oversized fragment 0x1 at 0x14ad0-0x18a00
+ADFS-fs error (device ubda): adfs_map_lookup: fragment 0x0002 at offset 8 not found in map
+ADFS-fs error (device ubda): adfs_dir_read_buffers: dir 000209 has a hole at offset 0
+HGL t entries=0 ok=0 errno=5
+HGL done
+reboot: Power down

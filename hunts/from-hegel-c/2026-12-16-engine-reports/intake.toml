@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+#
+# What became of this run's findings (hunts/INTAKE.md; `bun run intake`).
+# One [[item]] per finding reviewed: bug = "<uuid>" or dismissed = "<reason>".
+# Reviewed 2026-12-16, in the bugs container (CLAUDE.md, the dropzone).
+format  = "findings"
+project = "libhegel"
+
+[[item]]
+key   = "libhegel-clone-draw-order"
+where = "libhegel/src/native/core/state.rs:2411 NativeTestCase::datetime_parameters: the family's parameters are drawn from the stream that asks first"
+bug   = "7a70ac70-d41d-4bc2-8e75-a3c5992e3f61"
+
+[[item]]
+key   = "libhegel-grammar-shrink-cap"
+where = "libhegel/src/native/shrinker/grammar.rs: shrink_grammar_strings, hoist_rules before delete_repetitions; MAX_SHRINKS in libhegel/src/native/core/mod.rs:114"
+bug   = "4eca9bea-b93b-4476-8c36-7c1918df7fa7"
+
+[[item]]
+key   = "libhegel-shrink-budget-not-reported"
+where = "libhegel/src/native/shrinker/mod.rs (ShrinkHalt::Stop at :414, :452, :498) and the C ABI's hegel_failure_* readers"
+dismissed = "a feature request, not a defect (the finding says so itself): it asks for a way to read, from a failure, that shrinking stopped at a budget. PLAN.md set aside hegel-c's collection-size request the same way. Checked 2026-12-16: libhegel 0.53.6 (pull request 130) added a stop reason for the run to the statistics, not for a failure's shrink, so the request still stands; its draft stays in hegel-c, docs/upstream/grammar-shrink-cap/signal-issue.md. The defect it makes hard to see is libhegel-grammar-shrink-cap, whose record says so."
+
+[[item]]
+key   = "libhegel-format-nanosecond"
+where = "libhegel/src/native/draws/format.rs:58-64, fraction()"
+bug   = "33aee161-877c-4311-ad17-c9d005f4ef2d"
+
+[[item]]
+key   = "libhegel-float-exclusive-infinity"
+where = "libhegel: hegel_generate_float, the exclusive-bound step (next_up / next_down on an infinity); documented at libhegel/include/hegel.h:3410"
+bug   = "5180145e-1839-484e-b1fe-8a00805bd87e"
+
+[[item]]
+key   = "libhegel-datetime-shrinks-to-next-midnight"
+where = "libhegel/src/native/shrinker/index_passes.rs:49 lower_and_bump; a datetime is two choices (libhegel/src/native/draws/special.rs:769 draw_datetime_in)"
+bug   = "0ef262ac-2c12-4d30-b2fe-f9fd622b4a6a"
+
+[[item]]
+key   = "libhegel-zoned-gap-shrinks-to-gap-end"
+where = "libhegel/src/native/draws/zoned.rs: the targeted draw of a skipped wall time and how its choices order"
+bug   = "209fb6e7-aeb3-4a5b-8e24-69033a120bbe"
+
+[[item]]
+key   = "libhegel-leap-day-not-nearest"
+where = "libhegel/src/native/shrinker/integers.rs:187 binary_search_integer_towards_zero; a date is one choice (libhegel/src/native/draws/special.rs:566 draw_date_in)"
+bug   = "4d333cc6-2794-4f28-a133-ce71d80e7c97"

@@ -1,0 +1,51 @@
+Statistics (over 1397 test cases):
+  * mount accepted and statfs called: 40.8% of test cases
+  * mount: accepted: 85.7% of test cases
+  * mount: no verdict on the console: 0.4% of test cases
+  * mount: rejected: 14.0% of test cases
+  * other bug, not failed: UBSAN: shift-out-of-bounds in fs/adfs/adfs.h: 0.4% of test cases
+  * fields overwritten: count 1397, min 0, median 1, mean 1.48, p90 3, max 3
+  * image KiB: count 1397, min 8, median 51, mean 70.04, p90 152, max 220
+Draw 1: 9
+Draw 2: 0
+Draw 3: 12
+Draw 4: 0
+Draw 5: 16
+Draw 6: 0
+Draw 7: 1
+Draw 8: 36
+Draw 9: 0
+Draw 10: 0
+Draw 11: 0
+Draw 12: 1
+Draw 13: 0
+Draw 14: false
+adfs image: 512-byte sectors, 512 bytes per map bit, idlen 12, 16 + 0 map bits (8 KiB), 0 files; checksums recomputed; ops "s", read-only
+overwrite map.disc_size (offset 0x14, 4 bytes): 8192 -> 0
+bytes differing from the valid image: 2: 0x0: 53->73 0x15: 20->00
+console, from the first report:
+  | UBSAN: division-overflow in /home/dev/workspace/hegel-c/inspiration/targets/uml/linux-adfs-fixed/fs/adfs/super.c:187:55
+  | division by zero
+  | CPU: 0 UID: 0 PID: 1 Comm: init Not tainted 6.19.0-rc1+ #1 NONE 
+  | Stack:
+  |  00000000 00000001 ffffff00 603196c6
+  |  7b806f40 6015c5c0 00000002 60042874
+  |  60420f40 00000000 00000000 6003f73d
+  | Call Trace:
+  |  [<6015c5c0>] ? user_path_at+0x0/0x60
+  |  [<60042874>] ? dump_stack_lvl+0x5a/0x76
+  |  [<6003f73d>] ? ubsan_epilogue+0xd/0x4c
+  |  [<6003f730>] ? ubsan_epilogue+0x0/0x4c
+  |  [<6003fb5b>] ? __ubsan_handle_divrem_overflow.cold+0x6c/0xb1
+  |  [<600367d9>] ? adfs_statfs.cold+0x20/0x2a
+  |  [<6018d712>] ? statfs_by_dentry+0x42/0x70
+  |  [<6018db05>] ? user_statfs+0x65/0xd0
+Property test failed: UBSAN: division-overflow in /home/dev/workspace/hegel-c/inspiration/targets/uml/linux-adfs-fixed/fs/adfs/super.c:187:55
+
+=== hegel-c: property test FAILED ===
+origin: UBSAN: division-overflow in /home/dev/workspace/hegel-c/inspiration/targets/uml/linux-adfs-fixed/fs/adfs/super.c:187:55
+message: UBSAN: division-overflow in /home/dev/workspace/hegel-c/inspiration/targets/uml/linux-adfs-fixed/fs/adfs/super.c:187:55
+reproduce: HEGEL_C_REPRODUCE='1:AXicbYrBCQAACALrWUQ0RPvPmFAfIR8eJ6YgrihbnAVZkemiaZTvAg4xTADq'
+HGL-STATS target=adfs kernel=/home/dev/workspace/hegel-c/inspiration/targets/uml/build/adfs-fixed/linux mode=fork result=FAILED
+HGL-STATS boots=2697 wall=85.43s in-uml=78.15s mean-boot=29.0ms slowest=51ms over-500ms=0 mount-accepted=2383 mount-rejected=309 no-verdict=5 other-bug=5 deadline-retries=0
+HGL-STATS first-failure: boot 1397 after 42.39s; then 1300 boots in 43.04s to shrink and replay (115 of them failing)

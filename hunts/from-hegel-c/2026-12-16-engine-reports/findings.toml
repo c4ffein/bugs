@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+#
+# The engine reports hegel-c has drafted and not sent, one [[finding]] each,
+# for `bun run intake` (hunts/INTAKE.md).  REPORT.md is the account; this is
+# the list.  Every path is in c4ffein/hegel-c at 8a6455c, under
+# docs/upstream/; every repro is a C program against raw libhegel
+# (libhegel/include/hegel.h only), written against libhegel 0.53.5.
+#   tier   bug (reproduced, cause identified) | suspect (reproduced, cause or
+#          blame not settled) | finding (an observation worth a record)
+
+[[finding]]
+id      = "libhegel-clone-draw-order"
+tier    = "bug"
+project = "libhegel"
+title   = "what a date, time or offset draw returns on a clone depends on which clone of the test case drew first"
+where   = "libhegel/src/native/core/state.rs:2411 NativeTestCase::datetime_parameters: the family's parameters are drawn from the stream that asks first"
+repro   = "docs/upstream/clone-draw-order/repro.c [seed]: exit 1, int same in every order, date / time / offset differ between AAABBB and BBBAAA"
+report  = "1"
+notes   = "No fix written. hegel.h promises a clone stays deterministic under replay. Found by an adversarial round on an unmerged hegel-c feature (2026-12-14)."
+
+[[finding]]
+id      = "libhegel-grammar-shrink-cap"
+tier    = "bug"
+project = "libhegel"
+title   = "a string drawn from a grammar can be reported far from minimal: one accepted hoist per sibling uses up the 500-improvement cap"
+where   = "libhegel/src/native/shrinker/grammar.rs: shrink_grammar_strings, hoist_rules before delete_repetitions; MAX_SHRINKS in libhegel/src/native/core/mod.rs:114"
+repro   = "docs/upstream/grammar-shrink-cap/repro.c 31: first failing string 3080 chars, reported 1286, the minimum is 6"
+report  = "2"
+notes   = "Shrink quality: the reported string does fail. 7 of seeds 0..199 per the draft. Fix and pull-request text drafted (fix.patch, pr.md)."
+
+[[finding]]
+id      = "libhegel-shrink-budget-not-reported"
+tier    = "finding"
+project = "libhegel"
+title   = "a run result does not say that shrinking stopped at a budget (improvement cap, stall guard); only the wall-clock deadline leaves a trace, as text"
+where   = "libhegel/src/native/shrinker/mod.rs (ShrinkHalt::Stop at :414, :452, :498) and the C ABI's hegel_failure_* readers"
+repro   = "docs/upstream/grammar-shrink-cap/repro.c 31, read with hegel_failure_caveat and the output callback: nothing about the cap below debug verbosity"
+report  = "3"
+notes   = "A feature request, not a defect: may not belong in data/. The draft says upstream draft PR #130 adds a stop_reason to the statistics; not rechecked."
+
+[[finding]]
+id      = "libhegel-format-nanosecond"
+tier    = "bug"
+project = "libhegel"
+title   = "hegel_format_time / _timestamp: a nanosecond of 1000000000 prints as .1, the text of a different, valid value"
+where   = "libhegel/src/native/draws/format.rs:58-64, fraction()"
+repro   = "docs/upstream/format-nanosecond/repro.c: exit 1, '5 out-of-range nanosecond value(s) printed as a valid one'"
+report  = "4"
+notes   = "Against hegel.h's own sentence (a field outside its range is printed as it stands). hegel_format_datetime and _zoned_datetime too. Fix and pull-request text drafted."
+
+[[finding]]
+id      = "libhegel-float-exclusive-infinity"
+tier    = "bug"
+project = "libhegel"
+title   = "hegel_generate_float returns an infinite bound the caller excluded (min = +inf with exclude_min, max = -inf with exclude_max)"
+where   = "libhegel: hegel_generate_float, the exclusive-bound step (next_up / next_down on an infinity); documented at libhegel/include/hegel.h:3410"
+repro   = "docs/upstream/float-exclusive-infinity/repro.c: exit 1, 2000 of 2000 draws return the excluded infinity, both widths"
+report  = "5"
+notes   = "hegel-c refuses these two arguments itself (core/hegel_server.c), so its users never see it. Fix and pull-request text drafted."
+
+[[finding]]
+id      = "libhegel-datetime-shrinks-to-next-midnight"
+tier    = "bug"
+project = "libhegel"
+title   = "a datetime failing from an instant on shrinks to the midnight after it, not to the instant (2038-01-20T00:00:00 for 2038-01-19T03:14:08)"
+where   = "libhegel/src/native/shrinker/index_passes.rs:49 lower_and_bump; a datetime is two choices (libhegel/src/native/draws/special.rs:769 draw_datetime_in)"
+repro   = "docs/upstream/temporal-shrink/temporal_shrink.c pair 20: 0 of 20 seeds end on 2038-01-19T03:14:08"
+report  = "6"
+notes   = "Shrink quality. Fix and pull-request text drafted (fix-datetime-pair.patch, pr-datetime-pair.md); lower_and_bump_cost.c measures the fix's cost."
+
+[[finding]]
+id      = "libhegel-zoned-gap-shrinks-to-gap-end"
+tier    = "bug"
+project = "libhegel"
+title   = "a zoned datetime failing on every skipped wall time shrinks to the end of the gap (02:59:58.999999999), not its start (02:00:00)"
+where   = "libhegel/src/native/draws/zoned.rs: the targeted draw of a skipped wall time and how its choices order"
+repro   = "docs/upstream/temporal-shrink/temporal_shrink.c gap 20: 0 of 20 seeds end on 2000-04-02T02:00:00"
+report  = "7"
+notes   = "Shrink quality. Fix and pull-request text drafted (fix-gap-time.patch, pr-gap-time.md)."
+
+[[finding]]
+id      = "libhegel-leap-day-not-nearest"
+tier    = "suspect"
+project = "libhegel"
+title   = "a date failing on every 29 February is reported as the first leap day found, not the one nearest 2000-01-01"
+where   = "libhegel/src/native/shrinker/integers.rs:187 binary_search_integer_towards_zero; a date is one choice (libhegel/src/native/draws/special.rs:566 draw_date_in)"
+repro   = "docs/upstream/temporal-shrink/temporal_shrink.c leap 20: 7 of 20 seeds end on 2000-02-29"
+report  = "8"
+notes   = "Shrink quality, and no fix: the draft ends on 'possible directions'. Whether the engine owes this minimum is the open point, hence suspect."

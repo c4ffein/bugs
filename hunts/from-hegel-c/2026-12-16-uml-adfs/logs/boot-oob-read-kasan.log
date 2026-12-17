@@ -1,0 +1,150 @@
+Linux version 6.19.0-rc1+ (dev@26a173e9a5db) (gcc (Debian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Debian) 2.44) #1 Mon Dec 14 10:24:42 UTC 2026
+Zone ranges:
+  Normal   [mem 0x0000000000000000-0x000000009513afff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000000000000-0x000000003513afff]
+Initmem setup node 0 [mem 0x0000000000000000-0x000000003513afff]
+On node 0, zone Normal: 709 pages in unavailable ranges
+random: crng init done
+Kernel command line: ubd0=run.img hgl_fs=adfs hgl_ops=t hgl_rw=1 panic_on_warn=1 root=98:0 console=tty0
+Unknown kernel command line parameters "hgl_fs=adfs hgl_ops=t hgl_rw=1", will be passed to user space.
+printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+Dentry cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+Inode-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+Sorting __ex_table...
+KernelAddressSanitizer initialized (generic)
+Built 1 zonelists, mobility grouping on.  Total pages: 217403
+mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+stackdepot: allocating hash table via alloc_large_system_hash
+stackdepot hash table entries: 1048576 (order: 12, 16777216 bytes, linear)
+stackdepot: allocating space for 8192 stack pools via memblock
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 64
+clocksource: timer: mask: 0xffffffffffffffff max_cycles: 0x1cd42e205, max_idle_ns: 881590404426 ns
+Calibrating delay loop... 5547.62 BogoMIPS (lpj=27738112)
+Checking that host ptys support output SIGIO...Yes
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+Mountpoint-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+Memory: 24652K/869612K available (7271K kernel code, 2861K rwdata, 1000K rodata, 211K init, 168K bss, 844136K reserved, 0K cma-reserved)
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+futex hash table entries: 256 (8192 bytes on 1 NUMA nodes, total 8 KiB, linear).
+clocksource: Switched to clocksource timer
+workingset: timestamp_bits=62 max_order=13 bucket_order=0
+Initialized stdio console driver
+Console initialized on /dev/tty0
+printk: legacy console [tty0] enabled
+epollctl add err fd 1, Operation not permitted
+epollctl add err fd 8, Operation not permitted
+Run /init as init process
+HGL mount ok
+==================================================================
+BUG: KASAN: use-after-free in _find_next_bit+0xd8/0x110
+Read of size 8 at addr 0000000091c8d000 by task init/1
+
+CPU: 0 UID: 0 PID: 1 Comm: init Not tainted 6.19.0-rc1+ #1 NONE 
+Stack:
+ 00000000 00000000 ffffff00 608064a1
+ 6080ce87 95077ed8 605e9d28 60071685
+ 9205b9e0 6003a5ba 91c8d000 6004f081
+Call Trace:
+ [<6002ed7f>] ? show_stack.cold+0x64/0xf3
+ [<605e9d28>] ? _find_next_bit+0xd8/0x110
+ [<60071685>] ? dump_stack_lvl+0x5a/0x76
+ [<6003a5ba>] ? _printk+0x0/0xd3
+ [<6004f081>] ? print_report+0x145/0x510
+ [<6008f860>] ? um_set_signals+0x0/0x60
+ [<6003a5ba>] ? _printk+0x0/0xd3
+ [<605e9d28>] ? _find_next_bit+0xd8/0x110
+ [<6030e37e>] ? kasan_report+0xfe/0x150
+ [<605e9d28>] ? _find_next_bit+0xd8/0x110
+ [<605e9d28>] ? _find_next_bit+0xd8/0x110
+ [<604cd720>] ? adfs_map_lookup+0x3c0/0x810
+ [<604c685c>] ? adfs_dir_read_buffers+0x27c/0x6a0
+ [<6008f860>] ? um_set_signals+0x0/0x60
+ [<604c866d>] ? adfs_f_read+0x6d/0x400
+ [<602825e0>] ? __handle_mm_fault+0x0/0x3dd0
+ [<604c58d0>] ? adfs_dir_read_inode+0x150/0x2f0
+ [<604c5bad>] ? adfs_iterate+0x13d/0x560
+ [<604c5a70>] ? adfs_iterate+0x0/0x560
+ [<60198b45>] ? up_read+0x15/0x50
+ [<602863b0>] ? handle_mm_fault+0x0/0x470
+ [<6007a48d>] ? handle_page_fault+0x3fd/0x980
+ [<6036e156>] ? iterate_dir+0x176/0x310
+ [<6036f853>] ? sys_getdents64+0xe3/0x230
+ [<6036f770>] ? sys_getdents64+0x0/0x230
+ [<6007953e>] ? um_tlb_sync+0x2de/0x9d0
+ [<6036e600>] ? filldir64+0x0/0x6f0
+ [<60091965>] ? wait_stub_done+0x55/0x160
+ [<6030fe70>] ? __kasan_check_read+0x0/0x20
+ [<6036f770>] ? sys_getdents64+0x0/0x230
+ [<6007d148>] ? handle_syscall+0x1c8/0x380
+ [<60731ca0>] ? mutex_unlock+0x0/0xf0
+ [<60095bdd>] ? get_fp_registers+0x3d/0x70
+ [<600923d9>] ? userspace+0x1f9/0x7e0
+
+The buggy address belongs to the physical page:
+page: refcount:0 mapcount:0 mapping:0000000000000000 index:0x0 pfn:0x31c8d
+flags: 0x0(zone=0)
+raw: 0000000000000000 0000000095077f18 000000009458a5c8 0000000000000000
+raw: 0000000000000000 0000000000000000 00000000ffffffff
+page dumped because: kasan: bad access detected
+
+Memory state around the buggy address:
+ 0000000091c8cf00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 0000000091c8cf80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+>0000000091c8d000: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+                   ^
+ 0000000091c8d080: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+ 0000000091c8d100: ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff
+==================================================================
+Kernel panic - not syncing: KASAN: panic_on_warn set ...
+CPU: 0 UID: 0 PID: 1 Comm: init Not tainted 6.19.0-rc1+ #1 NONE 
+Stack:
+ 41b58ab3 00000000 00000001 607c89a0
+ 00000000 6003a5ba 605e9d28 60071685
+ 60b272a0 60b2b600 0000001c 60031fc6
+Call Trace:
+ [<6002ed7f>] ? show_stack.cold+0x64/0xf3
+ [<6003a5ba>] ? _printk+0x0/0xd3
+ [<605e9d28>] ? _find_next_bit+0xd8/0x110
+ [<60071685>] ? dump_stack_lvl+0x5a/0x76
+ [<60031fc6>] ? vpanic+0x1ca/0x489
+ [<601a37f0>] ? vprintk_emit+0x0/0x3e0
+ [<605e9d28>] ? _find_next_bit+0xd8/0x110
+ [<6003234b>] ? nmi_panic.cold+0x0/0x27
+ [<60032285>] ? panic+0x0/0xc6
+ [<6003a673>] ? _printk+0xb9/0xd3
+ [<6004f3fd>] ? print_report+0x4c1/0x510
+ [<60032285>] ? panic+0x0/0xc6
+ [<6003a5ba>] ? _printk+0x0/0xd3
+ [<600323e9>] ? check_panic_on_warn.cold+0x27/0x51
+ [<6004f49f>] ? end_report.isra.0+0x53/0xc1
+ [<6030e392>] ? kasan_report+0x112/0x150
+ [<605e9d28>] ? _find_next_bit+0xd8/0x110
+ [<605e9d28>] ? _find_next_bit+0xd8/0x110
+ [<604cd720>] ? adfs_map_lookup+0x3c0/0x810
+ [<604c685c>] ? adfs_dir_read_buffers+0x27c/0x6a0
+ [<6008f860>] ? um_set_signals+0x0/0x60
+ [<604c866d>] ? adfs_f_read+0x6d/0x400
+ [<602825e0>] ? __handle_mm_fault+0x0/0x3dd0
+ [<604c58d0>] ? adfs_dir_read_inode+0x150/0x2f0
+ [<604c5bad>] ? adfs_iterate+0x13d/0x560
+ [<604c5a70>] ? adfs_iterate+0x0/0x560
+ [<60198b45>] ? up_read+0x15/0x50
+ [<602863b0>] ? handle_mm_fault+0x0/0x470
+ [<6007a48d>] ? handle_page_fault+0x3fd/0x980
+ [<6036e156>] ? iterate_dir+0x176/0x310
+ [<6036f853>] ? sys_getdents64+0xe3/0x230
+ [<6036f770>] ? sys_getdents64+0x0/0x230
+ [<6007953e>] ? um_tlb_sync+0x2de/0x9d0
+ [<6036e600>] ? filldir64+0x0/0x6f0
+ [<60091965>] ? wait_stub_done+0x55/0x160
+ [<6030fe70>] ? __kasan_check_read+0x0/0x20
+ [<6036f770>] ? sys_getdents64+0x0/0x230
+ [<6007d148>] ? handle_syscall+0x1c8/0x380
+ [<60731ca0>] ? mutex_unlock+0x0/0xf0
+ [<60095bdd>] ? get_fp_registers+0x3d/0x70
+ [<600923d9>] ? userspace+0x1f9/0x7e0

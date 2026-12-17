@@ -1,0 +1,106 @@
+Core dump limits :
+	soft - 0
+	hard - 0
+Checking environment variables for a tempdir.../tmp/claude-1000/-home-dev-workspace-hegel-c/01078e94-6ad0-470d-a848-1e92c43fc4d3/scratchpad/umlw
+Checking if /tmp/claude-1000/-home-dev-workspace-hegel-c/01078e94-6ad0-470d-a848-1e92c43fc4d3/scratchpad/umlw is on tmpfs...no
+Warning: tempdir /tmp/claude-1000/-home-dev-workspace-hegel-c/01078e94-6ad0-470d-a848-1e92c43fc4d3/scratchpad/umlw is not on tmpfs
+Checking PROT_EXEC mmap in /tmp/claude-1000/-home-dev-workspace-hegel-c/01078e94-6ad0-470d-a848-1e92c43fc4d3/scratchpad/umlw...OK
+Checking that ptrace can change system call numbers...OK
+Checking syscall emulation for ptrace...OK
+Adding 84094976 bytes to physical memory to account for exec-shield gap
+Linux version 6.19.0-rc1+ (dev@26a173e9a5db) (gcc (Debian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Debian) 2.44) #1 Mon Dec 14 10:21:37 UTC 2026
+Zone ranges:
+  Normal   [mem 0x0000000000000000-0x0000000067032fff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000000000000-0x0000000007032fff]
+Initmem setup node 0 [mem 0x0000000000000000-0x0000000007032fff]
+On node 0, zone Normal: 973 pages in unavailable ranges
+random: crng init done
+Kernel command line: ubd0=run.img hgl_fs=adfs hgl_ops=s panic_on_warn=1 root=98:0 console=tty0
+Unknown kernel command line parameters "hgl_fs=adfs hgl_ops=s", will be passed to user space.
+printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+Dentry cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+Inode-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+Sorting __ex_table...
+Built 1 zonelists, mobility grouping on.  Total pages: 28723
+mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 64
+clocksource: timer: mask: 0xffffffffffffffff max_cycles: 0x1cd42e205, max_idle_ns: 881590404426 ns
+Calibrating delay loop... 5267.45 BogoMIPS (lpj=26337280)
+Checking that host ptys support output SIGIO...Yes
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+Mountpoint-cache hash table entries: 512 (order: 0, 4096 bytes, linear)
+Memory: 25140K/114892K available (2615K kernel code, 1916K rwdata, 552K rodata, 139K init, 93K bss, 89180K reserved, 0K cma-reserved)
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+futex hash table entries: 256 (8192 bytes on 1 NUMA nodes, total 8 KiB, linear).
+clocksource: Switched to clocksource timer
+workingset: timestamp_bits=62 max_order=13 bucket_order=0
+Initialized stdio console driver
+Console initialized on /dev/tty0
+printk: legacy console [tty0] enabled
+epollctl add err fd 1, Operation not permitted
+epollctl add err fd 8, Operation not permitted
+Run /init as init process
+------------[ cut here ]------------
+UBSAN: shift-out-of-bounds in /home/dev/workspace/hegel-c/inspiration/targets/uml/linux-adfs-fixed/fs/adfs/adfs.h:194:7
+shift exponent 32 is too large for 32-bit type 'unsigned int'
+CPU: 0 UID: 0 PID: 1 Comm: init Not tainted 6.19.0-rc1+ #1 NONE 
+Stack:
+ 00000000 00000001 ffffff00 603196c6
+ 60420df2 6023b6d0 00000020 60042874
+ 00000020 00000000 60420dc0 6003f73d
+Call Trace:
+ [<6023b6d0>] ? type_is_signed+0x0/0x50
+ [<60042874>] ? dump_stack_lvl+0x5a/0x76
+ [<6003f73d>] ? ubsan_epilogue+0xd/0x4c
+ [<6003f730>] ? ubsan_epilogue+0x0/0x4c
+ [<6003fd8f>] ? __ubsan_handle_shift_out_of_bounds.cold+0x100/0x19a
+ [<6003672a>] ? adfs_read_map.cold+0x4c/0xdb
+ [<600a7b80>] ? wake_bit_function+0x0/0x60
+ [<601dc047>] ? adfs_probe+0x147/0x190
+ [<601dbf00>] ? adfs_probe+0x0/0x190
+ [<601dc100>] ? adfs_fill_super+0x70/0x220
+ [<601dc090>] ? adfs_fill_super+0x0/0x220
+ [<6018f600>] ? vfs_parse_fs_qstr+0x0/0xa0
+ [<6014bf32>] ? get_tree_bdev_flags+0x162/0x230
+ [<6014a24a>] ? vfs_get_tree+0x1a/0xf0
+ [<60179a10>] ? path_mount+0x960/0xcf0
+ [<600525e2>] ? um_set_signals+0x32/0x60
+ [<6017a3fb>] ? sys_mount+0x1bb/0x320
+ [<60048edd>] ? handle_syscall+0x5d/0x80
+ [<60055129>] ? userspace+0x1f9/0x7e0
+---[ end trace ]---
+Kernel panic - not syncing: UBSAN: panic_on_warn set ...
+CPU: 0 UID: 0 PID: 1 Comm: init Not tainted 6.19.0-rc1+ #1 NONE 
+Stack:
+ 00000000 00000000 00000001 603196c6
+ 0000001c 60023255 00000020 60042874
+ 6052acc0 0000001d 60420d00 6001e503
+Call Trace:
+ [<60023255>] ? _printk+0x0/0x61
+ [<60042874>] ? dump_stack_lvl+0x5a/0x76
+ [<6001e503>] ? vpanic+0x14e/0x359
+ [<6023b6d0>] ? type_is_signed+0x0/0x50
+ [<6001e76a>] ? nmi_panic.cold+0x0/0x18
+ [<6001e70e>] ? panic+0x0/0x5c
+ [<6001e808>] ? check_panic_on_warn.cold+0x1b/0x38
+ [<6003f730>] ? ubsan_epilogue+0x0/0x4c
+ [<6003fd8f>] ? __ubsan_handle_shift_out_of_bounds.cold+0x100/0x19a
+ [<6003672a>] ? adfs_read_map.cold+0x4c/0xdb
+ [<600a7b80>] ? wake_bit_function+0x0/0x60
+ [<601dc047>] ? adfs_probe+0x147/0x190
+ [<601dbf00>] ? adfs_probe+0x0/0x190
+ [<601dc100>] ? adfs_fill_super+0x70/0x220
+ [<601dc090>] ? adfs_fill_super+0x0/0x220
+ [<6018f600>] ? vfs_parse_fs_qstr+0x0/0xa0
+ [<6014bf32>] ? get_tree_bdev_flags+0x162/0x230
+ [<6014a24a>] ? vfs_get_tree+0x1a/0xf0
+ [<60179a10>] ? path_mount+0x960/0xcf0
+ [<600525e2>] ? um_set_signals+0x32/0x60
+ [<6017a3fb>] ? sys_mount+0x1bb/0x320
+ [<60048edd>] ? handle_syscall+0x5d/0x80
+ [<60055129>] ? userspace+0x1f9/0x7e0

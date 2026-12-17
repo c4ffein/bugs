@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+#
+# Findings of the User-Mode Linux spike on fs/adfs (hegel-c experiments/uml,
+# 2026-12-14), one [[finding]] each, for `bun run intake` (hunts/INTAKE.md).
+# REPORT.md is the account; this is the list.
+#   tier   bug (reproduced, cause identified) | suspect (reproduced, cause or
+#          blame not settled) | finding (an observation worth a record)
+# All three are in the kernel with AND without upstream fix dd9d3e16c2d5
+# (the spike's target, already fixed upstream and not a finding here).
+# Every repro is a boot of the UML kernel "adfs-fixed" on the image named.
+
+[[finding]]
+id      = "adfs-log2bpmb-shift"
+tier    = "bug"
+project = "linux"
+title   = "fs/adfs: log2bpmb from the disc record is never validated; adfs_read_map() shifts a u32 by log2bpmb - log2secsize (UBSAN shift-out-of-bounds at mount)"
+where   = "fs/adfs/adfs.h:194 signed_asl(), called from adfs_read_map() (fs/adfs/map.c); the missing check is in adfs_checkdiscrecord() (fs/adfs/super.c)"
+repro   = "mount images/adfs-log2bpmb-shift.img: smallest valid image with boot.log2bpmb 9 -> 41 (offset 0xdc5) and the boot block checksum recomputed (0xdff)"
+report  = "A"
+notes   = "Not found upstream in four web searches of the list archives on 2026-12-14; lore itself was not searched. Possibly new. Shares its cause (log2bpmb unvalidated) with adfs-map-endbit-oob-read: one check may close both, not tried."
+
+[[finding]]
+id      = "adfs-statfs-div-zero"
+tier    = "bug"
+project = "linux"
+title   = "fs/adfs: adfs_statfs() divides by the disc size in blocks, which a mounted image can make zero (UBSAN division-overflow)"
+where   = "fs/adfs/super.c:187 adfs_statfs(); f_blocks comes from adfs_map_statfs() (fs/adfs/map.c), from the map's copy of the disc record"
+repro   = "mount images/adfs-statfs-div-zero.img, then statfs: smallest valid image with map.disc_size 8192 -> 0 (offset 0x14) and the map checksum recomputed (0x0)"
+report  = "B"
+notes   = "Known upstream: '[PATCH] adfs: reject disc records smaller than one filesystem block' (June 2026, https://lkml.iu.edu/2606.0/11626.html); the maintainer turned down v2 as too narrow (https://lkml.iu.edu/2606.3/08502.html, 2026-06-29). No merged fix found."
+
+[[finding]]
+id      = "adfs-map-endbit-oob-read"
+tier    = "bug"
+project = "linux"
+title   = "fs/adfs: adfs_map_layout() sets the last zone's end bit from disc_size >> log2bpmb with no bound; a map lookup then reads past the map block (KASAN, _find_next_bit)"
+where   = "fs/adfs/map.c: adfs_map_layout() (dm[nzones - 1].dm_endbit = 32 + size) and the scan under adfs_map_lookup()"
+repro   = "KASAN kernel, mem=64M: mount images/adfs-map-endbit-oob-read.img read-write, lstat the root's entries; reported in 4 of 5 boots. Not a minimal image (3 fields changed)"
+report  = "C"
+notes   = "Known upstream: '[BUG] adfs: use-after-free in _find_next_bit+0xe2/0x140 during getdents64()' (March 2026, https://lkml.iu.edu/2603.1/00064.html), same cause. No fix found. Only a KASAN kernel reports it; the plain kernel reads the same memory and returns EIO."

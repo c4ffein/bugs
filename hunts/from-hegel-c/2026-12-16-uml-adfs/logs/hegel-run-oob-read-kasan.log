@@ -1,0 +1,62 @@
+Statistics (over 712 test cases):
+  * mount accepted and statfs called: 43.1% of test cases
+  * mount: accepted: 89.2% of test cases
+  * mount: no verdict on the console: 0.8% of test cases
+  * mount: rejected: 10.0% of test cases
+  * other bug, not failed: UBSAN: division-overflow in fs/adfs/super.c: 0.1% of test cases
+  * other bug, not failed: UBSAN: shift-out-of-bounds in fs/adfs/adfs.h: 0.8% of test cases
+  * fields overwritten: count 712, min 0, median 2, mean 1.49, p90 3, max 3
+  * image KiB: count 712, min 8, median 51, mean 72.85, p90 164, max 212
+  * nondeterministic handling: measurement replays 2579, failing 1819
+Draw 1: 9
+Draw 2: 2
+Draw 3: 14
+Draw 4: 2
+Draw 5: 22
+Draw 6: 13
+Draw 7: 3
+Draw 8: 32
+Draw 9: 6
+Draw 10: 0
+Draw 11: 8
+Draw 12: 0
+Draw 13: 0
+Draw 14: 5
+Draw 15: 0
+Draw 16: 0
+Draw 17: 2
+Draw 18: 1
+Draw 19: 2
+Draw 20: true
+adfs image: 512-byte sectors, 2048 bytes per map bit, idlen 14, 22 + 27 map bits (98 KiB), 2 files; checksums recomputed; ops "t", read-write
+overwrite map.lowsector (offset 0xc, 1 bytes): 1 -> 0
+overwrite boot.lowsector (offset 0xdc8, 1 bytes): 1 -> 0
+overwrite boot.log2bpmb (offset 0xdc5, 1 bytes): 11 -> 0
+bytes differing from the valid image: 5: 0x0: 29->28 0xc: 01->00 0xdc5: 0b->00 0xdc8: 01->00 0xdff: 63->57
+console, from the first report:
+  | BUG: KASAN: use-after-free in _find_next_bit+0xd8/0x110
+  | Read of size 8 at addr 000000007d567000 by task init/1
+  | CPU: 0 UID: 0 PID: 1 Comm: init Not tainted 6.19.0-rc1+ #1 NONE 
+  | Stack:
+  |  00000000 00000000 ffffff00 608064a1
+  |  6080ce87 7ec0ae88 605e9d28 60071685
+  |  7b85b9e0 6003a5ba 7d567000 6004f081
+  | Call Trace:
+  |  [<6002ed7f>] ? show_stack.cold+0x64/0xf3
+  |  [<605e9d28>] ? _find_next_bit+0xd8/0x110
+  |  [<60071685>] ? dump_stack_lvl+0x5a/0x76
+  |  [<6003a5ba>] ? _printk+0x0/0xd3
+  |  [<6004f081>] ? print_report+0x145/0x510
+  |  [<6008f860>] ? um_set_signals+0x0/0x60
+  |  [<6003a5ba>] ? _printk+0x0/0xd3
+  |  [<605e9d28>] ? _find_next_bit+0xd8/0x110
+Property test failed: BUG: KASAN: use-after-free in _find_next_bit+0xd8/0x110
+
+=== hegel-c: property test FAILED ===
+origin: BUG: KASAN: use-after-free in _find_next_bit+0xd8/0x110
+message: BUG: KASAN: use-after-free in _find_next_bit+0xd8/0x110
+caveat: nondeterministic failure, confirmed: failed 18 of 20 replays at confirmation and 1 of 1 at report time
+reproduce: HEGEL_C_REPRODUCE='1:A3icfdM7igJBEAbgfsz7PbOvYGF3o2VT42UTz7BgamJg5AG8gLGp5xE8gWBuZCxiIuOMODAWP39QRVfR/fEnXdd1bU/Hy3gzmOzflFIvTSndlGlq+z772w2Xv+3u4+cwH5xHn+05vt9RUdtD041G9x5pAGkKGSsNAwxDjcyRhgWG5TlcaTjAcKjx6knDBYZLjdSXhgcMjxo2kIYPDJ8aX6E0AmAE1PAiaYTACKlxGx+MCBgRNYJEGjEwYp4jlUYCjIQbmTRSYKTUcHNpZMDIeI5CGjkwcm6U0iiAUVDDVNIogVFSQz9JowJGxXM8d8bie/g/XZ3Wqmf0d32j+5dat/0KsSbakQ=='
+HGL-STATS target=adfs kernel=/home/dev/workspace/hegel-c/inspiration/targets/uml/build/adfs-fixed-kasan/linux mode=fork result=FAILED
+HGL-STATS boots=3291 wall=277.49s in-uml=270.67s mean-boot=82.2ms slowest=128ms over-500ms=0 mount-accepted=3210 mount-rejected=75 no-verdict=6 other-bug=7 deadline-retries=0
+HGL-STATS first-failure: boot 712 after 58.73s; then 2579 boots in 218.76s to shrink and replay (1819 of them failing)

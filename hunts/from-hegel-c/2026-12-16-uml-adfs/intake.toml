@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 c4ffein
+#
+# What became of this run's findings (hunts/INTAKE.md; `bun run intake`).
+# One [[item]] per finding reviewed: bug = "<uuid>" or dismissed = "<reason>".
+# Reviewed 2026-12-16, in the bugs container (CLAUDE.md, the dropzone).
+format  = "findings"
+project = "linux"
+
+[[item]]
+key   = "adfs-log2bpmb-shift"
+where = "fs/adfs/adfs.h:194 signed_asl(), called from adfs_read_map() (fs/adfs/map.c); the missing check is in adfs_checkdiscrecord() (fs/adfs/super.c)"
+bug   = "805af71e-e2ad-4ec5-ac25-c447b2945118"
+
+[[item]]
+key   = "adfs-statfs-div-zero"
+where = "fs/adfs/super.c:187 adfs_statfs(); f_blocks comes from adfs_map_statfs() (fs/adfs/map.c), from the map's copy of the disc record"
+bug   = "2dd5ce4b-1468-4559-8309-9ec181a244a2"
+
+[[item]]
+key   = "adfs-map-endbit-oob-read"
+where = "fs/adfs/map.c: adfs_map_layout() (dm[nzones - 1].dm_endbit = 32 + size) and the scan under adfs_map_lookup()"
+bug   = "cd0a5093-66b0-424d-b133-b587efa1a08f"
