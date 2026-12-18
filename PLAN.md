@@ -193,6 +193,7 @@ bugs/
     sweeps/<date>.toml    triage of unstructured mentions
     reports/scotch/<version>/  PyScotch's per-version patches, series, alternatives and audits (see its README.md)
   witnesses/scotch/       kits moved from PyScotch; hegel-c pins are references
+  witnesses/libhegel/     kits against libhegel's C ABI (moved from hegel-c's docs/upstream/, 2026-12-18)
 ```
 
 ### 3.2 Ids and uuids
@@ -362,7 +363,12 @@ decides nothing: it is shown on every bug of the project, as a reminder
 before anything is sent.
 
 **A submission** (`data/submissions/<id>.toml`) is one thing sent upstream, or
-to be sent: a patch, a series, or a report (`kind`). A bug is a defect; a
+to be sent: a patch, a series, a report, or a request for a feature, which
+names no bug (`kind`). A draft is kept here and nowhere else, whoever wrote
+it: the tool that found a bug sends its drafts with the finding
+(`hunts/SENDING.md`), intake makes each a `draft` submission whose `from`
+names that finding (`hunts/INTAKE.md`), and the site shows a submission's
+files, and a draft's text to post, on its sheet and on its bugs'. A bug is a defect; a
 submission is a message about defects. It names its bugs in `fixes` (one or
 many: a series fixes six, a report may list five), has its own `state`
 (`planned`, `draft`, `sent`, `changes-requested`, `merged`), `since`, what is

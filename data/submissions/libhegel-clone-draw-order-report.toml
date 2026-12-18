@@ -1,0 +1,17 @@
+# Moved from hegel-c docs/upstream/ at 8a6455c994ca on 2026-12-18, unchanged (clone-draw-order/issue.md): what goes
+# upstream about a bug is kept here, not in the tool that found it. `fixes` names bugs by id.
+id = "libhegel-clone-draw-order-report"
+project = "libhegel"
+title = "Clones: what a date, time or offset draw returns depends on which clone drew first"
+kind = "report"
+fixes = ["libhegel-clone-draw-order"]
+state = "draft"
+since = "2026-12-14"
+from = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-clone-draw-order"
+dir = "data/submissions/libhegel-clone-draw-order-report"
+next = "Before posting: The text says libhegel 0.53.5; the reproducer gives the same result on 0.53.7 (main 396932614db9, run 2026-12-17), so the version line is to update. datetime_parameters() is at line 2425 of state.rs on main, not 2411. Consider asking it as a question: hegel.h promises a clone stays deterministic under replay, which held, and says nothing in so many words of generation under a fixed seed. No fix is drafted."
+notes = "v1/issue.md, the text to post below its first line of ---. Its reproducer is the kit witnesses/libhegel/libhegel-clone-draw-order (the text embeds the same program)."
+
+[[versions]]
+v = 1
+built = "2026-12-14"

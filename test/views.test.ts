@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { filterBugs, parseFilters, table } from "../src/list";
 import { showText } from "../src/show";
-import { renderSite } from "../src/site";
+import { renderSite, sentOf, textToPost } from "../src/site";
 import { CLOSED, Tracker, comparisonText, issueText, llmLine, load } from "../src/views";
 
 const ROOT = join(import.meta.dir, "..");
@@ -186,4 +186,29 @@ test("show and site: what upstream says of LLM work, what it already has, what t
   expect(pub).not.toContain("d-submission-");
   expect(pub).not.toContain("#submission-");
   expect(pub).not.toContain("scotch-hidden");
+});
+
+test("site: what a submission holds, and a draft's text to post, on its sheet and on its bug's; never on a public page", () => {
+  const id = "libhegel-clone-draw-order-report", file = `data/submissions/${id}/v1/issue.md`;
+  const sent = new Map(t.submissions.map((s) => [s.id, sentOf(s)]));
+  expect(sent.get(id)!.groups.map((g) => [g.what, g.files.map((f) => f.path)])).toEqual([["v1", [file]]]);
+  // The text to post is what follows the first line of ---: the writer's notes to the reviewer stay out of it.
+  const text = sent.get(id)!.texts[0].text;
+  expect(text.startsWith("# Clones:")).toBe(true);
+  expect(text).not.toContain("not posted");
+  expect(textToPost("to the reviewer\n---\npost\n---\nthis\n")).toBe("post\n---\nthis\n");
+  expect(textToPost("no line at all\n")).toBe("no line at all\n");
+  // A submission that was sent offers its files, newest version first, and no text to post.
+  const series = sent.get("linux-sg-split-series")!;
+  expect(series.groups.map((g) => g.what)).toEqual(["v3-ours", "v3-agent", "v2", "v1"]);
+  expect(series.texts).toEqual([]);
+  const html = renderSite(t, { sent });
+  const link = `<a class="src" href="src/${file}">issue.md</a>`;
+  expect(html.split(link).length - 1).toBe(2);              // on the submission's sheet and on its bug's
+  expect(html).toContain("draft issue: the text to post");
+  expect(html).toContain("<h4>what would be sent</h4>");
+  expect(html).toContain("<h4>what was sent</h4>");
+  const pub = renderSite(t, { public: true, sent });
+  expect(pub).not.toContain("src/data/submissions/");
+  expect(pub).not.toContain("the text to post");
 });

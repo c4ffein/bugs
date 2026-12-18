@@ -1,0 +1,44 @@
+Witness of three bugs, one mode of temporal_shrink.c each:
+
+  pair   libhegel-datetime-shrinks-to-next-midnight
+         (libhegel/src/native/shrinker/index_passes.rs, lower_and_bump())
+  gap    libhegel-zoned-gap-shrinks-to-gap-end
+         (libhegel/src/native/draws/zoned.rs)
+  leap   libhegel-leap-day-not-nearest
+         (libhegel/src/native/shrinker/integers.rs)
+
+  make HEGEL=<hegeldev/hegel checkout, after `cargo build --release -p hegeltest-c`> pair
+  make INCLUDE=<directory of hegel.h> LIB=<libhegel shared object> gap
+  make ... run          the three, 20 seeds each (SEEDS=<n> for another count)
+
+Always exits 0: every reported value does fail its test, the question is
+where the shrink ends.  The last line of a mode counts the seeds that end
+on the smallest failing value.
+
+Expected:
+  pair: 0 of 20 failing seeds end on 2038-01-19T03:14:08    (all on 2038-01-20T00:00:00)
+  gap: 0 of 20 failing seeds end on 2000-04-02T02:00:00     (all on 02:59:58.999999999)
+  leap: 7 of 20 failing seeds end on 2000-02-29
+Gone when the count is 20 of 20.  The program has three more modes, the
+controls the drafts quote (pair-after, pair-zoned, gap-wide); its header
+says what each is.
+
+Checked 2026-12-18 with hegel.h of main 396932614db9 and a build of
+d8fe6b317f54 (the libhegel/ tree is the same in both; libhegel 0.53.7).
+
+Beside it, what the drafts in data/submissions/ quote:
+
+  lower_and_bump_cost.c   `make ... cost`: what the fix drafted for pair
+                          costs on integer properties that gain nothing
+                          from it.  Built here on 2026-12-18, not run.
+  hypothesis_*.py         the same three properties under Hypothesis, for
+                          comparison; each file's first lines give its
+                          command (uv, Hypothesis pinned).  Run 2026-12-17
+                          on Hypothesis 6.177.1: pair ends on
+                          2038-02-01T00:00:00 on 20 of 20 seeds, leap on
+                          2000-02-29 on 20 of 20, gap (bounds of the year
+                          2000) on 2000-04-02T02:00:00 on 20 of 20.
+
+The files are hegel-c's docs/upstream/temporal-shrink/ at 8a6455c994ca,
+unchanged; the bugs have been tracked here since 2026-12-16 and their
+files since 2026-12-18.

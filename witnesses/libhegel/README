@@ -1,0 +1,10 @@
+Witness kits for libhegel (hegeldev/hegel): standalone C programs against
+libhegel/include/hegel.h and the engine's shared object, nothing else.
+
+  make HEGEL=<hegeldev/hegel checkout, after `cargo build --release -p hegeltest-c`> run
+  make INCLUDE=<directory of hegel.h> LIB=<libhegel shared object> run
+
+One directory per bug, named after it, and temporal-shrink/ for the three
+bugs one program shows (its modes pair, gap and leap).  libhegel.mk holds
+the build rule.  The drafts of what to send upstream about these bugs are
+in data/submissions/.

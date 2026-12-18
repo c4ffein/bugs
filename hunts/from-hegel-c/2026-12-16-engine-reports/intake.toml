@@ -20,7 +20,7 @@ bug   = "4eca9bea-b93b-4476-8c36-7c1918df7fa7"
 [[item]]
 key   = "libhegel-shrink-budget-not-reported"
 where = "libhegel/src/native/shrinker/mod.rs (ShrinkHalt::Stop at :414, :452, :498) and the C ABI's hegel_failure_* readers"
-dismissed = "a feature request, not a defect (the finding says so itself): it asks for a way to read, from a failure, that shrinking stopped at a budget. PLAN.md set aside hegel-c's collection-size request the same way. Checked 2026-12-16: libhegel 0.53.6 (pull request 130) added a stop reason for the run to the statistics, not for a failure's shrink, so the request still stands; its draft stays in hegel-c, docs/upstream/grammar-shrink-cap/signal-issue.md. The defect it makes hard to see is libhegel-grammar-shrink-cap, whose record says so."
+dismissed = "a feature request, not a defect (the finding says so itself): it asks for a way to read, from a failure, that shrinking stopped at a budget. PLAN.md set aside hegel-c's collection-size request the same way. Checked 2026-12-16: libhegel 0.53.6 (pull request 130) added a stop reason for the run to the statistics, not for a failure's shrink, so the request still stands; its draft is the submission libhegel-shrink-budget-request (moved here from hegel-c on 2026-12-18). The defect it makes hard to see is libhegel-grammar-shrink-cap, whose record says so."
 
 [[item]]
 key   = "libhegel-format-nanosecond"

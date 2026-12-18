@@ -1,0 +1,21 @@
+Witness of libhegel-float-exclusive-infinity (libhegel/src/native/draws/mod.rs,
+generate_float()).
+
+  make HEGEL=<hegeldev/hegel checkout, after `cargo build --release -p hegeltest-c`> run
+  make INCLUDE=<directory of hegel.h> LIB=<libhegel shared object> run
+
+exit 1 while the bug is there (make reports it as an error).
+
+Expected: four probes that return the excluded bound, then four controls
+that never do:
+  width 64  min=+inf max=+inf exclude_min: 2000 draws, 2000 returned the excluded +inf, 0 rejected
+  width 32  min=+inf max=+inf exclude_min: 2000 draws, 2000 returned the excluded +inf, 0 rejected
+  width 64  min=-inf max=-inf exclude_max: 2000 draws, 2000 returned the excluded -inf, 0 rejected
+  width 32  min=-inf max=-inf exclude_max: 2000 draws, 2000 returned the excluded -inf, 0 rejected
+  BUG: an excluded bound was returned
+
+Checked 2026-12-18 with hegel.h of main 396932614db9 and a build of
+d8fe6b317f54 (the libhegel/ tree is the same in both; libhegel 0.53.7).
+
+The program is hegel-c's docs/upstream/float-exclusive-infinity/repro.c at 8a6455c994ca, unchanged; the
+bug has been tracked here since 2026-12-16 and its files since 2026-12-18.

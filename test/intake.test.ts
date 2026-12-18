@@ -1,6 +1,6 @@
 // bun run intake: findings of the hunts and their dispositions.
 import { expect, test } from "bun:test";
-import { type Finding, type Run, provenance, tally } from "../src/intake";
+import { type Finding, type Run, draftsTaken, provenance, tally } from "../src/intake";
 
 const U1 = "8c229d24-4b71-4e69-b782-ddcf94bbf1fd";
 const bugsKnown = new Set([U1]);
@@ -45,6 +45,18 @@ test("a record and its hunt name each other", () => {
   expect(provenance([r], bug(["some-source#a"])).get("t")).toEqual(['p-x has no [[discovery]] with ref = "hunts/t#<key>"']);
   expect(provenance([r], bug(["hunts/t#a", "hunts/t#b"])).get("t")).toEqual(['p-x was discovered by hunts/t#b, but no item "b" maps to it']);
   expect(provenance([r], bug(["hunts/t#a", "hunts/gone#a"])).get("gone")).toEqual(["p-x was discovered by hunts/gone#a: no such run"]);
+});
+
+test("a draft that came with a finding is taken in as a submission, or it is an error", () => {
+  const r = run([{ key: "a", bug: U1 }, { key: "b", dismissed: "a wish" }]);
+  const files = (_: Run, key: string) => (({ a: ["issue.md", "repro.c"], b: ["issue.md"] }) as Record<string, string[]>)[key] ?? [];
+  const keys = new Map([["t", new Set(["a", "b"])]]);
+  // a became a bug and carries a draft: some submission is from it. b was dismissed: its draft may stay where it is.
+  expect(draftsTaken([r], keys, new Map(), files).get("t")).toEqual(['item "a": the handoff carries issue.md, and no submission has from = "hunts/t#a"']);
+  expect(draftsTaken([r], keys, new Map([["p-x-report", "hunts/t#a"]]), files).get("t")).toEqual([]);
+  // and a submission's `from` names a finding that exists
+  expect(draftsTaken([r], keys, new Map([["s", "hunts/t#a"], ["s2", "hunts/t#gone"]]), files).get("t")).toEqual(["submission s2 is from hunts/t#gone: no such finding"]);
+  expect(draftsTaken([r], keys, new Map([["s", "hunts/t#a"], ["s2", "hunts/nowhere#a"]]), files).get("nowhere")).toEqual(["submission s2 is from hunts/nowhere#a: no such run"]);
 });
 
 test("the runs in hunts/ read without errors", () => {

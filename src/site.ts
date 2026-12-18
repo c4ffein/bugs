@@ -90,6 +90,36 @@ export function sourcesOf(b: Bug): SourceGroup[] {
   return groups;
 }
 
+// What a submission holds on disk, data/submissions/<id>/<version>/: its files, newest version
+// first, each opening like a bug's sources; and, while it is not sent, the texts to post of the
+// newest version. In issue.md and pr.md the text to post is what follows the first line of
+// `---`: above it the writer speaks to the reviewer (hunts/SENDING.md).
+export type Sent = { groups: SourceGroup[]; texts: { label: string; path: string; text: string }[] };
+const TO_POST: Record<string, string> = { "issue.md": "issue", "pr.md": "pull request" };
+export function textToPost(file: string): string {
+  const lines = file.split("\n"), cut = lines.indexOf("---");
+  return `${(cut < 0 ? file : lines.slice(cut + 1).join("\n")).trim()}\n`;
+}
+export function sentOf(s: Submission): Sent {
+  const base = join(DATA, "submissions", s.id);
+  const versions = existsSync(base) && statSync(base).isDirectory()
+    ? readdirSync(base).filter((n) => statSync(join(base, n)).isDirectory()).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+    : [];
+  const groups: SourceGroup[] = [], texts: Sent["texts"] = [];
+  for (const v of versions) {
+    const dir = join(base, v), ok = filesUnder(dir).filter(isSource);
+    if (ok.length) groups.push({ what: v, where: relative(ROOT, dir), more: Math.max(0, ok.length - SOURCE_PER_GROUP),
+      files: ok.slice(0, SOURCE_PER_GROUP).map((f) => ({ label: relative(dir, f), path: relative(ROOT, f) })) });
+  }
+  if (versions.length && ["planned", "draft"].includes(s.state ?? "")) for (const [name, what] of Object.entries(TO_POST)) {
+    const f = join(base, versions[0], name);
+    if (existsSync(f) && isSource(f)) texts.push({ label: `draft ${what}: the text to post`, path: relative(ROOT, f), text: textToPost(readFileSync(f, "utf8")) });
+  }
+  return { groups, texts };
+}
+const srcLinks = (g: SourceGroup) => g.files.map((f) => `<a class="src" href="src/${esc(f.path)}">${esc(f.label)}</a>`).join(" · ") +
+  (g.more ? ` <span class="muted">and ${g.more} more there</span>` : "");
+
 const li = (items: string[]) => (items.length ? `<ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>` : "");
 const sec = (name: string, items: string[]) => (items.length ? `<h4>${name}</h4>${li(items)}` : "");
 const bugRef = (x: Bug) => `<a href="#${esc(x.uuid)}">${esc(x.id)}</a> <span class="st">${esc(x.state)}</span> ${esc(x.title)}`;
@@ -101,13 +131,14 @@ const bugRef = (x: Bug) => `<a href="#${esc(x.uuid)}">${esc(x.id)}</a> <span cla
 const llmNote = (p?: Project) => (p ? `<p class="llm"><a href="#project-${esc(p.id)}">${esc(p.name ?? p.id)} upstream</a> · ${esc(llmLine(p))}</p>` : "");
 
 // A text to take away: "copy" copies what the <pre> holds.
-const pasteBox = (label: string, text: string, open = false) =>
+const FROM_RECORDS = "What the records hold, and nothing else: your own words go above it. What the project says of work made with an LLM is on its sheet.";
+const pasteBox = (label: string, text: string, open = false, note = FROM_RECORDS) =>
   `<details class="paste"${open ? " open" : ""}><summary>${esc(label)}</summary>` +
-  `<p class="muted">What the records hold, and nothing else: your own words go above it. What the project says of work made with an LLM is on its sheet.</p>` +
+  `<p class="muted">${esc(note)}</p>` +
   `<button type="button" class="copy">copy</button><pre>${esc(text)}</pre></details>`;
 
 const subRef = (s: Submission, link: boolean) =>
-  `${link ? `<a href="#submission-${esc(s.id)}">${esc(s.id)}</a>` : esc(s.id)} <span class="st">${esc(s.state)}</span> ${esc(s.title)}`;
+  `${link ? `<a href="#submission-${esc(s.id)}">${esc(s.id)}</a>` : esc(s.id)} <span class="st">${esc(s.state)}</span>${s.kind ? ` <span class="muted">${esc(s.kind)}</span>` : ""} ${esc(s.title)}`;
 
 function projectSheet(t: Tracker, p: Project, subs: Submission[]): string {
   const mine = t.bugs.filter((b) => b.project === p.id);
@@ -123,13 +154,17 @@ function projectSheet(t: Tracker, p: Project, subs: Submission[]): string {
 }
 
 // One thing sent upstream, or to send: its bugs, and what an issue about them needs.
-function submissionSheet(t: Tracker, s: Submission): string {
+function submissionSheet(t: Tracker, s: Submission, sent?: Sent): string {
   const bs = t.bugsOf(s);
+  // A draft written out is the text to take; without one, what the records hold about its bugs.
+  const texts = (sent?.texts ?? []).map((x) => pasteBox(x.label, x.text, true,
+    `As it stands in ${x.path}, below its line of ---. Read "next" above before sending it: a draft is what was written, not what was checked today.`)).join("");
+  const files = (sent?.groups ?? []).map((g) => `${esc(g.what)} <span class="muted">${esc(g.where)}</span><br>${srcLinks(g)}`);
   const rows = Object.entries(s).filter(([k]) => !["id", "title", "state", "fixes"].includes(k))
     .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${rich(flat(v))}</dd>`);
   return `<p class="did">${esc(s.id)} <span class="st">${esc(s.state)}</span></p><p class="dtitle">${rich(s.title)}</p>${llmNote(t.project(s.project))}` +
-    `<dl>${rows.join("")}</dl>` + sec("bugs", bs.map(bugRef)) +
-    (bs.length ? pasteBox(bs.length > 1 ? `text for one issue about these ${bs.length} bugs` : "text for an issue", issueText(bs), true) : "");
+    `<dl>${rows.join("")}</dl>` + sec("bugs", bs.map(bugRef)) + sec(s.state === "draft" || s.state === "planned" ? "what would be sent" : "what was sent", files) + texts +
+    (bs.length && !texts ? pasteBox(bs.length > 1 ? `text for one issue about these ${bs.length} bugs` : "text for an issue", issueText(bs), true) : "");
 }
 
 const SUBMISSION_ORDER = ["planned", "draft", "changes-requested", "sent", "merged"];
@@ -142,7 +177,7 @@ function upstreamSheet(t: Tracker, projects: Project[], subs: Submission[]): str
 }
 
 // `sheets`: the page also holds the sheets of the submissions (not on a public page).
-function detail(t: Tracker, b: Bug, code: SourceGroup[] = [], sheets = false): string {
+function detail(t: Tracker, b: Bug, code: SourceGroup[] = [], sheets = false, sent?: Map<string, Sent>): string {
 
   const rows = fields(b).filter(([k]) => k !== "title" && k !== "id")
     .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${k === "uuid" ? `<a href="#${esc(v)}">${esc(v)}</a>` : rich(flat(v))}</dd>`);
@@ -159,10 +194,13 @@ function detail(t: Tracker, b: Bug, code: SourceGroup[] = [], sheets = false): s
   // Only links to bugs on this page: in --public, the others are not named.
   const links = t.links(b).filter((l) => l.bug).map((l) =>
     `${esc(l.label)} ${bugRef(l.bug!)}${l.reason ? `<br><span class="muted">why: ${rich(l.reason)}</span>` : ""}`);
-  const codes = code.map((g) => `${esc(g.what)} <span class="muted">${esc(g.where)}</span><br>` +
-    g.files.map((f) => `<a class="src" href="src/${esc(f.path)}">${esc(f.label)}</a>`).join(" · ") +
-    (g.more ? ` <span class="muted">and ${g.more} more there</span>` : ""));
-  const subs = (t.fixedBy.get(b.id) ?? []).map((s) => subRef(s, sheets));
+  const codes = code.map((g) => `${esc(g.what)} <span class="muted">${esc(g.where)}</span><br>${srcLinks(g)}`);
+  // Each submission about this bug, and the files of its newest version: a draft issue or pull
+  // request opens from the bug it is about.
+  const subs = (t.fixedBy.get(b.id) ?? []).map((s) => {
+    const g = sheets ? sent?.get(s.id)?.groups[0] : undefined;
+    return subRef(s, sheets) + (g ? `<br><span class="muted">${esc(g.what)}:</span> ${srcLinks(g)}` : "");
+  });
   // What upstream's tracker already holds, and what each program shows for one input.
   const known = upstreamIssuesOf(b).map((u: any) =>
     `${rich(u.url ?? "")} <span class="st">${esc(u.state ?? "?")}</span> ${esc(ISSUE_RELS[u.rel] ?? u.rel ?? "?")}${u.title ? `: ${esc(u.title)}` : ""}` +
@@ -225,7 +263,7 @@ const dropFont = () => `@font-face { font-family: bugs-drop; src: url(data:font/
 // "A", "A and B", "A, B and C".
 const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
-export function renderSite(all: Tracker, opts: { public?: boolean; commit?: string; repo?: string; sha?: string; code?: Map<string, SourceGroup[]>; names?: Record<string, string>; field?: boolean } = {}): string {
+export function renderSite(all: Tracker, opts: { public?: boolean; commit?: string; repo?: string; sha?: string; code?: Map<string, SourceGroup[]>; sent?: Map<string, Sent>; names?: Record<string, string>; field?: boolean } = {}): string {
   const shown = sortBugs(opts.public ? all.bugs.filter((b) => b.disclosure === "public") : all.bugs);
   // Links and submissions resolve only among the bugs shown.
   const t = new Tracker(shown, all.submissions, all.projects);
@@ -264,10 +302,11 @@ export function renderSite(all: Tracker, opts: { public?: boolean; commit?: stri
   }).join("");
   // A public page has no sheet for a submission: one may name bugs the page hides.
   const subs = opts.public ? [] : all.submissions;
+  const sent = opts.public ? undefined : opts.sent;       // nor what a submission holds
   const sheetProjects = all.projects.filter((p) => projects.includes(p.id));
-  const details = shown.map((b) => `<div id="d-${esc(b.uuid)}">${detail(t, b, opts.code?.get(b.uuid), !opts.public)}</div>\n`).join("") +
+  const details = shown.map((b) => `<div id="d-${esc(b.uuid)}">${detail(t, b, opts.code?.get(b.uuid), !opts.public, sent)}</div>\n`).join("") +
     sheetProjects.map((p) => `<div id="d-project-${esc(p.id)}">${projectSheet(t, p, subs.filter((s) => s.project === p.id))}</div>\n`).join("") +
-    subs.map((s) => `<div id="d-submission-${esc(s.id)}">${submissionSheet(t, s)}</div>\n`).join("") +
+    subs.map((s) => `<div id="d-submission-${esc(s.id)}">${submissionSheet(t, s, sent?.get(s.id))}</div>\n`).join("") +
     (sheetProjects.length ? `<div id="d-upstream">${upstreamSheet(t, sheetProjects, subs)}</div>\n` : "");
 
   // id and alias → uuid, for #<id> anchors.
@@ -1148,7 +1187,14 @@ if (import.meta.main) {
     if (groups.length) code.set(b.uuid, groups);
     for (const g of groups) for (const f of g.files) copy.add(f.path);
   }
-  const html = renderSite(t, { public: pub, commit, repo, sha, names, field, code });
+  // What the submissions hold (the drafts to send, the patches as sent): on the private page only.
+  const sent = new Map<string, Sent>();
+  if (!pub) for (const s of t.submissions) {
+    const x = sentOf(s);
+    if (x.groups.length) sent.set(s.id, x);
+    for (const g of x.groups) for (const f of g.files) copy.add(f.path);
+  }
+  const html = renderSite(t, { public: pub, commit, repo, sha, names, field, code, sent });
   mkdirSync(dir, { recursive: true });
   rmSync(join(dir, "src"), { recursive: true, force: true });
   for (const p of copy) { mkdirSync(dirname(join(dir, "src", p)), { recursive: true }); cpSync(join(ROOT, p), join(dir, "src", p)); }

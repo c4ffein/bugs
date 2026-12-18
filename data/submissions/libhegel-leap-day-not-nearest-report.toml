@@ -1,0 +1,17 @@
+# Moved from hegel-c docs/upstream/ at 8a6455c994ca on 2026-12-18, unchanged (temporal-shrink/issue-leap-day.md): what goes
+# upstream about a bug is kept here, not in the tool that found it. `fixes` names bugs by id.
+id = "libhegel-leap-day-not-nearest-report"
+project = "libhegel"
+title = "A date failing on every 29 February is reported as the first leap day found, not the one nearest 2000-01-01"
+kind = "report"
+fixes = ["libhegel-leap-day-not-nearest"]
+state = "draft"
+since = "2026-12-10"
+from = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-leap-day-not-nearest"
+dir = "data/submissions/libhegel-leap-day-not-nearest-report"
+next = "Before posting: The text says libhegel 0.53.5; the reproducer gives the same result on 0.53.7 (main 396932614db9, run 2026-12-17), so the version line is to update. integers.rs changed in 0.53.7, so the line the text gives for binary_search_integer_towards_zero (187) is to check. A design question more than a defect (the bug is unclear here): the text ends on three possible directions and no fix. The Hypothesis comparison it quotes (2000-02-29 on 20 of 20 seeds) is the same on 6.177.1 (2026-12-17). Last of the libhegel drafts to send."
+notes = "v1/issue.md, the text to post below its first line of ---. Its reproducer is the mode leap of the kit witnesses/libhegel/temporal-shrink."
+
+[[versions]]
+v = 1
+built = "2026-12-10"

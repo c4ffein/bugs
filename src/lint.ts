@@ -2,7 +2,7 @@
 // Errors fail the run; warnings are listed. --dups also lists candidate
 // duplicates: bugs whose `where` names the same file and function.
 import { existsSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, relative } from "node:path";
 import { DATA, ROOT, UUID, bugs, readToml, walk } from "./lib";
 
 const STATES = ["lead", "suspected", "confirmed", "patch-ready", "reported", "fixed-upstream",
@@ -50,6 +50,9 @@ for (const b of all) {
   for (const v of Object.keys(b.residue ?? {})) if (b.presence?.[v] !== "partially-fixed") errors.push(at(`residue.${v} but ${v} is not partially-fixed`));
   for (const w of b.witness ?? []) {
     if (w.path && !existsSync(join(ROOT, w.path))) errors.push(at(`witness ${w.path}: no such file or directory`));
+    // In another repository a witness is a test or a pin of that repository. A reproducer, a draft or a
+    // write-up kept in its docs is the bug's own material, and that lives here (hunts/INTAKE.md).
+    for (const k of ["test", "pin"]) if (w.repo && /^docs\//.test(w[k] ?? "")) errors.push(at(`witness ${w[k]} is a document of ${w.repo}: bring it here (witnesses/, data/submissions/)`));
     if (w.kind === "test") {                        // a test witness: witnesses/<project>/tests/<id>/test.toml, of this bug
       const toml = join(ROOT, w.path ?? "", "test.toml");
       if (!w.path || !existsSync(toml)) errors.push(at(`test witness ${w.path ?? ""}: no test.toml`));
@@ -98,13 +101,22 @@ for (const p of projectList) {
   for (const q of l.quote ?? []) if (!q.text || !URL.test(q.url ?? "")) errors.push(`project ${p.id}: an llm quote needs its text and its url`);
 }
 
-// Submissions: `fixes` names real bugs; a merged one's bugs are fixed upstream.
+// Submissions: `fixes` names real bugs; a merged one's bugs are fixed upstream;
+// a draft holds what would be sent, under data/submissions/<id>/v<N>/; `from`
+// names the finding it arrived with (`bun run intake` checks that it exists).
 for (const f of walk(join(DATA, "submissions"), ".toml").filter((f) => !f.includes("/v"))) {
   const s = await readToml(f);
   if (basename(f) !== `${s.id}.toml`) errors.push(`submission ${s.id}: file name ${basename(f)} differs from the id`);
   if (!projects.has(s.project)) errors.push(`submission ${s.id}: unknown project ${s.project}`);
   if (!SUBMISSION_STATES.includes(s.state)) errors.push(`submission ${s.id}: state is one of ${SUBMISSION_STATES.join(", ")}`);
-  if (!(s.fixes ?? []).length) warnings.push(`submission ${s.id}: names no bug in fixes`);
+  if (!(s.fixes ?? []).length && s.kind !== "request") warnings.push(`submission ${s.id}: names no bug in fixes`);
+  if (s.from !== undefined && !/^hunts\/[^#]+#.+$/.test(s.from)) errors.push(`submission ${s.id}: from is hunts/<run>#<finding>`);
+  if (s.state === "draft") {
+    const v = (s.versions ?? []).at(-1)?.v;
+    const dir = join(DATA, "submissions", String(s.id), `v${v}`);
+    if (v === undefined) errors.push(`submission ${s.id}: a draft with no [[versions]]`);
+    else if (!walk(dir, "").length) errors.push(`submission ${s.id}: a draft, and ${relative(ROOT, dir)}/ holds nothing to send`);
+  }
   for (const id of s.fixes ?? []) {
     const b = resolve(id);
     if (!b) errors.push(`submission ${s.id}: fixes ${id}, no such bug`);

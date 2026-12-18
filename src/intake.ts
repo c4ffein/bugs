@@ -17,11 +17,15 @@
 // moved under the triage), a run marked closed with findings still pending,
 // and a record and its hunt that don't name each other: a bug an item maps to
 // has a [[discovery]] with ref = "hunts/<run>#<key>", and such a ref names an
-// item that maps to that bug.
+// item that maps to that bug.  A handoff may carry, per finding, a directory
+// named after it (hunts/SENDING.md): its reproducer, and drafts of what to
+// send upstream (issue.md, pr.md, patches).  A draft of a finding that became
+// a bug is taken in as a submission whose `from` is "hunts/<run>#<key>", or it
+// is an error: nothing a sender wrote is left behind in the run's directory.
 // Like every script here it only reads; this is the one that reads hunts/.
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { ROOT, UUID, bugs, readToml } from "./lib";
+import { DATA, ROOT, UUID, bugs, readToml, walk } from "./lib";
 
 export const HUNTS = join(ROOT, "hunts");
 
@@ -108,6 +112,32 @@ export function tally(run: Run, findings: Finding[], bugUuids: Set<string>): Tal
   return { findings, mapped, dismissed, pending, problems };
 }
 
+// What a finding's own directory holds, and which of it is a draft for upstream.
+export const isDraft = (f: string) => /^(issue|pr)\.md$|\.patch$/.test(f);
+export function carried(run: Run, key: string): string[] {
+  const dir = join(run.dir, key);
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(key) || !existsSync(dir) || !statSync(dir).isDirectory()) return [];
+  return walk(dir, "").map((p) => relative(dir, p));
+}
+
+// Drafts and submissions name each other.  `froms` is every submission's
+// `from`, by submission id; `files` says what a finding's directory holds.
+export function draftsTaken(runs: Run[], keys: Map<string, Set<string>>, froms: Map<string, string>, files = carried): Map<string, string[]> {
+  const out = new Map<string, string[]>(runs.map((r) => [r.name, []]));
+  const say = (run: string, m: string) => out.set(run, [...(out.get(run) ?? []), m]);
+  const taken = new Set(froms.values());
+  for (const run of runs) for (const it of run.items) {
+    const drafts = it.bug ? files(run, it.key).filter(isDraft) : [];
+    if (drafts.length && !taken.has(`hunts/${run.name}#${it.key}`)) say(run.name, `item "${it.key}": the handoff carries ${drafts.join(", ")}, and no submission has from = "hunts/${run.name}#${it.key}"`);
+  }
+  for (const [id, from] of froms) {
+    const m = String(from).match(/^hunts\/([^#]+)#(.+)$/);
+    if (!m || !keys.has(m[1])) say(m?.[1] ?? String(from), `submission ${id} is from ${from}: no such run`);
+    else if (!keys.get(m[1])!.has(m[2])) say(m[1], `submission ${id} is from ${from}: no such finding`);
+  }
+  return out;
+}
+
 // The record and the hunt name each other.  `runs` is every run, so a ref to
 // a run that is not there is caught too.
 type Found = { uuid: string; id: string; discovery?: { ref?: string }[] };
@@ -152,6 +182,15 @@ if (import.meta.main) {
     try { runs.set(dir, await readRun(dir)); } catch (e: any) { unread.set(dir, e.message); }
   }
   const links = provenance([...runs.values()], all);
+  const keys = new Map<string, Set<string>>(), froms = new Map<string, string>();
+  for (const run of runs.values()) {
+    try { keys.set(run.name, new Set((await findingsOf(run)).map((f) => f.key))); } catch { /* reported below, with its run */ }
+  }
+  for (const f of walk(join(DATA, "submissions"), ".toml").filter((f) => !f.includes("/v"))) {
+    const s = await readToml(f);
+    if (s.from !== undefined) froms.set(s.id, s.from);
+  }
+  for (const [name, ps] of draftsTaken([...runs.values()].filter((r) => keys.has(r.name)), keys, froms)) links.set(name, [...(links.get(name) ?? []), ...ps]);
   let errors = 0, totalPending = 0, total = 0;
   for (const [name, ps] of links) {
     if ([...runs.values()].some((r) => r.name === name)) continue;   // printed under its run
@@ -169,7 +208,9 @@ if (import.meta.main) {
       console.log(`  # add to hunts/${run.name}/intake.toml, one per finding reviewed:`);
       for (const f of t.pending) {
         const why = f.text.length > 200 ? f.text.slice(0, 200) + "…" : f.text;
-        console.log(`\n  # ${f.from}${f.tier ? ` (${f.tier})` : ""}${f.project ? `, project ${f.project}` : ""}\n  # ${why.replace(/\n/g, " ")}\n  [[item]]\n  key = ${q(f.key)}\n  where = ${q(f.where)}\n  # bug = "<uuid>"  or  dismissed = "<reason>"`);
+        const has = carried(run, f.key);
+        console.log(`\n  # ${f.from}${f.tier ? ` (${f.tier})` : ""}${f.project ? `, project ${f.project}` : ""}\n  # ${why.replace(/\n/g, " ")}\n` +
+          `  # ${has.length ? `carries ${f.key}/: ${has.join(", ")}` : "carries no directory of its own"}\n  [[item]]\n  key = ${q(f.key)}\n  where = ${q(f.where)}\n  # bug = "<uuid>"  or  dismissed = "<reason>"`);
       }
     }
   }

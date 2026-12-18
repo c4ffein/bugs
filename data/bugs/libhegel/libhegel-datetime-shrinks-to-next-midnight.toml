@@ -9,8 +9,8 @@ reach      = "live"
 disclosure = "private"
 state      = "confirmed"
 versions_seen = ["0.53.5", "0.53.7 (main d8fe6b317)"]
-repro      = "hegel-c docs/upstream/temporal-shrink/temporal_shrink.c at 8a6455c, arguments `pair 20`: `pair: 0 of 20 failing seeds end on 2038-01-19T03:14:08`; every seed ends on 2038-01-20T00:00:00"
-notes      = "Shrink quality: the reported value does fail the test. hegel.h says of hegel_generate_datetime that it `Shrinks toward 2000-01-01T00:00:00 or the nearest bound when that is out of range` (hegel.h at 0.53.5). Reproduced 2026-12-16 on 0.53.5 and on upstream main d8fe6b317 (0.53.7): 0 of 20 on both, although 0.53.7's notes say its shrinker `can find smaller integers when the values that trigger a failure fall into separate ranges` (pull request 145). The cause is proven by the drafted fix: hegel-c docs/upstream/temporal-shrink/fix-datetime-pair.patch (index_passes.rs and tests) applies to main as it is, and with it 20 of 20 seeds end on 2038-01-19T03:14:08. Not run here: the patch's own tests (which is why the state is confirmed and not patch-ready) and lower_and_bump_cost.c, the sender's measure of what the fix costs. Upstream, read 2026-12-16: no issue or pull request of hegeldev/hegel about shrinking a datetime across its two choices; index_passes.rs is unchanged between 0.53.5 and main."
+repro      = "witnesses/libhegel/temporal-shrink, `make HEGEL=<built checkout> pair` (temporal_shrink.c, arguments `pair 20`): `pair: 0 of 20 failing seeds end on 2038-01-19T03:14:08`; every seed ends on 2038-01-20T00:00:00"
+notes      = "Shrink quality: the reported value does fail the test. hegel.h says of hegel_generate_datetime that it `Shrinks toward 2000-01-01T00:00:00 or the nearest bound when that is out of range` (hegel.h at 0.53.5). Reproduced 2026-12-16 on 0.53.5 and on upstream main d8fe6b317 (0.53.7): 0 of 20 on both, although 0.53.7's notes say its shrinker `can find smaller integers when the values that trigger a failure fall into separate ranges` (pull request 145). The cause is proven by the drafted fix: data/submissions/libhegel-datetime-shrinks-to-next-midnight-fix/v1/fix.patch (index_passes.rs and tests) applies to main as it is, and with it 20 of 20 seeds end on 2038-01-19T03:14:08. Not run here: the patch's own tests (which is why the state is confirmed and not patch-ready) and lower_and_bump_cost.c, the sender's measure of what the fix costs (beside the kit; built on 2026-12-18, not run). Hypothesis has the same kind of stop: hypothesis_same_properties.py, beside the kit, run 2026-12-17 on Hypothesis 6.177.1, ends on 2038-02-01T00:00:00 on 20 of 20 seeds. Upstream, read 2026-12-16: no issue or pull request of hegeldev/hegel about shrinking a datetime across its two choices; index_passes.rs is unchanged between 0.53.5 and main."
 
 [[discovery]]
 by      = "hegel-c"
@@ -19,11 +19,9 @@ date_is = "stated"
 ref     = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-datetime-shrinks-to-next-midnight"
 
 [[witness]]
-kind = "hegel-c-test"
-repo = "https://github.com/c4ffein/hegel-c"
-ref  = "8a6455c994ca125fe82182b9c17b18cf3d98fde6"
-test = "docs/upstream/temporal-shrink/temporal_shrink.c"
-note = "A standalone C program against libhegel/include/hegel.h, not a hegel-c test. `temporal_shrink pair 20`: 0 of 20 on 0.53.5 and on main d8fe6b317, 20 of 20 on main with docs/upstream/temporal-shrink/fix-datetime-pair.patch (2026-12-16). Issue and pull-request texts drafted next to it (issue-datetime-pair.md, pr-datetime-pair.md), not sent."
+kind = "kit"
+path = "witnesses/libhegel/temporal-shrink"
+note = "A standalone C program against libhegel/include/hegel.h. Its mode pair (`temporal_shrink pair 20`): 0 of 20 on 0.53.5 and on main d8fe6b317, 20 of 20 on main with the patch of the submission libhegel-datetime-shrinks-to-next-midnight-fix (2026-12-16); 0 of 20 again from this kit on 2026-12-18 (hegel.h of main 396932614db9, whose libhegel tree is that of d8fe6b317). Written in hegel-c (docs/upstream/temporal-shrink/ at 8a6455c994ca) and moved here unchanged on 2026-12-18. The issue and the pull request drafted with it are the submissions libhegel-datetime-shrinks-to-next-midnight-report and libhegel-datetime-shrinks-to-next-midnight-fix, not sent."
 
 [[link]]
 to     = "libhegel-zoned-gap-shrinks-to-gap-end"

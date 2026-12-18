@@ -9,7 +9,7 @@ reach      = "live"
 disclosure = "private"
 state      = "confirmed"
 versions_seen = ["0.53.5", "0.53.7 (main d8fe6b317)"]
-repro      = "hegel-c docs/upstream/clone-draw-order/repro.c at 8a6455c, seed 4242, linked against libhegel's C ABI: exit 1; one thread, two clones A and B of each of 50 test cases, three draws each; the hash of the integer draws is the same for the orders AAABBB, ABABAB and BBBAAA, the hashes of the date, time and offset draws differ between AAABBB and BBBAAA"
+repro      = "witnesses/libhegel/libhegel-clone-draw-order, `make HEGEL=<built checkout> run` (repro.c, seed 4242, linked against libhegel's C ABI): exit 1; one thread, two clones A and B of each of 50 test cases, three draws each; the hash of the integer draws is the same for the orders AAABBB, ABABAB and BBBAAA, the hashes of the date, time and offset draws differ between AAABBB and BBBAAA"
 notes      = "Reproduced 2026-12-16 on 0.53.5 (the engine hegel-c pins, 68729ba2a) and on upstream main (d8fe6b317, which reports itself 0.53.7): exit 1 on both, same hashes on both. The cause was read in the source, not proven by a fix (none is drafted): datetime_parameters() says of itself that the parameters are `drawn from this stream's RNG the first time any stream of the family asks`, so the first clone to draw a date decides what every clone draws, and its own RNG is advanced by one more draw than the other's. Confidence is medium because of what the header promises: hegel.h says a clone and its source can be driven from different threads `while staying deterministic under replay`, and replay is what the sender saw stay stable (a failure's shrunk values and its reproduce blob); what moves is generation under a fixed seed, which the header does not promise in so many words for clones. Whether upstream counts that as a defect is the open point of a report. Not reduced here: the sender's observation through hegel-c, with real threads, on datetime, timestamp, duration and zoned datetime draws. Upstream, read 2026-12-16: no issue or pull request of hegeldev/hegel (153, open and closed) names datetime_parameters, clones and determinism together; the function is unchanged between 0.53.5 and main but for its line (2411, then 2425)."
 
 [[discovery]]
@@ -19,8 +19,6 @@ date_is = "stated"
 ref     = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-clone-draw-order"
 
 [[witness]]
-kind = "hegel-c-test"
-repo = "https://github.com/c4ffein/hegel-c"
-ref  = "8a6455c994ca125fe82182b9c17b18cf3d98fde6"
-test = "docs/upstream/clone-draw-order/repro.c"
-note = "A standalone C program against libhegel/include/hegel.h, not a hegel-c test. Red (exit 1) on 0.53.5 and on main d8fe6b317, 2026-12-16. The issue text drafted with it is docs/upstream/clone-draw-order/issue.md, not sent."
+kind = "kit"
+path = "witnesses/libhegel/libhegel-clone-draw-order"
+note = "A standalone C program against libhegel/include/hegel.h. Red (exit 1) on 0.53.5 and on main d8fe6b317, 2026-12-16, and again from this kit on 2026-12-18 (hegel.h of main 396932614db9, whose libhegel tree is that of d8fe6b317). Written in hegel-c (docs/upstream/clone-draw-order/repro.c at 8a6455c994ca) and moved here unchanged on 2026-12-18. The issue drafted with it is the submission libhegel-clone-draw-order-report, not sent."

@@ -1,0 +1,16 @@
+# Moved from hegel-c docs/upstream/ at 8a6455c994ca on 2026-12-18, unchanged (collection-average-size.md): what goes
+# upstream about a bug is kept here, not in the tool that found it. `fixes` names bugs by id.
+id = "libhegel-collection-average-size-request"
+project = "libhegel"
+title = "libhegel: let `hegel_new_collection` take an average size"
+kind = "request"
+fixes = []
+state = "draft"
+since = "2026-10-30"
+dir = "data/submissions/libhegel-collection-average-size-request"
+next = "Not re-read since it was written, against libhegel 0.48.0: check that the collection protocol of the current release still has no such parameter before posting."
+notes = "A feature request with no defect behind it, so it names no bug: the import of 2026-11 set it aside as out of scope (source hegel-c-upstream-collection-size, whose snapshot is the same file). v1/issue.md, the text to post below its first line of ---."
+
+[[versions]]
+v = 1
+built = "2026-10-30"

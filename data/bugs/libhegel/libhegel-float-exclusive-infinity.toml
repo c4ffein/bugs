@@ -9,8 +9,8 @@ reach      = "live"
 disclosure = "private"
 state      = "confirmed"
 versions_seen = ["0.53.5", "0.53.7 (main d8fe6b317)"]
-repro      = "hegel-c docs/upstream/float-exclusive-infinity/repro.c at 8a6455c: exit 1, `BUG: an excluded bound was returned`; 2000 of 2000 draws return the excluded infinity for min = max = +inf with exclude_min and for min = max = -inf with exclude_max, at width 64 and at width 32"
-notes      = "Someone else has a fix open upstream: pull request 146, opened 2026-12-14, four days after the sender's draft was written. So the drafted issue and pull request of hegel-c (docs/upstream/float-exclusive-infinity/issue.md, pr.md, fix.patch) should not be sent as they are; at most a comment on 146. Reproduced 2026-12-16 on 0.53.5 and on upstream main d8fe6b317 (0.53.7): exit 1 on both, 2000 of 2000 for the four cases. The cause is proven by a fix: with hegel-c's fix.patch on main the four cases are rejected (`exclude_min=true with min_value=inf leaves no value`) and the reproducer exits 0. Pull request 146 changes the same two branches of generate_float() in the same way (an invalid-argument error); it was read, not built here. hegel.h documents exclude_min / exclude_max as `stepping it to the next representable value` and does not say what an infinite bound does. Reach is narrow: a caller has to exclude an infinite bound; hegel-c refuses those arguments itself, per the sender."
+repro      = "witnesses/libhegel/libhegel-float-exclusive-infinity, `make HEGEL=<built checkout> run` (repro.c): exit 1, `BUG: an excluded bound was returned`; 2000 of 2000 draws return the excluded infinity for min = max = +inf with exclude_min and for min = max = -inf with exclude_max, at width 64 and at width 32"
+notes      = "Someone else has a fix open upstream: pull request 146, opened 2026-12-14, four days after the sender's draft was written. So the drafted issue and pull request (the submissions libhegel-float-exclusive-infinity-report and libhegel-float-exclusive-infinity-fix) should not be sent as they are; at most a comment on 146. Reproduced 2026-12-16 on 0.53.5 and on upstream main d8fe6b317 (0.53.7): exit 1 on both, 2000 of 2000 for the four cases. The cause is proven by a fix: with the fix.patch of libhegel-float-exclusive-infinity-fix on main the four cases are rejected (`exclude_min=true with min_value=inf leaves no value`) and the reproducer exits 0. Pull request 146 changes the same two branches of generate_float() in the same way (an invalid-argument error); it was read, not built here. hegel.h documents exclude_min / exclude_max as `stepping it to the next representable value` and does not say what an infinite bound does. Reach is narrow: a caller has to exclude an infinite bound; hegel-c refuses those arguments itself, per the sender."
 
 [[discovery]]
 by      = "hegel-c"
@@ -19,11 +19,9 @@ date_is = "stated"
 ref     = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-float-exclusive-infinity"
 
 [[witness]]
-kind = "hegel-c-test"
-repo = "https://github.com/c4ffein/hegel-c"
-ref  = "8a6455c994ca125fe82182b9c17b18cf3d98fde6"
-test = "docs/upstream/float-exclusive-infinity/repro.c"
-note = "A standalone C program against libhegel/include/hegel.h, not a hegel-c test. Exit 1 on 0.53.5 and on main d8fe6b317, exit 0 on main with docs/upstream/float-exclusive-infinity/fix.patch (2026-12-16)."
+kind = "kit"
+path = "witnesses/libhegel/libhegel-float-exclusive-infinity"
+note = "A standalone C program against libhegel/include/hegel.h. Exit 1 on 0.53.5 and on main d8fe6b317, exit 0 on main with the patch of the submission libhegel-float-exclusive-infinity-fix (2026-12-16); exit 1 again from this kit on 2026-12-18 (hegel.h of main 396932614db9, whose libhegel tree is that of d8fe6b317). Written in hegel-c (docs/upstream/float-exclusive-infinity/repro.c at 8a6455c994ca) and moved here unchanged on 2026-12-18."
 
 [[upstream_issue]]
 url   = "https://github.com/hegeldev/hegel/pull/146"

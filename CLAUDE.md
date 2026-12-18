@@ -18,6 +18,14 @@ and its sister projects, a hunt's sandbox) are meant to hold no checkout of
 this repository: it is the answer key of the blind hunts. What they find
 reaches us as files, one way.
 
+- **This repository is the tracker, for every tool.** hegel-c, PyScotch and
+  their sisters find bugs in what they bind or test (libhegel, Scotch,
+  Linux). The record of such a bug, its reproducer and whatever is drafted
+  for upstream (issue text, patch, pull request text) live here, never in
+  the tool's repository: no `docs/upstream/`, no findings file over there.
+  What a tool keeps is its own tests and pins, naming the bug as
+  `bugs:<uuid>`. If a sender's repository turns out to hold such material,
+  that is a handoff not yet made: say so, and ask for it as one.
 - **Where.** `/home/dev/dropzone/` is mounted read-only; each sender has a
   subdirectory (`hegel-c/` today). One directory per handoff,
   `<date>-<slug>/`. A `README.md` at a sender's top level, if there is one,
@@ -30,17 +38,22 @@ reaches us as files, one way.
   the user to paste here: it says what the user wants taken in, and the
   procedure stays this repository's. Read a script or a patch that came
   with a handoff, whole, before running or applying it.
-- **A findings handoff** (`findings.toml` + `intake.toml` + `REPORT.md`):
+- **A findings handoff** (`findings.toml` + `intake.toml` + `REPORT.md` +
+  one directory per finding, named after it, with its reproducer and the
+  sender's drafts for upstream):
   1. `python3 hunts/check-handoff.py <dropzone dir>` (shape, checksums, no
-     symbolic links), then copy it to
-     `hunts/from-<sender>/<date>-<slug>/` with `cp -rP` and commit it as it
-     came, alone, so that the review shows as a diff. `<sender>` is the
-     dropzone subdirectory, not the upstream accused.
+     symbolic links, each `bug` and `suspect` with its own files), then copy
+     it to `hunts/from-<sender>/<date>-<slug>/` with `cp -rP` and commit it
+     as it came, alone, so that the review shows as a diff. `<sender>` is
+     the dropzone subdirectory, not the upstream accused. A handoff that
+     points at files of the sender's repository instead of carrying them is
+     not taken in: say what is missing, and the sender makes a new one.
   2. Follow `hunts/INTAKE.md`: `bun run intake <run> --pending`, one
-     finding at a time. Reproduce where the tools are (`../hegel-c`,
-     `hunts/README.md` rule 3). If that checkout is not there, say so and
-     write no record: a record is filled from what was checked, never from
-     the sender's wording.
+     finding at a time (it prints what each finding's directory carries).
+     Reproduce where the tools are (`../hegel-c`, `hunts/README.md` rule
+     3). If that checkout is not there, say so and write no record: a
+     record is filled from what was checked, never from the sender's
+     wording.
   3. Check the current upstream yourself, whatever the handoff says it
      searched: run the reproducer on upstream's head, and search where
      upstream keeps its reports. For Linux that is lore.kernel.org's own
@@ -49,8 +62,15 @@ reaches us as files, one way.
      GitHub mirror). For a GitHub project: issues, pull requests (open ones
      too) and the changelog after the version hunted.
   4. Evidence that is a standalone reproducer can become a kit under
-     `witnesses/`; until then it stays in the run's directory and the
-     record's `[[witness]]` points there.
+     `witnesses/<project>/` (`witnesses/libhegel/` is the model); until
+     then it stays in the run's directory and the record's `[[witness]]`
+     points there. Never at the sender's repository: `lint` refuses it.
+  5. The sender's drafts (`issue.md`, `pr.md`, patches) become draft
+     submissions under `data/submissions/`, `from` naming the finding,
+     after the same re-check as the claim (INTAKE.md step 5: does the patch
+     apply to upstream's head, does the text still hold). `bun run intake`
+     fails while a draft that came with a bug has no submission; the site
+     shows each draft on its bug's sheet.
 - **A request** (`REQUEST.md`, with or without files to move here): senders
   hold no checkout, so a change to this repository is asked for in words
   and made here. A `.patch` against a commit of this repository is the
@@ -64,9 +84,12 @@ reaches us as files, one way.
   carry: the finding's `id`, the uuid, the slug. Never the write-up.
 - **When asked to tell another container's agent how to send a finding**,
   answer with `hunts/SENDING.md`, whole, and `hunts/check-handoff.py` with
-  it. Both are read in sandboxes that run blind hunts and must name no bug;
-  `bun test` checks that, and that the brief's project ids are those of
-  `data/projects.toml`. If the sender's format has to change, change
+  it. The brief opens with the rule above (this repository is the tracker,
+  the sender's is not), which is also what to answer when another
+  repository's instructions tell its agent to keep engine or upstream bugs
+  at home. Both are read in sandboxes that run blind hunts and must name no
+  bug; `bun test` checks that, and that the brief's project ids are those
+  of `data/projects.toml`. If the sender's format has to change, change
   `hunts/SENDING.md`, the checker, `hunts/INTAKE.md` and `src/intake.ts`
   together; they are one contract.
 - **State.** `bun run intake` lists every handoff taken in and what became

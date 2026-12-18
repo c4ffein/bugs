@@ -9,15 +9,42 @@ self-contained: give it whole, with `check-handoff.py`. It names no bug, so
 it is safe to read in a sandbox that also runs blind hunts (a test in the
 bugs repository checks that it stays so).
 
+## c4ffein/bugs is the tracker, and your repository is not
+
+c4ffein/bugs is where c4ffein tracks every bug found in someone else's
+software: one tracker, whatever tool found the bug. Your repository is such
+a tool (a binding, a wrapper, a harness), and what it finds in the software
+it uses or tests is not tracked in it. hegel-c uses libhegel and PyScotch
+uses Scotch: a bug in libhegel or in Scotch is tracked in c4ffein/bugs, not
+in hegel-c and not in PyScotch. The record, the reproducer, the text of the
+issue and the patch that would go upstream all live there.
+
+So, in your repository:
+
+- **No tracker of upstream bugs of your own.** No findings file, no
+  `docs/upstream/`, no folder of issues or patches drafted and waiting to
+  be sent, no "bugs of the engine" section in a TODO. What you would have
+  put there goes in a handoff (below), in full, and nowhere else. Writing
+  the files in your repository and sending their path is not a handoff.
+- **If such a folder already exists**, it is a handoff nobody made yet: send
+  its content as one, and delete it from your repository once the user
+  tells you it was taken in.
+- **What stays yours**: the bugs of your own code, and the tests, harnesses
+  and pins with which your tool finds or replays an upstream bug. Once that
+  bug has a record they name it as `bugs:<uuid>` (the user carries the uuid
+  to you) and say nothing more about it; a workaround in your code gets the
+  same name in a comment.
+
 ## What you do, in one paragraph
 
 You do not write a bug record, you do not pick a uuid, and you do not clone,
 fetch or read c4ffein/bugs, whatever access your container happens to have:
 it is the answer key of the blind hunts, and access is not permission. You
-write **claims** into your dropzone, in a format a script can read, with the
-evidence a reviewer needs. The bugs container reads that dropzone, reviews
-each claim, and writes the record. Then you tell the user the directory's
-name.
+write **claims** into your dropzone, in a format a script can read, each
+with its reproducer and, if you drafted them, the issue and the patch you
+would send upstream. The bugs container reads that dropzone, runs what you
+sent again, reviews each claim, writes the record and keeps your drafts
+next to it. Then you tell the user the directory's name.
 
 ## Where
 
@@ -35,10 +62,13 @@ edit a handoff after you announced it; send a new one that names the old.
   findings.toml     the list, one [[finding]] per claim
   intake.toml       two lines (below); the bugs side fills in the rest
   REPORT.md         the account a person reads
-  …                 small evidence: witness inputs, logs (optional)
+  <finding id>/     one directory per finding, named after its id: the
+                    files of that finding (below)
 ```
 
-Regular files and directories only: no symbolic links.
+Regular files and directories only: no symbolic links. The directory is the
+whole handoff: the reviewer has no checkout of your repository, so a path
+into it is not evidence.
 
 ### `findings.toml`
 
@@ -49,7 +79,7 @@ tier    = "bug"                    # bug | suspect | finding (below)
 project = "linux"                  # which upstream is accused (below)
 title   = "one sentence: what is wrong, in the accused program's terms"
 where   = "file and function of the accused program; a line if you have it"
-repro   = "the shortest way to see it: a command, or a witness file here"
+repro   = "the shortest way to see it: a command on the files of its directory"
 report  = "A"                      # how its heading in REPORT.md starts
 notes   = ""                       # known upstream? what was not checked?
 ```
@@ -100,23 +130,56 @@ One heading per finding, starting with what `report` says (`## A. …` for
    number, a commit, a Message-ID for a mailing-list thread.
 5. **What was not checked.** This is the part reviewers use most.
 
-When the full account already exists in your repository (a draft issue, a
-write-up), the heading may hold a pointer to it, as a commit and a path,
-instead of points 1 to 3. Points 4 and 5 are still written here, per
-finding.
+When the finding's directory holds a draft issue that already says points 1
+to 3, the heading may name it (`see <finding id>/issue.md`) instead of
+repeating it. Points 4 and 5 are still written here, per finding. A pointer
+to a file of your repository is never enough: the file comes with the
+handoff.
 
 And once: **who checked what**. If a subagent found it and you only read its
 summary, say so; if you re-ran it yourself, say that.
 
-### Evidence
+### `<finding id>/`: the finding's own files
 
-- Small and standalone goes in the directory: a witness input (with a
-  `SHA256SUMS` next to it), the console or sanitizer log, the failing run's
-  output. A witness that needs only the accused program is worth much more
-  than a harness. Say how it differs from a valid input, and whether it is
-  minimal.
-- Large goes by name: a commit of your repository and a path. No file over
-  5 MiB, no source trees, no builds, no core dumps.
+One directory per finding, named exactly after its `id`. It is required for
+a `bug` and for a `suspect`, and may be left out for a `finding` that has
+nothing to show. It holds, as files:
+
+- **The reproducer** (always): the program, the script or the input that
+  shows the finding, under any name, with the command that runs it in
+  `REPORT.md`. One that needs only the accused program is worth much more
+  than a harness. For a witness input, put a `SHA256SUMS` next to it, say
+  how it differs from a valid input, and whether it is minimal. The log of
+  the failing run is welcome beside it.
+- **`issue.md`** (if you drafted one): the report as it would be posted or
+  mailed upstream.
+- **A patch** (if you wrote a fix): one or more `*.patch` files, as
+  `git diff` or `git format-patch` writes them, against the upstream commit
+  `REPORT.md` names.
+- **`pr.md`** (only with a patch): the text that goes with it, a pull
+  request's description or a cover letter.
+- Whatever else the drafts quote: a measurement, a comparison script, a
+  control.
+
+`issue.md` and `pr.md` have two parts, separated by the first line that is
+exactly `---`. Above it you speak to the reviewer: what the text was written
+against, what it leaves out. Below it is the text to post, word for word,
+and nothing else: the bugs side shows that part to the user with a button to
+copy it. The line is required, even with nothing above it. In the text to
+post, name a file by what it is, not by where it sat in your repository.
+
+A file two findings share (one program with a mode for each) is copied into
+both directories: each stands alone. A finding with no draft is as welcome
+as one with three: drafting is yours to offer, and what you drafted is run
+again and may be rewritten before anything is sent.
+
+Limits, for every file of the handoff:
+
+- No file over 5 MiB, no source trees, no builds, no core dumps. What
+  cannot be a file here (a kernel tree, an image of some size) is named by
+  what upstream calls it, a release or a commit of upstream's repository,
+  with how to rebuild it. A reproducer, a draft and a patch are never too
+  large.
 - No secrets: no environment dumps, no tokens, no keys, nothing from `~/`.
 - Third-party code keeps its licence; say what a file is derived from.
 
@@ -124,7 +187,8 @@ summary, say so; if you re-ran it yourself, say that.
 
 - **No record, no uuid, no "confirmed".** Those are outcomes of the review.
 - **No report upstream.** A person decides what is sent, after the record
-  exists.
+  exists. You may draft the issue and the pull request (above); you do not
+  open them.
 - **No change to the bugs repository, and no patch against it**: a patch
   needs a checkout you do not have. If you think it needs a change (a new
   project, a tool), say it in a `REQUEST.md` in the handoff, in words. If

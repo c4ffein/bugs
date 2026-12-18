@@ -3,7 +3,10 @@
 # Copyright (c) 2026 c4ffein
 """check-handoff.py <dir>: is this directory a findings handoff the bugs
 container can take in (SENDING.md)?  Reads only; Python 3.11+, no deps.
-Exits 1 on an error.  It checks the shape, not the claims.
+Exits 1 on an error.  It checks the shape, not the claims: the list, the
+report, and that each finding comes with its own files (<finding id>/: the
+reproducer, and the drafts for upstream if there are some), since a path
+into the sender's repository is not evidence.
 
 Run by the sender before announcing a handoff, and by the bugs side on the
 dropzone before copying one.  It reads nothing but <dir>: it must work where
@@ -17,6 +20,8 @@ from pathlib import Path
 KEYS = ["id", "tier", "project", "title", "where", "repro", "report", "notes"]
 MAY_BE_EMPTY = {"notes"}
 TIERS = {"bug", "suspect", "finding"}
+NEEDS_FILES = {"bug", "suspect"}        # tiers that say "it reproduces": the reproducer comes along
+DRAFTS = ("issue.md", "pr.md")          # texts to post: notes, a line of ---, then the text
 INTAKE_KEYS = {"format", "project"}     # everything else is the bugs side's
 MAX_FILE = 5 * 1024 * 1024
 errors = []
@@ -66,6 +71,35 @@ def check_files(d):
                 err(f"{where}: {m.group(2)} is missing")
             elif hashlib.sha256(target.read_bytes()).hexdigest() != m.group(1):
                 err(f"{where}: {m.group(2)} does not match its checksum")
+
+
+def is_draft(p):
+    return p.name in DRAFTS or p.suffix == ".patch"
+
+
+def check_own_files(d, f, name_f):
+    """<finding id>/: there for a bug or a suspect, and its drafts well formed."""
+    own = d / str(f.get("id", ""))
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", str(f.get("id", ""))) or not own.is_dir() or own.is_symlink():
+        if f.get("tier") in NEEDS_FILES:
+            err(f"{name_f}: no directory {f.get('id')}/ with its reproducer; a path into your repository is not evidence")
+        return
+    files = [p for p in sorted(own.rglob("*")) if p.is_file() and not p.is_symlink()]
+    if not files and f.get("tier") in NEEDS_FILES:
+        err(f"{name_f}: {own.name}/ is empty; the reproducer goes there, as a file")
+    elif files and all(is_draft(p) for p in files):
+        notes.append(f"{name_f}: {own.name}/ holds drafts and no reproducer of its own")
+    for draft in DRAFTS:
+        p = own / draft
+        if not p.is_file() or p.is_symlink():
+            continue
+        lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+        if "---" not in lines:
+            err(f"{own.name}/{draft}: no line of --- (your notes above it, the text to post below it)")
+        elif not "".join(lines[lines.index("---") + 1:]).strip():
+            err(f"{own.name}/{draft}: nothing below its line of ---, where the text to post goes")
+    if (own / "pr.md").is_file() and not any(p.suffix == ".patch" for p in files):
+        err(f"{own.name}/pr.md: no *.patch next to it; a pull request text comes with its patch")
 
 
 def main():
@@ -127,6 +161,7 @@ def main():
         rep = f.get("report")
         if isinstance(rep, str) and rep.strip() and headings and not any(h.startswith(rep.strip()) for h in headings):
             notes.append(f"{name_f}: no heading of REPORT.md starts with its report, '{rep.strip()}'")
+        check_own_files(d, f, name_f)
 
     check_files(d)
     for n in notes:

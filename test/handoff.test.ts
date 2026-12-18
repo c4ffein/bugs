@@ -5,8 +5,8 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { findingsOf, readRun, tally } from "../src/intake";
+import { dirname, join } from "node:path";
+import { carried, findingsOf, isDraft, readRun, tally } from "../src/intake";
 import { DATA, ROOT, bugs, readToml } from "../src/lib";
 
 const SENT = ["hunts/SENDING.md", "hunts/check-handoff.py"];
@@ -39,14 +39,18 @@ const FINDING = (id: string) => `[[finding]]\nid = "${id}"\ntier = "suspect"\npr
 function handoff(files: Record<string, string>): string {
   const dir = join(mkdtempSync(join(tmpdir(), "handoff-")), "2026-01-02-a-slug");
   mkdirSync(join(dir, "images"), { recursive: true });
-  for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body);
+  for (const [name, body] of Object.entries(files)) { mkdirSync(dirname(join(dir, name)), { recursive: true }); writeFileSync(join(dir, name), body); }
   return dir;
 }
 const check = (dir: string) => {
   const r = Bun.spawnSync([python!, "-I", join(ROOT, "hunts/check-handoff.py"), dir]);
   return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
 };
-const GOOD = { "intake.toml": 'format = "findings"\nproject = "linux"\n', "findings.toml": FINDING("one") + FINDING("two"), "REPORT.md": "# R\n## A. one\n" };
+// Each finding with its own directory: a reproducer, and for the first one the drafts for upstream.
+const GOOD = { "intake.toml": 'format = "findings"\nproject = "linux"\n', "findings.toml": FINDING("one") + FINDING("two"), "REPORT.md": "# R\n## A. one\n",
+  "one/repro.sh": "mount images/a.img\n", "one/issue.md": "written against v1\n---\n# a title\n", "one/pr.md": "---\nfixes it\n", "one/fix.patch": "diff --git a/x b/x\n",
+  "two/repro.sh": "mount images/a.img\n" };
+const without = (o: Record<string, string>, ...keys: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
 
 test.skipIf(!python)("a handoff the checker passes is one intake reads, with the same keys", async () => {
   const dir = handoff(GOOD);
@@ -56,6 +60,10 @@ test.skipIf(!python)("a handoff the checker passes is one intake reads, with the
     const t = tally(run, await findingsOf(run), new Set());
     expect(t.problems).toEqual([]);
     expect(t.pending.map((f) => [f.key, f.where, f.project])).toEqual([["one", "fs/x.c: f()", "linux"], ["two", "fs/x.c: f()", "linux"]]);
+    // What intake sees of each finding's directory, and which of it is a draft for upstream.
+    expect(carried(run, "one")).toEqual(["fix.patch", "issue.md", "pr.md", "repro.sh"]);
+    expect(carried(run, "one").filter(isDraft)).toEqual(["fix.patch", "issue.md", "pr.md"]);
+    expect(carried(run, "gone")).toEqual([]);
   } finally { rmSync(join(dir, ".."), { recursive: true }); }
 });
 
@@ -66,7 +74,11 @@ test.skipIf(!python)("the checker refuses what the bugs side would trip on", () 
     ["a finding that is not a table", { ...GOOD, "findings.toml": 'finding = "one"\n' }, "array of tables"],
     ["a missing key", { ...GOOD, "findings.toml": FINDING("one").replace(/^where.*\n/m, "") }, "'where' is missing"],
     ["an unknown tier", { ...GOOD, "findings.toml": FINDING("one").replace("suspect", "confirmed") }, "tier must be one of"],
-    ["no report", { "intake.toml": GOOD["intake.toml"], "findings.toml": GOOD["findings.toml"] }, "REPORT.md: missing"],
+    ["no report", without(GOOD, "REPORT.md"), "REPORT.md: missing"],
+    ["a finding that reproduces, sent without its files", without(GOOD, "two/repro.sh"), "no directory two/ with its reproducer"],
+    ["a draft with no line between the notes and the text", { ...GOOD, "one/issue.md": "# a title\n" }, "one/issue.md: no line of ---"],
+    ["a draft with nothing to post", { ...GOOD, "one/issue.md": "notes\n---\n\n" }, "one/issue.md: nothing below its line of ---"],
+    ["a pull request text without its patch", without(GOOD, "one/fix.patch"), "one/pr.md: no *.patch next to it"],
     ["a checksum that does not hold", { ...GOOD, "images/a.img": "x", "images/SHA256SUMS": `${"0".repeat(64)}  a.img\n` }, "does not match its checksum"],
   ];
   for (const [what, files, message] of bad) {

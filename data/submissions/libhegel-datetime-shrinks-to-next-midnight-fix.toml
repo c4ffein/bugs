@@ -1,0 +1,17 @@
+# Moved from hegel-c docs/upstream/ at 8a6455c994ca on 2026-12-18, unchanged (temporal-shrink/pr-datetime-pair.md, fix-datetime-pair.patch): what goes
+# upstream about a bug is kept here, not in the tool that found it. `fixes` names bugs by id.
+id = "libhegel-datetime-shrinks-to-next-midnight-fix"
+project = "libhegel"
+title = "`lower_and_bump`: also step an integer toward its shrink target on the same side"
+kind = "patch"
+fixes = ["libhegel-datetime-shrinks-to-next-midnight"]
+state = "draft"
+since = "2026-12-10"
+from = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-datetime-shrinks-to-next-midnight"
+dir = "data/submissions/libhegel-datetime-shrinks-to-next-midnight-fix"
+next = "After libhegel-datetime-shrinks-to-next-midnight-report is posted and answered: the fix costs shrink runs on properties that gain nothing from it (the text gives +21% and +14% on its two worst rows, not measured here; the kit's lower_and_bump_cost.c is the measure). Before opening it: run the patch's tests on main (just libhegel::check), which was not done here. Upstream's open pull request 143 changes another part of index_passes.rs (read 2026-12-17): rebase if it lands first."
+notes = "v1/pr.md (the text to post below its first line of ---) and v1/fix.patch, which was fix-datetime-pair.patch. Checked 2026-12-16: the patch applies to main d8fe6b317f54 as it is, and with it 20 of 20 seeds of the kit's mode pair end on 2038-01-19T03:14:08."
+
+[[versions]]
+v = 1
+built = "2026-12-10"

@@ -17,3 +17,8 @@ hunts/linux-fresh/*/tests/*/test_*
 
 # Benchmark: the merged corpus (sashiko's Apache-2.0 descriptions, the judge key).
 benchmark/.corpus/
+
+# Build products of the libhegel witness kits (make HEGEL=... run).
+witnesses/libhegel/*/repro
+witnesses/libhegel/temporal-shrink/temporal_shrink
+witnesses/libhegel/temporal-shrink/lower_and_bump_cost

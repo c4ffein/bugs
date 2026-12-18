@@ -1,0 +1,17 @@
+# Moved from hegel-c docs/upstream/ at 8a6455c994ca on 2026-12-18, unchanged (temporal-shrink/pr-gap-time.md, fix-gap-time.patch): what goes
+# upstream about a bug is kept here, not in the tool that found it. `fixes` names bugs by id.
+id = "libhegel-zoned-gap-shrinks-to-gap-end-fix"
+project = "libhegel"
+title = "Zoned datetimes: record a targeted draw's time of day as an untargeted draw does"
+kind = "patch"
+fixes = ["libhegel-zoned-gap-shrinks-to-gap-end"]
+state = "draft"
+since = "2026-12-10"
+from = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-zoned-gap-shrinks-to-gap-end"
+dir = "data/submissions/libhegel-zoned-gap-shrinks-to-gap-end-fix"
+next = "After libhegel-zoned-gap-shrinks-to-gap-end-report is posted and answered. Before opening it: run the patch's tests on main (just libhegel::check), which was not done here; the draft's claim that 02:00:00 has the shorter choice sequence in the engine's own order was not checked here either."
+notes = "v1/pr.md (the text to post below its first line of ---) and v1/fix.patch, which was fix-gap-time.patch. Checked 2026-12-16: the patch applies to main d8fe6b317f54 as it is, and with it 20 of 20 seeds of the kit's mode gap end on 2000-04-02T02:00:00."
+
+[[versions]]
+v = 1
+built = "2026-12-10"

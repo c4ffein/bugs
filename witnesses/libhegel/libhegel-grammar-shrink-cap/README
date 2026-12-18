@@ -1,0 +1,20 @@
+Witness of libhegel-grammar-shrink-cap (libhegel/src/native/shrinker/grammar.rs,
+shrink_grammar_strings()).
+
+  make HEGEL=<hegeldev/hegel checkout, after `cargo build --release -p hegeltest-c`> run
+  make INCLUDE=<directory of hegel.h> LIB=<libhegel shared object> run
+
+Always exits 0: the reported string does fail, it is far from minimal.
+The seed is 31; ./repro <seed> takes another.
+
+Expected:
+  engine: Shrinking made a total of 504 calls of which 500 shrank and 0 were misaligned. [...]
+  seed 31: first failing string 3080 chars, reported 1286 chars (the minimum is 6), 510 test runs after the first failure
+Gone when the reported string is ((())), 6 characters.  On 0.53.5 the
+engine's line reads 492949 calls of which 500 shrank; the lengths are the same.
+
+Checked 2026-12-18 with hegel.h of main 396932614db9 and a build of
+d8fe6b317f54 (the libhegel/ tree is the same in both; libhegel 0.53.7).
+
+The program is hegel-c's docs/upstream/grammar-shrink-cap/repro.c at 8a6455c994ca, unchanged; the
+bug has been tracked here since 2026-12-16 and its files since 2026-12-18.

@@ -1,0 +1,17 @@
+Witness of libhegel-format-nanosecond (libhegel/src/native/draws/format.rs,
+fraction()).
+
+  make HEGEL=<hegeldev/hegel checkout, after `cargo build --release -p hegeltest-c`> run
+  make INCLUDE=<directory of hegel.h> LIB=<libhegel shared object> run
+
+exit 1 while the bug is there (make reports it as an error).
+
+Expected, among the lines printed:
+  time {0, 0, 0, 1000000000} -> 00:00:00.1           time {0, 0, 0, 100000000} -> 00:00:00.1          SAME TEXT
+  5 out-of-range nanosecond value(s) printed as a valid one
+
+Checked 2026-12-18 with hegel.h of main 396932614db9 and a build of
+d8fe6b317f54 (the libhegel/ tree is the same in both; libhegel 0.53.7).
+
+The program is hegel-c's docs/upstream/format-nanosecond/repro.c at 8a6455c994ca, unchanged; the
+bug has been tracked here since 2026-12-16 and its files since 2026-12-18.
