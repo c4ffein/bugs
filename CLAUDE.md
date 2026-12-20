@@ -65,12 +65,13 @@ reaches us as files, one way.
      `witnesses/<project>/` (`witnesses/libhegel/` is the model); until
      then it stays in the run's directory and the record's `[[witness]]`
      points there. Never at the sender's repository: `lint` refuses it.
-  5. The sender's drafts (`issue.md`, `pr.md`, patches) become draft
-     submissions under `data/submissions/`, `from` naming the finding,
-     after the same re-check as the claim (INTAKE.md step 5: does the patch
-     apply to upstream's head, does the text still hold). `bun run intake`
-     fails while a draft that came with a bug has no submission; the site
-     shows each draft on its bug's sheet.
+  5. The sender's drafts for a bug (`issue.md`, `pr.md`, patches) become
+     one draft submission under `data/submissions/`, `from` naming the
+     finding, after the same re-check as the claim (INTAKE.md step 5: does
+     the patch apply to upstream's head, does the text still hold).
+     `bun run intake` fails while a draft that came with a bug has no
+     submission, `lint` when one finding became two; the site shows each
+     draft on its bug's sheet.
 - **A request** (`REQUEST.md`, with or without files to move here): senders
   hold no checkout, so a change to this repository is asked for in words
   and made here. A `.patch` against a commit of this repository is the

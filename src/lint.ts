@@ -103,7 +103,10 @@ for (const p of projectList) {
 
 // Submissions: `fixes` names real bugs; a merged one's bugs are fixed upstream;
 // a draft holds what would be sent, under data/submissions/<id>/v<N>/; `from`
-// names the finding it arrived with (`bun run intake` checks that it exists).
+// names the finding it arrived with (`bun run intake` checks that it exists),
+// and one finding's drafts are one submission: its issue, its pull request
+// text and its patch together.
+const fromOf = new Map<string, string>();
 for (const f of walk(join(DATA, "submissions"), ".toml").filter((f) => !f.includes("/v"))) {
   const s = await readToml(f);
   if (basename(f) !== `${s.id}.toml`) errors.push(`submission ${s.id}: file name ${basename(f)} differs from the id`);
@@ -111,6 +114,8 @@ for (const f of walk(join(DATA, "submissions"), ".toml").filter((f) => !f.includ
   if (!SUBMISSION_STATES.includes(s.state)) errors.push(`submission ${s.id}: state is one of ${SUBMISSION_STATES.join(", ")}`);
   if (!(s.fixes ?? []).length && s.kind !== "request") warnings.push(`submission ${s.id}: names no bug in fixes`);
   if (s.from !== undefined && !/^hunts\/[^#]+#.+$/.test(s.from)) errors.push(`submission ${s.id}: from is hunts/<run>#<finding>`);
+  if (s.from !== undefined && fromOf.has(s.from)) errors.push(`submission ${s.id}: from ${s.from}, as ${fromOf.get(s.from)} is: what one finding brought is one submission`);
+  else if (s.from !== undefined) fromOf.set(s.from, s.id);
   if (s.state === "draft") {
     const v = (s.versions ?? []).at(-1)?.v;
     const dir = join(DATA, "submissions", String(s.id), `v${v}`);

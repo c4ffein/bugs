@@ -1,5 +1,6 @@
-# Moved from hegel-c docs/upstream/ at 8a6455c994ca on 2026-12-18, unchanged (grammar-shrink-cap/pr.md, fix.patch): what goes
-# upstream about a bug is kept here, not in the tool that found it. `fixes` names bugs by id.
+# Moved from hegel-c docs/upstream/ at 8a6455c994ca on 2026-12-18, unchanged (grammar-shrink-cap/issue.md, pr.md, fix.patch): what goes
+# upstream about a bug is kept here, not in the tool that found it, and it is one submission: the
+# issue, the pull request text and the patch together. `fixes` names bugs by id.
 id = "libhegel-grammar-shrink-cap-fix"
 project = "libhegel"
 title = "Delete the repetitions of a grammar string before hoisting into them"
@@ -9,9 +10,10 @@ state = "draft"
 since = "2026-12-10"
 from = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-grammar-shrink-cap"
 dir = "data/submissions/libhegel-grammar-shrink-cap-fix"
-next = "After libhegel-grammar-shrink-cap-report is posted and answered. Before opening it: run the patch's own tests on main (just libhegel::check), which was not done here; the text says main at fad16118d."
-notes = "v1/pr.md (the text to post below its first line of ---) and v1/fix.patch. Checked 2026-12-16: the patch applies to main d8fe6b317f54 as it is, and with it the kit's seed 31 reports ((())), 6 characters. The libhegel/ tree of main 396932614db9 (2026-12-17) is the same."
+next = "The issue first, the pull request once it is answered. Before opening the pull request: v1/pr.md still says main at fad16118d and gives its numbers for 0.53.5, so bring it to the release it is opened against; run the patch's own tests (just libhegel::check), which was not done here. The issue's Hypothesis comparison (6.170.40) was not re-run on 2026-12-20."
+notes = "v1/issue.md and v1/pr.md (in each, the text to post is what follows the first line of ---) and v1/fix.patch. The reproducer is the kit witnesses/libhegel/libhegel-grammar-shrink-cap. Checked 2026-12-16: the patch applies to main d8fe6b317f54 as it is, and with it the kit's seed 31 reports ((())), 6 characters. The libhegel/ tree of main 396932614db9 (2026-12-17) is the same. Issue text brought up to libhegel 0.53.8 (tag libhegel/0.53.8, d5c3c7388768) on 2026-12-20, each of its commands re-run on the tag: seed 31 still goes from 3080 to 1286 characters (minimum 6) and the same seven seeds of 0..199 stop at the cap with the same lengths. What changed in the engine since 0.53.6: the debug line counts executions (504 calls of which 500 shrank and 0 were misaligned), so the 492,949 candidates were read from Shrinker::calls with a one-line print; with show_statistics the statistics block ends with Stopped because shrunk test case 500 times, so the two sentences that said nothing reports the cap were rewritten. Re-measured on the tag as well: the improvement table, the cap raised to 100,000 (590 and 932 improvements), the two other properties (2 of 40 and 8 of 40 at the cap), and with v1/fix.patch, which applies to the tag as it is, 200 of 200 seeds report ((())) with at most 16 improvements."
 
 [[versions]]
 v = 1
 built = "2026-12-10"
+patches = 1

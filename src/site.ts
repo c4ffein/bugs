@@ -344,7 +344,7 @@ export function renderSite(all: Tracker, opts: { public?: boolean; commit?: stri
 <div id="modal-body"></div></div></div>
 <div id="src" hidden><div id="src-bg" title="close"></div><div class="sheet" role="dialog" aria-modal="true">
 <button id="src-x" aria-label="close"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
-<p id="src-path" class="did"></p><pre id="src-body"></pre></div></div>
+<p id="src-path" class="did"></p><button type="button" class="copy" id="src-copy" hidden>copy</button><pre id="src-body"></pre></div></div>
 <script>const REPO = ${JSON.stringify(opts.repo && opts.sha ? `${opts.repo}/blob/${opts.sha}/` : "")};
 const NAMES = ${json(names)};
 const PROJECTS = ${json(projNames)};
@@ -571,7 +571,9 @@ html.modal-open { overflow: hidden; }
 #src-x svg { display: block; width: 100%; height: 100%; }
 #src-path { padding: 0.8rem 3rem 0.6rem 1.2rem; border-bottom: 2px solid var(--chrome); overflow-wrap: anywhere; }
 #src-path a { color: inherit; }
+#src-copy { align-self: flex-start; margin: 0.5rem 1.2rem 0; }
 #src-body { flex: 1; margin: 0; overflow: auto; overscroll-behavior: contain; padding: 0.8rem 1.2rem 1.5rem; tab-size: 4;
+  white-space: pre-wrap; overflow-wrap: anywhere;   /* long lines wrap: the sheet never scrolls sideways */
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; line-height: 1.45; }
 /* A patch: what it adds stands out, what it removes steps back. */
 #src-body .add { font-weight: 700; color: var(--chrome); }
@@ -1077,15 +1079,25 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!src
 // A source file named in a bug's detail opens in a second sheet, over the
 // bug's. The files are beside the page (src/…), fetched when asked for.
 const srcBox = document.getElementById('src'), srcBody = document.getElementById('src-body'), srcPath = document.getElementById('src-path');
-var srcAsked = 0;
-function closeSrc() { srcBox.hidden = true; srcBody.textContent = ''; }
+const srcCopy = document.getElementById('src-copy');
+// What the sheet's "copy" takes: the file, or, of a draft for upstream (issue.md, issue-*.md
+// or pr.md, in a submission or as a hunt handed it over), what follows its first line of ---:
+// above that line the writer speaks to the reviewer.
+var srcAsked = 0, srcText = null;
+function closeSrc() { srcBox.hidden = true; srcBody.textContent = ''; srcCopy.hidden = true; srcText = null; }
 function openSrc(path, href) {
   const asked = ++srcAsked;
+  srcCopy.hidden = true; srcText = null;
   srcPath.replaceChildren(REPO ? el('a', { href: REPO + path, target: '_blank', rel: 'noopener noreferrer', textContent: path, title: 'this file on GitHub' }) : path);
   srcBody.textContent = 'loading…';
   srcBox.hidden = false;
   fetch(href).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((text) => {
     if (asked !== srcAsked) return;
+    const lines = text.split('\\n'), cut = lines.indexOf('---');
+    const draft = cut >= 0 && /[/](issue(-[^/]*)?|pr)[.]md$/.test(path);
+    srcText = draft ? lines.slice(cut + 1).join('\\n').trim() + '\\n' : text;
+    srcCopy.dataset.label = srcCopy.textContent = draft ? 'copy the part to post' : 'copy';
+    srcCopy.hidden = false;
     if (!/\\.(patch|diff)$/.test(path)) { srcBody.textContent = text; return; }
     // A patch: its header as it is, then added, removed and hunk lines marked.
     let inDiff = false;
@@ -1103,17 +1115,27 @@ function openSrc(path, href) {
 // secure context (https, or localhost): elsewhere the text is selected and
 // copied the old way, and stays selected if that fails too.
 function copyBox(btn) {
-  const pre = btn.parentElement.querySelector('pre');
-  const done = (ok) => { btn.textContent = ok ? 'copied' : 'selected: copy it by hand'; setTimeout(() => { btn.textContent = 'copy'; }, 1800); };
+  const pre = btn.parentElement.querySelector('pre'), label = btn.dataset.label || 'copy';
+  const text = btn === srcCopy && srcText !== null ? srcText : pre.textContent;
+  const done = (ok) => { btn.textContent = ok ? 'copied' : 'selected: copy it by hand'; setTimeout(() => { btn.textContent = label; }, 1800); };
   const old = () => {
+    let ok = false;
+    if (text !== pre.textContent) {
+      // Part of what is shown: the old way copies a selection, so it gets a field of its own.
+      const area = el('textarea', { value: text, readOnly: true });
+      area.style.cssText = 'position: fixed; top: 0; left: 0; opacity: 0;';
+      btn.parentElement.append(area); area.select();
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      area.remove();
+      if (ok) { done(true); return; }
+    }
     const r = document.createRange(), s = getSelection();
     r.selectNodeContents(pre); s.removeAllRanges(); s.addRange(r);
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) {}
+    if (text === pre.textContent) try { ok = document.execCommand('copy'); } catch (e) {}
     if (ok) s.removeAllRanges();
     done(ok);
   };
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(pre.textContent).then(() => done(true), old); else old();
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => done(true), old); else old();
 }
 document.getElementById('up-btn').addEventListener('click', () => reveal('upstream'));
 document.getElementById('src-bg').addEventListener('click', closeSrc);

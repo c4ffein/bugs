@@ -8,8 +8,8 @@ fixes = []
 state = "draft"
 since = "2026-10-30"
 dir = "data/submissions/libhegel-collection-average-size-request"
-next = "Not re-read since it was written, against libhegel 0.48.0: check that the collection protocol of the current release still has no such parameter before posting."
-notes = "A feature request with no defect behind it, so it names no bug: the import of 2026-11 set it aside as out of scope (source hegel-c-upstream-collection-size, whose snapshot is the same file). v1/issue.md, the text to post below its first line of ---."
+next = "Before posting: re-measure the 6.4 and about 60 edges the text quotes from hegel-c's graph harness (October 2026, libhegel 0.48.0), which was not done here."
+notes = "A feature request with no defect behind it, so it names no bug: the import of 2026-11 set it aside as out of scope (source hegel-c-upstream-collection-size, whose snapshot is the same file). v1/issue.md, the text to post below its first line of ---. Re-read against libhegel 0.53.8 (tag libhegel/0.53.8, d5c3c7388768) on 2026-12-20: hegel_new_collection still takes min_size and max_size only, length_p_continue has the same formula, and no commit between 0.48.0 and the tag adds an average size (git log -S average_size). The text said a mean around 6: measured on the tag with v1/collection_mean.c (written here, 2000 test cases, seed 1) it is 8.6, 8.6 and 7.8 elements for a max_size of 50, 1000 and UINT64_MAX, and the text now gives these."
 
 [[versions]]
 v = 1

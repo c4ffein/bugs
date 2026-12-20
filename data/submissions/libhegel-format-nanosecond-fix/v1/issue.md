@@ -4,6 +4,8 @@
 
 Draft issue for hegeldev/hegel, component `libhegel`. Status: **draft, not posted.**
 Written 2026-12-10 against libhegel 0.53.5 (`main` at fad16118d).
+Re-run 2026-12-20 on libhegel 0.53.8 (tag `libhegel/0.53.8`, d5c3c7388): the text below is brought up to that
+version (version line, output, source line numbers, counts).
 The reproducer is also `repro.c` next to this file.
 Everything below the line is the text to post.
 
@@ -11,7 +13,7 @@ Everything below the line is the text to post.
 
 # `hegel_format_time` / `hegel_format_timestamp`: a `nanosecond` of 1000000000 prints as `.1`
 
-**Version:** libhegel 0.53.5 (`main` at fad16118d), linux/amd64, built from source.
+**Version:** libhegel 0.53.8 (tag `libhegel/0.53.8`, d5c3c7388), linux/amd64, built from source.
 
 ## Summary
 
@@ -203,10 +205,10 @@ cc -Wall -Wextra -o repro repro.c -Ilibhegel/include \
 ./repro; echo "exit status: $?"
 ```
 
-Output on fad16118d:
+Output on d5c3c7388:
 
 ```
-libhegel 0.53.5
+libhegel 0.53.8
 
 1. hegel_format_time / hegel_format_timestamp, nanosecond above 999999999
    (hegel.h: "`.` and its nine digits without trailing zeros"; "a field

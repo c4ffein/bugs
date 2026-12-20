@@ -4,6 +4,8 @@
 
 Draft issue for hegeldev/hegel, component `libhegel`. Status: **draft, not posted.**
 Written 2026-12-10 against libhegel 0.53.5 (`main` at fad16118d).
+Re-run 2026-12-20 on libhegel 0.53.8 (tag `libhegel/0.53.8`, d5c3c7388): the text below is brought up to that
+version (version line, output, source line numbers, counts).
 The reproducer is also `repro.c` next to this file.
 Everything below the line is the text to post.
 
@@ -11,13 +13,13 @@ Everything below the line is the text to post.
 
 # libhegel: `hegel_generate_float` returns an infinite bound the caller excluded
 
-**Version:** libhegel 0.53.5 (tag `libhegel/0.53.5`) and `main` at fad16118d. Linux x86_64, rustc 1.99.0.
+**Version:** libhegel 0.53.8 (tag `libhegel/0.53.8`, d5c3c7388). Linux x86_64, rustc 1.99.0.
 
 ## What happens
 
-With `allow_infinity = true`, `min_value = INFINITY` and `exclude_min = true`, `hegel_generate_float` returns `HEGEL_OK` and writes `INFINITY`, the bound that was excluded. The mirror case, `max_value = -INFINITY` with `exclude_max = true`, returns `-INFINITY`. Both widths (32 and 64) behave the same, and it happens on every draw: 2000 of 2000 in the reproducer below. With `allow_nan = true` as well, the draw returns the excluded infinity or NaN (1924 and 76 of 2000 in a separate run).
+With `allow_infinity = true`, `min_value = INFINITY` and `exclude_min = true`, `hegel_generate_float` returns `HEGEL_OK` and writes `INFINITY`, the bound that was excluded. The mirror case, `max_value = -INFINITY` with `exclude_max = true`, returns `-INFINITY`. Both widths (32 and 64) behave the same, and it happens on every draw: 2000 of 2000 in the reproducer below. With `allow_nan = true` as well, the draw returns the excluded infinity or NaN (1989 and 11 of 2000 at width 64 in a separate run).
 
-`libhegel/include/hegel.h:3410` documents the two flags as:
+`libhegel/include/hegel.h:3600` documents the two flags as:
 
 > `exclude_min` / `exclude_max`: Make the corresponding bound exclusive by stepping it to the next representable value at the requested width.
 
@@ -161,10 +163,10 @@ cc -Wall -Wextra -o repro repro.c -Ilibhegel/include \
 ./repro
 ```
 
-Output on fad16118d (exit status 1):
+Output on d5c3c7388 (exit status 1):
 
 ```
-libhegel 0.53.5, allow_infinity=true, allow_nan=false
+libhegel 0.53.8, allow_infinity=true, allow_nan=false
 width 64  min=+inf max=+inf exclude_min: 2000 draws, 2000 returned the excluded +inf, 0 rejected
 width 32  min=+inf max=+inf exclude_min: 2000 draws, 2000 returned the excluded +inf, 0 rejected
 width 64  min=-inf max=-inf exclude_max: 2000 draws, 2000 returned the excluded -inf, 0 rejected
@@ -202,18 +204,18 @@ if spec.exclude_min {
 
 ## Who can reach it
 
-Any caller of the C ABI. Among the frontends in this repository, on fad16118d (by reading the code; I only ran the Rust frontend's tests):
+Any caller of the C ABI. Among the frontends in this repository, at d5c3c7388 (by reading the code; no frontend was run on this version):
 
 | Frontend | Excluded `+inf` minimum / `-inf` maximum | Reaches the engine |
 |---|---|---|
 | Rust | rejected, `frontends/rust/src/generators/numeric.rs:319-330` | no |
 | Python | rejected, `frontends/python/python/hegel/generators/numeric.py:192-195` | no |
-| Java | rejected, `frontends/java/shared/src/main/java/dev/hegel/generators/Floats.java:64-69` | no |
+| Java | rejected, `frontends/java/shared/src/main/java/dev/hegel/generators/Floats.java:57-62` | no |
 | C# | rejected, `frontends/csharp/src/Hegel/Generators/Primitives.cs:142-149` | no |
 | Go | no check, `frontends/go/primitives.go:132-163` (`Floats[float64]().Min(math.Inf(1)).ExcludeMin()`) | yes |
 | C++ | no check, `frontends/cpp/include/hegel/generators/numeric.h:160-207` (`floats<double>({.min_value_exclusive = inf})`) | yes |
 | TypeScript | no check, `frontends/typescript/src/generators/numeric.ts:150-212` (`gs.floats({ minValueExclusive: Infinity })`) | yes |
-| OCaml | no check, `frontends/ocaml/lib/generators_primitives.ml.in:47-84` (`floats ~min_value:infinity ~exclude_min:true ()`) | yes |
+| OCaml | no check, `frontends/ocaml/lib/generators/generators_primitives.ml.in:71-114` (`floats ~min_value:infinity ~exclude_min:true ()`) | yes |
 
 In the four frontends without a check, giving only the excluded bound leaves the other end at its default infinity and `allow_infinity` at its default of true, which are exactly the arguments above.
 

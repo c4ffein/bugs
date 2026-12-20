@@ -101,10 +101,10 @@ the `[[item]]` to add for it. For each:
      `hunts/terminals`): what each program shows for the reproducer. It is
      what an issue upstream is made of.
 5. **Take in its drafts.** What the finding's directory holds for upstream
-   becomes submissions (PLAN.md §3.5), one per thing that would be sent:
-   `issue.md` a `kind = "report"` named `<bug id>-report`, `pr.md` with its
-   patches a `kind = "patch"` named `<bug id>-fix`. Each is
-   `data/submissions/<id>.toml` with `state = "draft"`,
+   becomes one submission (PLAN.md §3.5), the issue, the pull request text
+   and the patches together: `<bug id>-fix`, `kind = "patch"`, when there is
+   a patch; `<bug id>-report`, `kind = "report"`, when there is only an
+   issue. It is `data/submissions/<id>.toml` with `state = "draft"`,
    `fixes = ["<bug id>"]`, `from = "hunts/<run>#<key>"` and a `[[versions]]`
    (`v = 1`, `built` the day it was written), and the files are copied to
    `data/submissions/<id>/v1/`, where they are edited from then on (the

@@ -4,6 +4,8 @@
 
 Draft issue for hegeldev/hegel, component `libhegel`. Status: **draft, not posted.**
 Written 2026-12-10 against libhegel 0.53.5 (`main` at fad16118d).
+Re-run 2026-12-20 on libhegel 0.53.8 (tag `libhegel/0.53.8`, d5c3c7388): the text below is brought up to that
+version (version line, output, source line numbers, counts).
 The reproducer is also `temporal_shrink.c` next to this file.
 Everything below the line is the text to post.
 
@@ -11,7 +13,7 @@ Everything below the line is the text to post.
 
 # A date failing on every 29 February is reported as the first leap day found, not the one nearest 2000-01-01
 
-**Engine:** libhegel 0.53.5, `main` at `fad16118d` (2026-12-10). Linux x86-64, rustc 1.99.0.
+**Engine:** libhegel 0.53.8, tag `libhegel/0.53.8` at `d5c3c7388` (2026-12-19). Linux x86-64, rustc 1.99.0.
 
 ## What happens
 
@@ -26,7 +28,7 @@ A test draws one date with `hegel_generate_date` over 0001-01-01..9999-12-31 and
 | 0004-02-29 | 9 |
 | 2860, 2516, 2004, 1996, 1980 (-02-29) | 1 each |
 
-In all 100 seeds the reported day is the first failing day generation found. The shrinker runs 44 to 67 more test cases and finds no other failing day.
+In all 100 seeds the reported day is the first failing day generation found. The shrinker runs 35 to 66 more test cases and finds no other failing day.
 
 ## Expected
 
@@ -51,26 +53,26 @@ cc -O1 -o temporal_shrink temporal_shrink.c -I../include ../../target/release/li
 Output of `./temporal_shrink leap 20` (each seed: the value the run ends on, the test case that first failed, the test cases run after it):
 
 ```
-seed  0: 2000-02-29                      minimal     (found at test case 144, 44 more to shrink)
-seed  1: 0004-02-29                      NOT MINIMAL (found at test case 57, 49 more to shrink)
-seed  2: 0004-02-29                      NOT MINIMAL (found at test case 253, 49 more to shrink)
-seed  3: 2000-02-29                      minimal     (found at test case 179, 44 more to shrink)
-seed  4: 9996-02-29                      NOT MINIMAL (found at test case 25, 62 more to shrink)
-seed  5: 2024-02-29                      NOT MINIMAL (found at test case 38, 58 more to shrink)
-seed  6: 2400-02-29                      NOT MINIMAL (found at test case 110, 66 more to shrink)
-seed  7: 2000-02-29                      minimal     (found at test case 281, 44 more to shrink)
-seed  8: 2000-02-29                      minimal     (found at test case 447, 44 more to shrink)
-seed  9: 2400-02-29                      NOT MINIMAL (found at test case 137, 66 more to shrink)
-seed 10: 2000-02-29                      minimal     (found at test case 4, 44 more to shrink)
-seed 11: 2400-02-29                      NOT MINIMAL (found at test case 75, 66 more to shrink)
-seed 12: 9996-02-29                      NOT MINIMAL (found at test case 49, 62 more to shrink)
-seed 13: 2400-02-29                      NOT MINIMAL (found at test case 270, 66 more to shrink)
-seed 14: 2400-02-29                      NOT MINIMAL (found at test case 108, 66 more to shrink)
-seed 15: 2000-02-29                      minimal     (found at test case 13, 44 more to shrink)
-seed 16: 2400-02-29                      NOT MINIMAL (found at test case 219, 66 more to shrink)
-seed 17: 2024-02-29                      NOT MINIMAL (found at test case 65, 58 more to shrink)
-seed 18: 2000-02-29                      minimal     (found at test case 92, 44 more to shrink)
-seed 19: 9996-02-29                      NOT MINIMAL (found at test case 28, 62 more to shrink)
+seed  0: 2000-02-29                      minimal     (found at test case 144, 35 more to shrink)
+seed  1: 0004-02-29                      NOT MINIMAL (found at test case 57, 48 more to shrink)
+seed  2: 0004-02-29                      NOT MINIMAL (found at test case 253, 48 more to shrink)
+seed  3: 2000-02-29                      minimal     (found at test case 179, 35 more to shrink)
+seed  4: 9996-02-29                      NOT MINIMAL (found at test case 25, 60 more to shrink)
+seed  5: 2024-02-29                      NOT MINIMAL (found at test case 38, 56 more to shrink)
+seed  6: 2400-02-29                      NOT MINIMAL (found at test case 110, 64 more to shrink)
+seed  7: 2000-02-29                      minimal     (found at test case 281, 35 more to shrink)
+seed  8: 2000-02-29                      minimal     (found at test case 447, 35 more to shrink)
+seed  9: 2400-02-29                      NOT MINIMAL (found at test case 137, 64 more to shrink)
+seed 10: 2000-02-29                      minimal     (found at test case 4, 35 more to shrink)
+seed 11: 2400-02-29                      NOT MINIMAL (found at test case 75, 64 more to shrink)
+seed 12: 9996-02-29                      NOT MINIMAL (found at test case 49, 60 more to shrink)
+seed 13: 2400-02-29                      NOT MINIMAL (found at test case 270, 64 more to shrink)
+seed 14: 2400-02-29                      NOT MINIMAL (found at test case 108, 64 more to shrink)
+seed 15: 2000-02-29                      minimal     (found at test case 13, 35 more to shrink)
+seed 16: 2400-02-29                      NOT MINIMAL (found at test case 219, 64 more to shrink)
+seed 17: 2024-02-29                      NOT MINIMAL (found at test case 65, 56 more to shrink)
+seed 18: 2000-02-29                      minimal     (found at test case 92, 35 more to shrink)
+seed 19: 9996-02-29                      NOT MINIMAL (found at test case 28, 60 more to shrink)
 leap: 7 of 20 failing seeds end on 2000-02-29
 ```
 
@@ -296,7 +298,7 @@ int main(int argc, char **argv) {
 ## Root cause
 
 - A date is one integer choice: the day offset from 2000-01-01 (`draw_date_in`, `libhegel/src/native/draws/special.rs:566`).
-- The shrinker's moves on one integer are functions of its distance from the shrink target (`binary_search_integer_towards_zero`, `libhegel/src/native/shrinker/integers.rs:187`: distance 0, 1, d-1, d-2, masks, shifts, divisions by small primes and by the distance's own factors, digit drops, subtractions). One day in 1461 is a leap day, so from 2400-02-29 (distance 146,156) no move lands on another one.
+- The shrinker's moves on one integer are functions of its distance from the shrink target (`binary_search_integer_towards_zero`, `libhegel/src/native/shrinker/integers.rs:187`: distance 0, 1, d-1, d-2, masks, shifts, divisions by small primes and by the distance's own factors, digit drops, subtractions and, since 0.53.7, the distance's leading bits). One day in 1461 is a leap day, so from 2400-02-29 (distance 146,156) no move lands on another one.
 - Generation reaches far leap days directly. One draw in twenty takes a target (`draw_targeted`, `special.rs:390`), and the targets of this draw (`date_targets`, `special.rs:487`) include the leap day nearest each bound (0004-02-29, 9996-02-29) and, from `INTERESTING_DATES` (`special.rs:424`), 2000-02-29, 2024-02-29 and 2400-02-29. These five account for 95 of the 100 seeds above. An untargeted draw hits a leap day once in 1461.
 - The targets exist only in the sampler. The choice's kind is a plain integer range, so the shrinker cannot try the other targets.
 

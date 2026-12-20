@@ -4,73 +4,105 @@
 
 Draft issue for hegeldev/hegel, component `libhegel`. Status: **draft, not posted.**
 Written 2026-12-10 against libhegel 0.53.5 (`main` at fad16118d).
+Re-run 2026-12-20 on libhegel 0.53.8 (tag `libhegel/0.53.8`, d5c3c7388): the text below is brought up to that
+version (version line, output, source line numbers, counts).
 The reproducer is also `temporal_shrink.c` next to this file.
 Everything below the line is the text to post.
 
 ---
 
-# A zoned datetime failing on every skipped wall time shrinks to the end of the gap, not its start
+# A datetime failing from an instant on shrinks to the midnight after it, not to the instant
 
-**Engine:** libhegel 0.53.5, `main` at `fad16118d` (2026-12-10). Linux x86-64, rustc 1.99.0.
+**Engine:** libhegel 0.53.8, tag `libhegel/0.53.8` at `d5c3c7388` (2026-12-19). Linux x86-64, rustc 1.99.0.
 
 ## What happens
 
-A test draws one zoned datetime with `hegel_generate_zoned_datetime_for_zone` in `America/New_York`, civil bounds 2000-01-01T00:00:00..2000-12-31T23:59:59.999999999, and fails when `kind == HEGEL_TIMEZONE_KIND_GAP`. The only gap in the bounds is 2000-04-02, 02:00:00 up to 03:00:00. On 20 of 20 seeds the run ends on `2000-04-02T02:59:58.999999999`.
+A test draws one datetime with `hegel_generate_datetime` over 0001-01-01..9999-12-31 and fails when it is at or after `2038-01-19T03:14:08`. On 20 of 20 seeds the run ends on `2038-01-20T00:00:00`.
 
-With a spec that sets no bounds the run ends on the same value on 20 of 20 seeds.
+Two variants:
+
+- With the lower bound at `2000-01-01T00:00:00` instead, the same test ends on `2038-01-19T03:14:08` on 20 of 20 seeds.
+- With `hegel_generate_zoned_datetime` (any zone, no bounds), failing when the instant is past `INT32_MAX` seconds, 19 of 20 seeds end on `2038-01-20T00:00:00+00:00[UTC]` and none on `2038-01-19T03:14:08+00:00[UTC]`. The other seed ends in another zone; see the end of this report.
 
 ## Expected
 
-`2000-04-02T02:00:00` on every seed. `hegel.h` on `hegel_generate_zoned_datetime`:
+`2038-01-19T03:14:08` on every seed. `hegel.h` on `hegel_generate_datetime`:
 
-> Shrinks down the zone ladder, then toward 2000-01-01T00:00 within the bounds, preferring a unique wall time to a repeated one.
+> Shrinks toward 2000-01-01T00:00:00 or the nearest bound when that is out of range
 
-`02:00:00` is the skipped wall time nearest 2000-01-01T00:00, and the first one of the gap, which is the value a reader looks for. The reported value is one second and one nanosecond before the gap's end. It is also not the smallest in the engine's own order: `02:00:00` has a shorter choice sequence (below).
+`2038-01-19T03:14:08` is the failing datetime nearest 2000-01-01T00:00:00, and it is also the smaller one in the engine's own order: its day choice is one day nearer the origin than that of `2038-01-20T00:00:00`.
 
 This is a shrink-quality report: the reported value does fail the test.
 
 ## Reproducer
 
-`temporal_shrink.c`, modes `gap` and `gap-wide`. It uses only `libhegel/include/hegel.h`. Put it in `libhegel/examples/` and:
+`temporal_shrink.c`, modes `pair`, `pair-after` and `pair-zoned`. It uses only `libhegel/include/hegel.h`. Put it in `libhegel/examples/` and:
 
 ```
 cargo build --release -p hegeltest-c
 cd libhegel/examples
 cc -O1 -o temporal_shrink temporal_shrink.c -I../include ../../target/release/libhegel_c.a -lpthread -ldl -lm -lrt
-./temporal_shrink gap
-./temporal_shrink gap-wide
+./temporal_shrink pair
+./temporal_shrink pair-after
+./temporal_shrink pair-zoned
 ```
 
-Output of `./temporal_shrink gap` (each seed: the value the run ends on, the test case that first failed, the test cases run after it):
+Output of `./temporal_shrink pair` (each seed: the value the run ends on, the test case that first failed, the test cases run after it):
 
 ```
-seed  0: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 146, 899 more to shrink)
-seed  1: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 57, 899 more to shrink)
-seed  2: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 52, 899 more to shrink)
-seed  3: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 6, 899 more to shrink)
-seed  4: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 137, 902 more to shrink)
-seed  5: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 66, 899 more to shrink)
-seed  6: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 23, 902 more to shrink)
-seed  7: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 143, 899 more to shrink)
-seed  8: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 69, 902 more to shrink)
-seed  9: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 98, 902 more to shrink)
-seed 10: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 190, 902 more to shrink)
-seed 11: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 286, 899 more to shrink)
-seed 12: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 23, 899 more to shrink)
-seed 13: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 275, 902 more to shrink)
-seed 14: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 224, 899 more to shrink)
-seed 15: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 377, 902 more to shrink)
-seed 16: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 180, 899 more to shrink)
-seed 17: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 224, 899 more to shrink)
-seed 18: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 9, 899 more to shrink)
-seed 19: 2000-04-02T02:59:58.999999999   NOT MINIMAL (found at test case 37, 899 more to shrink)
-gap: 0 of 20 failing seeds end on 2000-04-02T02:00:00
+seed  0: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 3, 157 more to shrink)
+seed  1: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 7, 163 more to shrink)
+seed  2: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 11, 158 more to shrink)
+seed  3: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 17, 151 more to shrink)
+seed  4: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 5, 162 more to shrink)
+seed  5: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 8, 167 more to shrink)
+seed  6: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 11, 169 more to shrink)
+seed  7: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 4, 163 more to shrink)
+seed  8: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 2, 151 more to shrink)
+seed  9: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 11, 170 more to shrink)
+seed 10: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 14, 160 more to shrink)
+seed 11: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 4, 160 more to shrink)
+seed 12: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 3, 164 more to shrink)
+seed 13: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 2, 153 more to shrink)
+seed 14: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 5, 165 more to shrink)
+seed 15: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 3, 161 more to shrink)
+seed 16: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 14, 156 more to shrink)
+seed 17: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 3, 162 more to shrink)
+seed 18: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 3, 156 more to shrink)
+seed 19: 2038-01-20T00:00:00             NOT MINIMAL (found at test case 3, 166 more to shrink)
+pair: 0 of 20 failing seeds end on 2038-01-19T03:14:08
 ```
 
-Last line of `./temporal_shrink gap-wide`:
+Last line of `./temporal_shrink pair-after`:
 
 ```
-gap-wide: 0 of 20 failing seeds end on 2000-04-02T02:00:00
+pair-after: 20 of 20 failing seeds end on 2038-01-19T03:14:08
+```
+
+Output of `./temporal_shrink pair-zoned`:
+
+```
+seed  0: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 3, 232 more to shrink)
+seed  1: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 6, 248 more to shrink)
+seed  2: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 38, 236 more to shrink)
+seed  3: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 4, 235 more to shrink)
+seed  4: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 3, 242 more to shrink)
+seed  5: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 4, 238 more to shrink)
+seed  6: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 4, 246 more to shrink)
+seed  7: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 3, 229 more to shrink)
+seed  8: 2038-01-18T21:14:08-06:00[America/Matamoros] NOT MINIMAL (found at test case 9, 1221 more to shrink)
+seed  9: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 3, 227 more to shrink)
+seed 10: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 6, 234 more to shrink)
+seed 11: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 4, 233 more to shrink)
+seed 12: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 5, 235 more to shrink)
+seed 13: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 5, 222 more to shrink)
+seed 14: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 2, 238 more to shrink)
+seed 15: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 7, 238 more to shrink)
+seed 16: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 9, 234 more to shrink)
+seed 17: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 3, 240 more to shrink)
+seed 18: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 5, 233 more to shrink)
+seed 19: 2038-01-20T00:00:00+00:00[UTC]  NOT MINIMAL (found at test case 2, 242 more to shrink)
+pair-zoned: 0 of 20 failing seeds end on 2038-01-19T03:14:08+00:00[UTC]
 ```
 
 <details>
@@ -294,90 +326,85 @@ int main(int argc, char **argv) {
 
 ## Root cause
 
-A skipped wall time is reached almost only by a targeted draw (the gap is one hour of the year's 8784). A targeted draw records `targeted = true · target index · half-width index · date · time` (`draw_wall`, `libhegel/src/native/draws/zoned.rs:1133`):
+A datetime is two integer choices: the day offset from 2000-01-01, then the time of day (`draw_datetime_in`, `libhegel/src/native/draws/special.rs:769`). The shrinker lowers the day to the first one on which midnight fails, 2038-01-20, with the time at 0. From there the smaller failing value needs both choices changed at once: the day one lower and the time raised to 03:14:08.
 
-- the target's centre is the wall time just after the transition, 03:00:00 (`targets`, `zoned.rs:526`);
-- the half-width is one of 1 s + 1 unit, 1 h + 1 unit, 1 day (`zoned.rs:1153`);
-- the date and time choices are then drawn over the narrowed window `centre ± half-width` (`zoned.rs:1154` to `1162`), and `draw_datetime_in` (`zoned.rs:671`) counts the time from the window's first value on the window's first day.
+`lower_and_bump` (`libhegel/src/native/shrinker/index_passes.rs:49`) is the pass for that. For the choice it lowers it tries two values (lines 69 to 79): the simplest one, and the one at `index - 1`. The index of an integer with room on both sides of its shrink target alternates between the sides: `target + d` has index `2d - 1` and `target - d` has index `2d`. So for the day 2038-01-20 (`target + 13899`), `index - 1` is `target - 13898`, a day in 1961, where no time fails. `target + 13898`, 2038-01-19, is never tried.
 
-Shrinking takes every choice to its minimum: target index 0, half-width index 0, date 0, time 0. Half-width index 0 is the narrowest window, 02:59:58.999999999..03:00:01.000000001, and time 0 is its first value. So the simplest targeted sequence decodes to a point one second before the centre, which here is inside the gap, at its far end.
+When the lower bound is 2000-01-01 the day choice has no room below its target, its indices are consecutive days, `index - 1` is the previous day, and the pass finds `2038-01-19T03:14:08`. That is the `pair-after` result.
 
-The untargeted branch (`targeted = false · date · time`, two choices shorter) can express 02:00:00, but getting there means flipping the first choice, deleting two and setting the date and the time to particular values in one step. No pass does that.
-
-The half-width choice is the problem: its simplest value is the one that keeps the time farthest from the day's start. With index 1 or 2 the window starts before the gap, but a larger index is a less simple sequence, so the shrinker never goes back.
+The zoned draw has the same two choices after its zone, so it stops the same way.
 
 ## Comparison with Hypothesis
 
-Hypothesis 6.170.40 `datetimes(timezones=just(ZoneInfo("America/New_York")))` with the same test (script below; it tests "imaginary" by a round trip through UTC): with bounds of the year 2000 it ends on `2000-04-02T02:00:00` on 20 of 20 seeds. Without bounds it ends on 02:00:00 of a transition day on every seed, the year depending on the seed (2 of 20 in 2000).
+The same property under Hypothesis 6.170.40 `datetimes()` ends on `2038-02-01T00:00:00` on 20 of 20 seeds, the same kind of stop one field up (month and day). So this is not a difference from the reference implementation; libhegel's encoding leaves a single pair to coordinate, which makes it cheap to do better.
 
 ```
-uv run --no-project --with hypothesis==6.170.40 --with tzdata python hypothesis_gap.py year
-uv run --no-project --with hypothesis==6.170.40 --with tzdata python hypothesis_gap.py wide
+uv run --no-project --with hypothesis==6.170.40 python hypothesis_same_properties.py pair
 ```
 
 <details>
-<summary>hypothesis_gap.py</summary>
+<summary>hypothesis_same_properties.py</summary>
 
 ```python
-"""The skipped-wall-time property of temporal_shrink.c (modes gap and
-gap-wide) under Hypothesis's datetimes(), one run per seed.
+"""The leap-day and datetime properties of temporal_shrink.c under
+Hypothesis's own dates() and datetimes(), one run per seed.
 
-    uv run --no-project --with hypothesis==6.170.40 --with tzdata python hypothesis_gap.py year
-    uv run --no-project --with hypothesis==6.170.40 --with tzdata python hypothesis_gap.py wide
+    uv run --no-project --with hypothesis==6.170.40 python hypothesis_same_properties.py leap
+    uv run --no-project --with hypothesis==6.170.40 python hypothesis_same_properties.py pair
 """
 
 import datetime as dt
 import sys
-from zoneinfo import ZoneInfo
 
 import hypothesis
 from hypothesis import HealthCheck, Phase, given, seed, settings
 from hypothesis import strategies as st
 
-NY = ZoneInfo("America/New_York")
 
+def run(name, strategy, fails, seeds=20, max_examples=20000):
+    print(name)
+    for s in range(seeds):
+        last = []
 
-def imaginary(d):
-    there_and_back = d.astimezone(dt.timezone.utc).astimezone(NY)
-    return there_and_back.replace(tzinfo=None) != d.replace(tzinfo=None)
+        @seed(s)
+        @settings(
+            max_examples=max_examples,
+            database=None,
+            deadline=None,
+            suppress_health_check=list(HealthCheck),
+            report_multiple_bugs=False,
+            phases=[Phase.generate, Phase.shrink],
+        )
+        @given(strategy)
+        def test(value):
+            if fails(value):
+                last.append(value)
+                raise AssertionError("fails")
+
+        try:
+            test()
+            print(f"  seed {s:2}: no failure found")
+        except AssertionError:
+            print(f"  seed {s:2}: {last[-1].isoformat()}")
 
 
 print("hypothesis", hypothesis.__version__)
-if sys.argv[1] == "year":
-    strategy = st.datetimes(
-        dt.datetime(2000, 1, 1),
-        dt.datetime(2000, 12, 31, 23, 59, 59, 999999),
-        timezones=st.just(NY),
-    )
+if sys.argv[1] == "leap":
+    run("dates(): fails on every 29 February", st.dates(), lambda d: d.month == 2 and d.day == 29)
 else:
-    strategy = st.datetimes(timezones=st.just(NY))
-for s in range(20):
-    last = []
-
-    @seed(s)
-    @settings(
-        max_examples=5000,
-        database=None,
-        deadline=None,
-        suppress_health_check=list(HealthCheck),
-        report_multiple_bugs=False,
-        phases=[Phase.generate, Phase.shrink],
+    run(
+        "datetimes(): fails from 2038-01-19T03:14:08 on",
+        st.datetimes(),
+        lambda d: d >= dt.datetime(2038, 1, 19, 3, 14, 8),
     )
-    @given(strategy)
-    def test(d):
-        if imaginary(d):
-            last.append(d)
-            raise AssertionError("fails")
-
-    try:
-        test()
-        print(f"  seed {s:2}: no failure found")
-    except AssertionError:
-        print(f"  seed {s:2}: {last[-1].replace(tzinfo=None).isoformat()}")
 ```
 
 </details>
 
 ## Fix
 
-A patch is proposed separately. A targeted draw no longer records a half-width: it records the target index, a day within one day of the target's, and the time of day counted as in an untargeted draw; the half-width only shapes the sampling. With it both modes end on `2000-04-02T02:00:00` on 20 of 20 seeds, in fewer than half the test cases (291 after the first failure instead of 900, and 393 instead of 984). It changes the choices a targeted zoned draw records.
+A patch is proposed separately: `lower_and_bump` also tries, for an integer, the value one step nearer the shrink target on the same side. With it `pair` ends on `2038-01-19T03:14:08` on 20 of 20 seeds and `pair-zoned` on `2038-01-19T03:14:08+00:00[UTC]` on 19 of 20.
+
+## The remaining zoned seed
+
+Seed 8 of `pair-zoned` ends on `2038-01-18T21:14:08-06:00[America/Matamoros]`, with or without the patch: the right instant in a zone that is not the simplest. My reading, from the code and not from the recorded choices: that failure comes from a draw that targets an instant (the 32-bit boundary is one of the instants every zone targets). Such a draw records a target index, which names a different instant in another zone, so the zone cannot step down to UTC, and no pass turns a targeted draw into an untargeted one. It fits that the unpatched engine already ends on the exact instant for this seed, which the untargeted draws of the other 19 do not. A pass that re-targets the same instant in a simpler zone would be needed; nothing here attempts that.

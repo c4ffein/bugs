@@ -7,15 +7,28 @@ NativeTestCase::datetime_parameters()).
 exit 1 while the bug is there (make reports it as an error).  The seed is
 4242; ./repro [seed] takes another.
 
-Expected, per kind of draw, a hash for each of three orders in which two
-clones of one test case draw:
+Two clones A and B of one test case make three draws each, in every order
+the six draws can be made in (20).  Expected, per kind of draw, each
+distinct hash of what the clones drew and the orders that gave it:
+  int      hash ...: 20 orders; A drew first in 10, B drew first in 10
   int      same in every order
+  date     hash ...: 10 orders; A drew first in 10, B drew first in 0
+  date     hash ...: 10 orders; A drew first in 0, B drew first in 10
   date     DIFFERENT: what a clone draws depends on the order the clones were driven in
-  time     DIFFERENT: ...
-  offset   DIFFERENT: ...
+  time     (two hashes, split the same way) DIFFERENT: ...
+  offset   (two hashes, split the same way) DIFFERENT: ...
 
-Checked 2026-12-18 with hegel.h of main 396932614db9 and a build of
-d8fe6b317f54 (the libhegel/ tree is the same in both; libhegel 0.53.7).
+  make CFLAGS='-O1 -Wall -Wextra -DCLONES=3 -DDRAWS=2' HEGEL=... run
+tries three clones of two draws each (90 orders): three hashes for date,
+time and offset, one per clone that drew first.
 
-The program is hegel-c's docs/upstream/clone-draw-order/repro.c at 8a6455c994ca, unchanged; the
-bug has been tracked here since 2026-12-16 and its files since 2026-12-18.
+Checked 2026-12-20 on libhegel 0.53.8 (tag libhegel/0.53.8, d5c3c7388768):
+as above on the seeds 4242 and 0 to 29, and with three clones on 4242 and
+0 to 8.  Before that, with three orders only (AAABBB, ABABAB, BBBAAA):
+2026-12-18 with hegel.h of main 396932614db9 and a build of d8fe6b317f54
+(libhegel 0.53.7).
+
+The program came from hegel-c (docs/upstream/clone-draw-order/repro.c at
+8a6455c994ca) with those three orders; since 2026-12-20 it generates every
+order, and the hashes of the three it had are the same as before.  The bug
+has been tracked here since 2026-12-16 and its files since 2026-12-18.

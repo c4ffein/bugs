@@ -4,6 +4,8 @@
 
 Draft issue for hegeldev/hegel, component `libhegel`. Status: **draft, not posted.**
 Written 2026-12-10 against libhegel 0.53.5 (`main` at fad16118d).
+Re-run 2026-12-20 on libhegel 0.53.8 (tag `libhegel/0.53.8`, d5c3c7388): the text below is brought up to that
+version (version line, output, source line numbers, counts).
 The reproducer is also `repro.c` next to this file.
 Everything below the line is the text to post.
 
@@ -11,7 +13,7 @@ Everything below the line is the text to post.
 
 # A string drawn from a grammar can be reported far from minimal: one accepted hoist per sibling uses up the 500-improvement cap
 
-**Version:** libhegel 0.53.5, `main` at fad16118d (release commit 68729ba2a plus one docs commit). Linux x86-64, rustc 1.99.0, release build.
+**Version:** libhegel 0.53.8 (tag `libhegel/0.53.8`, d5c3c7388). Linux x86-64, rustc 1.99.0, release build.
 
 ## What happens
 
@@ -21,11 +23,11 @@ With the grammar of balanced parentheses `start: ("(" start ")")*`, the default 
 
 - first failing string: 3,080 characters;
 - reported counterexample: 1,286 characters;
-- the shrinker's debug summary: `Shrinking made a total of 492949 calls of which 500 shrank.`
+- the shrinker's debug summary: `Shrinking made a total of 504 calls of which 500 shrank and 0 were misaligned.`
 
 500 is `MAX_SHRINKS` (`libhegel/src/native/core/mod.rs:114`). Of seeds 0 to 199, 7 end this way (31, 90, 117, 127, 144, 150, 191), with reported lengths between 1,020 and 3,078 characters; the other 193 report `((()))`.
 
-Nothing in the run result or in the output at quiet, normal or verbose verbosity says the shrink stopped at the cap. That is a separate request (see "Related" below).
+Nothing in the run result says the shrink stopped at the cap, and nothing in the output at quiet, normal or verbose verbosity does either unless `show_statistics` is on: the statistics block then ends with `Stopped because shrunk test case 500 times` (since 0.53.6). A signal per failure is a separate request (see "Related" below).
 
 This was first noticed through a C binding built on libhegel; everything here uses `libhegel/include/hegel.h` only.
 
@@ -152,7 +154,7 @@ int main(int argc, char **argv) {
 }
 ```
 
-Commands, from the repository root at fad16118d:
+Commands, from the repository root at d5c3c7388:
 
 ```sh
 cargo build --release -p hegeltest-c
@@ -167,23 +169,23 @@ Output:
 
 ```
 $ ./repro 31
-  engine: Shrinking made a total of 492949 calls of which 500 shrank. This deleted 0 choices out of 1.
-seed 31: first failing string 3080 chars, reported 1286 chars (the minimum is 6), 519 test runs after the first failure
+  engine: Shrinking made a total of 504 calls of which 500 shrank and 0 were misaligned. This deleted 0 choices out of 1.
+seed 31: first failing string 3080 chars, reported 1286 chars (the minimum is 6), 510 test runs after the first failure
 $ ./repro 1
-  engine: Shrinking made a total of 1011 calls of which 1 shrank. This deleted 0 choices out of 1.
-seed 1: first failing string 3170 chars, reported 6 chars (the minimum is 6), 29 test runs after the first failure
+  engine: Shrinking made a total of 5 calls of which 1 shrank and 0 were misaligned. This deleted 0 choices out of 1.
+seed 1: first failing string 3170 chars, reported 6 chars (the minimum is 6), 11 test runs after the first failure
   reported: ((()))
 $ for s in $(seq 0 199); do ./repro $s; done | grep '^seed' | grep -v 'reported 6 chars'
-seed 31: first failing string 3080 chars, reported 1286 chars (the minimum is 6), 519 test runs after the first failure
-seed 90: first failing string 2860 chars, reported 1860 chars (the minimum is 6), 1021 test runs after the first failure
-seed 117: first failing string 3058 chars, reported 1194 chars (the minimum is 6), 519 test runs after the first failure
-seed 127: first failing string 2980 chars, reported 1020 chars (the minimum is 6), 522 test runs after the first failure
-seed 144: first failing string 4936 chars, reported 3078 chars (the minimum is 6), 519 test runs after the first failure
-seed 150: first failing string 4374 chars, reported 2578 chars (the minimum is 6), 519 test runs after the first failure
-seed 191: first failing string 3590 chars, reported 1770 chars (the minimum is 6), 519 test runs after the first failure
+seed 31: first failing string 3080 chars, reported 1286 chars (the minimum is 6), 510 test runs after the first failure
+seed 90: first failing string 2860 chars, reported 1860 chars (the minimum is 6), 1009 test runs after the first failure
+seed 117: first failing string 3058 chars, reported 1194 chars (the minimum is 6), 510 test runs after the first failure
+seed 127: first failing string 2980 chars, reported 1020 chars (the minimum is 6), 513 test runs after the first failure
+seed 144: first failing string 4936 chars, reported 3078 chars (the minimum is 6), 510 test runs after the first failure
+seed 150: first failing string 4374 chars, reported 2578 chars (the minimum is 6), 510 test runs after the first failure
+seed 191: first failing string 3590 chars, reported 1770 chars (the minimum is 6), 510 test runs after the first failure
 ```
 
-`./repro 31` takes 4 to 6 seconds, the whole loop about a minute (on a machine that was doing other work). All seven runs show `of which 500 shrank`.
+`./repro 31` takes about 3.5 seconds, the whole loop about 40 seconds. All seven runs show `of which 500 shrank`.
 
 ## Expected behaviour
 
@@ -199,21 +201,21 @@ A grammar string is one choice, so only `shrink_grammar_strings` (`libhegel/src/
 
 The first failing string of seed 31 is flat: 621 top-level groups of at most six characters, such as `((()))(()())()((()))…`. 213 of them nest three deep, 300 two deep and 108 are `()`. No hoist into the root can succeed (every `start` below the root nests at most two deep). The next pairs have the `start` inside the first group as ancestor: `((()))` becomes `()`, which still fails because other groups nest three deep. That is one accepted improvement, removing four characters, and `hoist_rules` starts over. Then the same in the next group that is not `()` yet (`(()())` and `(())` are flattened too), and so on:
 
-| improvement | test runs | length |
+| improvement | test runs, the first failing one included | length |
 |---|---|---|
-| 0 | 2 | 3080 |
-| 1 | 21 | 3076 |
-| 2 | 22 | 3072 |
-| 100 | 120 | 2712 |
-| 300 | 320 | 1994 |
-| 500 | 520 | 1286 |
+| 0 | 1 | 3080 |
+| 1 | 11 | 3076 |
+| 2 | 12 | 3072 |
+| 100 | 110 | 2712 |
+| 300 | 310 | 1994 |
+| 500 | 510 | 1286 |
 
-500 improvements remove 1,794 characters: four in 397 of them, two in 103. At that point `consider` returns `ShrinkHalt::Stop` (`libhegel/src/native/shrinker/mod.rs:414`), which `Shrinker::shrink` absorbs (`mod.rs:845`). The reported string still has all 621 top-level groups: 500 flattened to `()` one by one, the 108 that were `()` already, and 13 near the end that the hoists had not reached. `delete_repetitions`, which would remove those groups eight at a time, never ran.
+500 improvements remove 1,794 characters: four in 397 of them, two in 103. At that point `consider` returns `ShrinkHalt::Stop` (`libhegel/src/native/shrinker/mod.rs:450`), which `Shrinker::shrink` absorbs (`mod.rs:880`). The reported string still has all 621 top-level groups: 500 flattened to `()` one by one, the 108 that were `()` already, and 13 near the end that the hoists had not reached. `delete_repetitions`, which would remove those groups eight at a time, never ran.
 
 Two things make this worse than it has to be:
 
-- **Order.** A sibling the failure does not need is simplified (one improvement each) before the repeat it is a repetition of gets a chance to delete it whole. The generic span passes are scheduled the other way round: `delete_spans` (`mod.rs:703`) before `pass_to_descendant` (`mod.rs:713`).
-- **Restart.** After each accepted hoist every earlier pair is proposed again: 492,949 candidates for 500 improvements, 986 per improvement. Nearly all are answered by the execution cache (the test ran 519 times), but each is still built, compared and looked up, which is where the seconds go.
+- **Order.** A sibling the failure does not need is simplified (one improvement each) before the repeat it is a repetition of gets a chance to delete it whole. The generic span passes are scheduled the other way round: `delete_spans` (`mod.rs:740`) before `pass_to_descendant` (`mod.rs:750`).
+- **Restart.** After each accepted hoist every earlier pair is proposed again: 492,949 candidates for 500 improvements, 986 per improvement (`Shrinker::calls`, read with a one-line debug print: since 0.53.6 the debug summary counts executions, not candidates). Nearly all are answered by the execution cache (the test ran 510 times after the first failure), but each is still built, compared and looked up, which is where the seconds go.
 
 `delete_repetitions` alone would also run out on a longer repeat: its widest window is 8, so a run of more than 4,000 deletable repetitions (a string of `max_size` 8192 can hold 4,096 `()` groups) costs more than 500 improvements. The node deletion passes do not have this limit: `node_program` (`libhegel/src/native/shrinker/deletion.rs:288`) finds the length of a deletable run with `FindInteger`.
 
@@ -238,5 +240,5 @@ A pull request follows: walk the derivation outermost first, hoisting into each 
 
 ## Related
 
-- **No signal that the cap ended the shrink.** `hegel_failure_caveat` is about nondeterminism only, and the engine prints nothing at quiet, normal or verbose verbosity, with or without `show_statistics`. Filed separately.
+- **No signal that the cap ended the shrink.** `hegel_failure_caveat` is about nondeterminism only, and the engine prints nothing at quiet, normal or verbose verbosity. With `show_statistics` the statistics block says `Stopped because shrunk test case 500 times` (0.53.6 and later): one reason for the run, as text, none per failure. A separate request.
 - **The first element of a separated list is never deleted.** In `"[" [value ("," value)*] "]"` the repetitions are `"," value`, so `[0,null]` cannot lose its `0,` when the failure needs only `null`. This is why JSON-like counterexamples keep fillers such as `{"":0,"":[[0,null]]}`. Unrelated to the cap, and not addressed by the fix.

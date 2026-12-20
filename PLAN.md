@@ -364,7 +364,8 @@ before anything is sent.
 
 **A submission** (`data/submissions/<id>.toml`) is one thing sent upstream, or
 to be sent: a patch, a series, a report, or a request for a feature, which
-names no bug (`kind`). A draft is kept here and nowhere else, whoever wrote
+names no bug (`kind`). An issue and the pull request that fixes it are one
+submission, not two. A draft is kept here and nowhere else, whoever wrote
 it: the tool that found a bug sends its drafts with the finding
 (`hunts/SENDING.md`), intake makes each a `draft` submission whose `from`
 names that finding (`hunts/INTAKE.md`), and the site shows a submission's

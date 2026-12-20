@@ -5,24 +5,31 @@
 # Draft issue for hegeldev/hegel: an average size for collections
 
 Status: **draft, not posted.** Written 2026-10-30 against libhegel 0.48.0.
+Re-read 2026-12-20 against libhegel 0.53.8 (tag `libhegel/0.53.8`, d5c3c7388): the protocol still has no such
+parameter, and the lengths were measured again (`collection_mean.c`, next to this file).
 Target: hegeldev/hegel, component `libhegel`.
 
 ---
 
 **Title:** libhegel: let `hegel_new_collection` take an average size
 
+**Version:** libhegel 0.53.8 (tag `libhegel/0.53.8`, d5c3c7388).
+
 **Problem.** The collection protocol picks its length distribution from
 `min_size` / `max_size` alone. `length_p_continue`
 (`libhegel/src/native/core/state.rs`) derives the average as
 `min(max(min * 2, min + 5), 0.5 * (min + max))`, so with `min = 0` every
-collection aims for about 5 extra elements whatever the maximum: a
-`max_size` of 50, 1000 or `UINT64_MAX` all give a geometric length with
-a mean around 6. The C ABI has no way to ask for more:
+collection aims for about 5 extra elements whatever the maximum. Over
+2,000 test cases of one seed, a `max_size` of 50, 1000 and `UINT64_MAX`
+give a mean length of 8.6, 8.6 and 7.8 elements, the longest collection
+having 43. The C ABI has no way to ask for more:
 
 <!-- /ignore excerpt of upstream libhegel/include/hegel.h, not in this repo -->
 ```c
-hegel_result_t hegel_new_collection(hegel_context_t *ctx, hegel_test_case_t *tc,
-                                    uint64_t min_size, uint64_t max_size,
+hegel_result_t hegel_new_collection(hegel_context_t *ctx,
+                                    hegel_test_case_t *tc,
+                                    uint64_t min_size,
+                                    uint64_t max_size,
                                     hegel_collection_t **out_collection);
 ```
 
@@ -30,7 +37,8 @@ A concrete case from hegel-c (the C binding over libhegel): a graph
 harness generating edge lists. Drawn through the collection protocol
 with a generous `max_size`, its graphs averaged **6.4 edges**; the same
 harness drawing the length itself (`hegel_generate_integer(0, max)`,
-then that many edges) averaged **~60**. The collection version is
+then that many edges) averaged **~60** (both measured in October 2026,
+on libhegel 0.48.0). The collection version is
 better in every other way: the engine owns the length, shrinking deletes
 elements directly, and `hegel_collection_reject` handles duplicate
 edges. But it practically never builds a graph big enough to matter.
@@ -83,6 +91,10 @@ Notes for us (not part of the issue):
 - Until this exists, hegel-c's guidance stays: drawn length for large
   lists, the collection protocol when small lists are what you want
   (`CLAUDE.md`, "Writing generators").
-- Before posting, re-measure the 6.4 / ~60 numbers on the current
-  harness and engine, and check upstream hasn't added something similar
-  (`git log -S average libhegel/`).
+- Checked 2026-12-20 on 0.53.8: `hegel_new_collection` has the same five
+  parameters, `length_p_continue` the same formula, and
+  `git log -S average_size libhegel/0.48.0..libhegel/0.53.8 -- libhegel/src libhegel/include`
+  is empty. `HEGEL_MAX_SIZE_DEFAULT` and `hegel_new_repeat` are new since
+  0.48.0; neither takes an average.
+- Still to do before posting: re-measure the 6.4 / ~60 numbers on the
+  current harness and engine (the harness is hegel-c's, not here).

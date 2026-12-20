@@ -189,15 +189,19 @@ test("show and site: what upstream says of LLM work, what it already has, what t
 });
 
 test("site: what a submission holds, and a draft's text to post, on its sheet and on its bug's; never on a public page", () => {
-  const id = "libhegel-clone-draw-order-report", file = `data/submissions/${id}/v1/issue.md`;
+  const id = "libhegel-leap-day-not-nearest-report", file = `data/submissions/${id}/v1/issue.md`;
   const sent = new Map(t.submissions.map((s) => [s.id, sentOf(s)]));
   expect(sent.get(id)!.groups.map((g) => [g.what, g.files.map((f) => f.path)])).toEqual([["v1", [file]]]);
   // The text to post is what follows the first line of ---: the writer's notes to the reviewer stay out of it.
   const text = sent.get(id)!.texts[0].text;
-  expect(text.startsWith("# Clones:")).toBe(true);
+  expect(text.startsWith("# A date failing on every 29 February")).toBe(true);
   expect(text).not.toContain("not posted");
   expect(textToPost("to the reviewer\n---\npost\n---\nthis\n")).toBe("post\n---\nthis\n");
   expect(textToPost("no line at all\n")).toBe("no line at all\n");
+  // One submission holds a bug's issue, its pull request text and its patch.
+  const fix = sent.get("libhegel-grammar-shrink-cap-fix")!;
+  expect(fix.groups[0].files.map((f) => f.label)).toEqual(["fix.patch", "issue.md", "pr.md"]);
+  expect(fix.texts.map((x) => x.label)).toEqual(["draft issue: the text to post", "draft pull request: the text to post"]);
   // A submission that was sent offers its files, newest version first, and no text to post.
   const series = sent.get("linux-sg-split-series")!;
   expect(series.groups.map((g) => g.what)).toEqual(["v3-ours", "v3-agent", "v2", "v1"]);

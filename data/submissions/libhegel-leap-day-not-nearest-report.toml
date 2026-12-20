@@ -9,8 +9,8 @@ state = "draft"
 since = "2026-12-10"
 from = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-leap-day-not-nearest"
 dir = "data/submissions/libhegel-leap-day-not-nearest-report"
-next = "Before posting: The text says libhegel 0.53.5; the reproducer gives the same result on 0.53.7 (main 396932614db9, run 2026-12-17), so the version line is to update. integers.rs changed in 0.53.7, so the line the text gives for binary_search_integer_towards_zero (187) is to check. A design question more than a defect (the bug is unclear here): the text ends on three possible directions and no fix. The Hypothesis comparison it quotes (2000-02-29 on 20 of 20 seeds) is the same on 6.177.1 (2026-12-17). Last of the libhegel drafts to send."
-notes = "v1/issue.md, the text to post below its first line of ---. Its reproducer is the mode leap of the kit witnesses/libhegel/temporal-shrink."
+next = "A design question more than a defect (the bug is unclear here): the text ends on three possible directions and no fix. The Hypothesis comparison it quotes (2000-02-29 on 20 of 20 seeds) is the same on 6.177.1 (2026-12-17). Last of the libhegel drafts to send."
+notes = "v1/issue.md, the text to post below its first line of ---. Its reproducer is the mode leap of the kit witnesses/libhegel/temporal-shrink. Issue text brought up to libhegel 0.53.8 (tag libhegel/0.53.8, d5c3c7388768) on 2026-12-20: leap re-run on the tag gives 7 of 20 seeds on 2000-02-29 and, over 100 seeds, the same table of reported days as on 0.53.5; in all 100 the reported day is the first failing day found. Changed: the version line, the output block (the same days, other counts of test cases), 35 to 66 test cases after the first failure (was 44 to 67), and the list of the integer shrinker's moves, which has one more since 0.53.7 (the leading bits of the distance) and still reaches no other leap day. binary_search_integer_towards_zero is still at line 187 of integers.rs."
 
 [[versions]]
 v = 1

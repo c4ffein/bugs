@@ -1,5 +1,6 @@
-# Moved from hegel-c docs/upstream/ at 8a6455c994ca on 2026-12-18, unchanged (format-nanosecond/pr.md, fix.patch): what goes
-# upstream about a bug is kept here, not in the tool that found it. `fixes` names bugs by id.
+# Moved from hegel-c docs/upstream/ at 8a6455c994ca on 2026-12-18, unchanged (format-nanosecond/issue.md, pr.md, fix.patch): what goes
+# upstream about a bug is kept here, not in the tool that found it, and it is one submission: the
+# issue, the pull request text and the patch together. `fixes` names bugs by id.
 id = "libhegel-format-nanosecond-fix"
 project = "libhegel"
 title = "Keep all ten digits of an out-of-range nanosecond in the canonical text"
@@ -9,9 +10,10 @@ state = "draft"
 since = "2026-12-10"
 from = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-format-nanosecond"
 dir = "data/submissions/libhegel-format-nanosecond-fix"
-next = "Rebase first: v1/fix.patch applies to 0.53.5 and not to main, which no longer has frontends/rust/tests/test_temporal.rs. Then run its tests on main (just libhegel::check), which was not done here."
-notes = "v1/pr.md (the text to post below its first line of ---) and v1/fix.patch. Checked 2026-12-16: applied to main d8fe6b317f54 without that one test file, the kit's reproducer exits 0."
+next = "Small enough to post the issue and open the pull request together. Before that: rebase the patch: v1/fix.patch applies to 0.53.5 and not to 0.53.8, which no longer has frontends/rust/tests/test_temporal.rs. Then run its tests (just libhegel::check), which was not done here, and bring v1/pr.md, which says main at fad16118d, to the release it is opened against."
+notes = "v1/issue.md and v1/pr.md (in each, the text to post is what follows the first line of ---) and v1/fix.patch. The reproducer is the kit witnesses/libhegel/libhegel-format-nanosecond; the kit run covers time and timestamp, not the datetime and zoned datetime formatters the issue also names. Checked 2026-12-16: applied to main d8fe6b317f54 without that one test file, the patch makes the kit's reproducer exit 0. Issue text brought up to libhegel 0.53.8 (tag libhegel/0.53.8, d5c3c7388768) on 2026-12-20: its program prints the same output on the tag and exits 1; only the version line and the output's first line changed."
 
 [[versions]]
 v = 1
 built = "2026-12-10"
+patches = 1

@@ -1,5 +1,6 @@
-# Moved from hegel-c docs/upstream/ at 8a6455c994ca on 2026-12-18, unchanged (temporal-shrink/pr-gap-time.md, fix-gap-time.patch): what goes
-# upstream about a bug is kept here, not in the tool that found it. `fixes` names bugs by id.
+# Moved from hegel-c docs/upstream/ at 8a6455c994ca on 2026-12-18, unchanged (temporal-shrink/issue-gap-time.md, pr-gap-time.md, fix-gap-time.patch): what goes
+# upstream about a bug is kept here, not in the tool that found it, and it is one submission: the
+# issue, the pull request text and the patch together. `fixes` names bugs by id.
 id = "libhegel-zoned-gap-shrinks-to-gap-end-fix"
 project = "libhegel"
 title = "Zoned datetimes: record a targeted draw's time of day as an untargeted draw does"
@@ -9,9 +10,10 @@ state = "draft"
 since = "2026-12-10"
 from = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-zoned-gap-shrinks-to-gap-end"
 dir = "data/submissions/libhegel-zoned-gap-shrinks-to-gap-end-fix"
-next = "After libhegel-zoned-gap-shrinks-to-gap-end-report is posted and answered. Before opening it: run the patch's tests on main (just libhegel::check), which was not done here; the draft's claim that 02:00:00 has the shorter choice sequence in the engine's own order was not checked here either."
-notes = "v1/pr.md (the text to post below its first line of ---) and v1/fix.patch, which was fix-gap-time.patch. Checked 2026-12-16: the patch applies to main d8fe6b317f54 as it is, and with it 20 of 20 seeds of the kit's mode gap end on 2000-04-02T02:00:00."
+next = "The issue first, the pull request once it is answered. The Hypothesis comparison the issue quotes (6.170.40: 2000-04-02T02:00:00 on 20 of 20 seeds with the bounds of the year 2000) is the same on 6.177.1 (2026-12-17). Both texts name their files as they were in hegel-c: they are in the kit and in v1/ now. Before opening the pull request: v1/pr.md still says main at fad16118d and its table is that of 0.53.5; run the patch's tests (just libhegel::check), which was not done here; the claim that 02:00:00 has the shorter choice sequence in the engine's own order was not checked here either."
+notes = "v1/issue.md and v1/pr.md (in each, the text to post is what follows the first line of ---) and v1/fix.patch. The patch was fix-gap-time.patch. The reproducer is the mode gap of the kit witnesses/libhegel/temporal-shrink. Checked 2026-12-16: the patch applies to main d8fe6b317f54 as it is, and with it 20 of 20 seeds of the kit's mode gap end on 2000-04-02T02:00:00. Issue text brought up to libhegel 0.53.8 (tag libhegel/0.53.8, d5c3c7388768) on 2026-12-20: gap and gap-wide re-run on the tag end on 02:59:58.999999999 for 20 of 20 seeds, as before; the output block was replaced (795 or 800 test cases after the first failure, 899 or 902 on 0.53.5). With v1/fix.patch, which applies to the tag as it is, both modes end on 02:00:00 for 20 of 20 seeds, in 185 test cases after the first failure on average instead of 798 (gap) and 271 instead of 871 (gap-wide): the sentence that gave 291 instead of 900 and 393 instead of 984 was rewritten with these."
 
 [[versions]]
 v = 1
 built = "2026-12-10"
+patches = 1

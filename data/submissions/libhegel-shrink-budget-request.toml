@@ -9,8 +9,8 @@ state = "draft"
 since = "2026-12-10"
 from = "hunts/from-hegel-c/2026-12-16-engine-reports#libhegel-shrink-budget-not-reported"
 dir = "data/submissions/libhegel-shrink-budget-request"
-next = "Not as a new issue as it stands: the text calls pull request 130 an open draft, and it was merged in libhegel 0.53.6 (a stop reason for the run, in the statistics; none for a failure's shrink, so the request stands). Upstream issue 157, opened by a member on 2026-12-17, asks for debug-level observability of the shrinking passes: a comment there fits better."
-notes = "A feature request, not a defect, so it names no bug: the finding it came from was dismissed with that reason. The defect it makes hard to see is libhegel-grammar-shrink-cap. v1/issue.md, the text to post below its first line of ---."
+next = "Not as a new issue without a look at upstream issue 157 (opened by a member on 2026-12-17, still open on 2026-12-20), which asks for debug-level observability of the shrinking passes: a comment there may fit better. The request itself stands on 0.53.8: a stop reason for the run in the statistics, none for a failure's shrink, none for the stall guard."
+notes = "A feature request, not a defect, so it names no bug: the finding it came from was dismissed with that reason. The defect it makes hard to see is libhegel-grammar-shrink-cap. v1/issue.md, the text to post below its first line of ---. Issue text brought up to libhegel 0.53.8 (tag libhegel/0.53.8, d5c3c7388768) on 2026-12-20, and more than its version line: since 0.53.6 (pull request 130, merged) the statistics block says Stopped because shrunk test case 500 times, so the paragraph that said nothing is recorded for the improvement cap, the list of what each verbosity prints (checked again on the tag, with and without show_statistics) and the related work (130 merged, 157 open) were rewritten, and the line numbers updated. The proposal is as it was. The FINDINGS.md the text quoted from pull request 130 is not in the tree of the tag, so the quote was dropped."
 
 [[versions]]
 v = 1
